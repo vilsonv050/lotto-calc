@@ -1,5 +1,5 @@
 (function(){
-var VERSION = '2.6.0';
+var VERSION = '2.6.1';
 var previous = window._NLOTO;
 var pending = previous && previous.pendingUpdate;
 var launchingScript = document.currentScript;
@@ -81,16 +81,30 @@ function installLoaderUpdate(commit, release) {
 function updateLoader() {
     if (instance.updateTask) return instance.updateTask;
     instance.updateTask = (async function() {
-        var commit = await githubHead();
-        var release = await githubJson(repoRawUrl(commit, 'Loader/current.json'), 'Не удалось проверить версию загрузчика');
-        if (!release || typeof release.integrity !== 'string' || !/^sha256-[A-Za-z0-9+/]{43}=$/.test(release.integrity)) {
+        var controller = new AbortController();
+        var timeout = setTimeout(function () { controller.abort(); }, 12000);
+        var release;
+        try {
+            var response = await fetch(repoRawUrl(GH_BRANCH, 'Loader/current.json'), {
+                cache:'no-store', credentials:'omit', signal:controller.signal
+            });
+            if (!response.ok) throw githubError(response, 'Не удалось проверить версию загрузчика');
+            release = await response.json();
+        } catch (error) {
+            if (error.name === 'AbortError') throw new Error('GitHub не ответил на проверку версии вовремя');
+            throw error;
+        } finally {
+            clearTimeout(timeout);
+        }
+        if (!release || typeof release.integrity !== 'string' || !/^sha256-[A-Za-z0-9+/]{43}=$/.test(release.integrity)
+            || typeof release.commit !== 'string' || !/^[a-f0-9]{40}$/i.test(release.commit)) {
             throw new Error('Некорректные данные выпуска загрузчика');
         }
         if (!isNewerVersion(release.version, VERSION)) {
             return 'Установлена актуальная версия ' + VERSION;
         }
         if (window._NLOTO !== instance) throw new Error('Обновление отменено');
-        await installLoaderUpdate(commit, release);
+        await installLoaderUpdate(release.commit, release);
         return 'Загрузчик обновлён до ' + release.version;
     })().finally(function() { instance.updateTask = null; });
     return instance.updateTask;
