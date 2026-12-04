@@ -5,6 +5,7 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Reflection;
+using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -41,7 +42,7 @@ internal sealed class ProgramUpdates : IDisposable
 
     internal ProgramUpdates()
     {
-        client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+        client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, SslProtocols = SslProtocols.Tls12 })
         {
             Timeout = System.Threading.Timeout.InfiniteTimeSpan
         };
