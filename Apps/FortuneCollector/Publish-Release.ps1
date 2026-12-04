@@ -10,9 +10,9 @@ $root = (Get-Location).Path
 $version = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'VERSION')).Trim()
 if ($version -notmatch '^(0|[1-9]\d{0,3})(\.(0|[1-9]\d{0,3})){2}$') { throw 'Invalid VERSION.' }
 $tag = "fortune-collector-v$version"
-if ($env:GITHUB_REF_TYPE -ne 'tag' -or $env:GITHUB_REF_NAME -cne $tag) {
-    throw "Create and push the tag $tag for this version."
-}
+$fromTag = $env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ceq $tag
+$fromMain = $env:GITHUB_REF_TYPE -eq 'branch' -and $env:GITHUB_REF_NAME -ceq 'main'
+if (-not $fromTag -and -not $fromMain) { throw "Run $tag or the main branch." }
 
 $calculator = Join-Path (Join-Path $root 'Scripts') '! Центр Сумма Фортуны !.html'
 $seed = Join-Path $root 'Scripts\DrawArchives\fortune\archive.txt'
@@ -57,6 +57,10 @@ function Assert-ReleaseFiles {
 
 Invoke-CheckedGit @('fetch','origin','main')
 Invoke-CheckedGit @('merge-base','--is-ancestor',$env:GITHUB_SHA,'origin/main')
+if ($fromMain) {
+    & git diff --quiet "refs/tags/$tag" HEAD -- 'Apps/FortuneCollector' ':(exclude)Apps/FortuneCollector/Publish-Release.ps1' 'Scripts/DrawArchives/fortune/archive.txt' 'Scripts/! Центр Сумма Фортуны !.html'
+    if ($LASTEXITCODE -ne 0) { throw "Build inputs differ from $tag. Release from the matching tag." }
+}
 $publishedTag = gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --exclude-drafts --json tagName --jq ('.[] | select(.tagName == "' + $tag + '") | .tagName')
 if ($LASTEXITCODE -ne 0) { throw 'Could not query the published releases.' }
 
