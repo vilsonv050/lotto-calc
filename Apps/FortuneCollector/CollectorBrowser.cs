@@ -215,6 +215,7 @@ internal sealed class CalculatorWindow : Form
             await view.EnsureCoreWebView2Async(await environment);
             var core = view.CoreWebView2;
             WebViewConfiguration.Configure(core);
+            core.Settings.AreDefaultScriptDialogsEnabled = true;
             core.SetVirtualHostNameToFolderMapping(host, Path.GetDirectoryName(calculator), CoreWebView2HostResourceAccessKind.DenyCors);
             core.NavigationStarting += (sender, args) => { if (args.Uri != page) args.Cancel = true; };
             core.AddWebResourceRequestedFilter("http://*", CoreWebView2WebResourceContext.All);
