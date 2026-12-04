@@ -1,0 +1,147 @@
+[CmdletBinding()]
+param()
+
+$ErrorActionPreference = 'Stop'
+if ($env:GITHUB_ACTIONS -ne 'true' -or $env:GITHUB_REPOSITORY -ne 'vilsonv050/lotto-calc') {
+    throw 'This script publishes only from GitHub Actions in vilsonv050/lotto-calc.'
+}
+
+$root = (Get-Location).Path
+$version = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'VERSION')).Trim()
+if ($version -notmatch '^(0|[1-9]\d{0,3})(\.(0|[1-9]\d{0,3})){2}$') { throw 'Invalid VERSION.' }
+$tag = "fortune-collector-v$version"
+if ($env:GITHUB_REF_TYPE -ne 'tag' -or $env:GITHUB_REF_NAME -cne $tag) {
+    throw "Create and push the tag $tag for this version."
+}
+
+$calculator = Join-Path (Join-Path $root 'Scripts') '! Центр Сумма Фортуны !.html'
+$seed = Join-Path $root 'Scripts\DrawArchives\fortune\archive.txt'
+$artifacts = Join-Path $env:RUNNER_TEMP ('fortune-collector-' + [guid]::NewGuid().ToString('N'))
+[void] [IO.Directory]::CreateDirectory($artifacts)
+$setup = Join-Path $artifacts 'Setup.exe'
+$update = Join-Path $artifacts 'FortuneCollector-update.zip'
+$utf8 = [Text.UTF8Encoding]::new($false,$true)
+$lf = [string][char]10
+
+function Invoke-CheckedGit([string[]] $Arguments) {
+    & git @Arguments
+    if ($LASTEXITCODE -ne 0) { throw ('git failed: ' + ($Arguments -join ' ')) }
+}
+
+function Assert-ReleaseFiles {
+    if ((Get-Item -LiteralPath $setup).VersionInfo.FileVersion -ne "$version.0") {
+        throw 'Setup.exe has an unexpected version.'
+    }
+    $unpacked = Join-Path $artifacts ('setup-' + [guid]::NewGuid().ToString('N'))
+    $expandedUpdate = Join-Path $artifacts ('update-' + [guid]::NewGuid().ToString('N'))
+    $process = Start-Process -FilePath $setup -ArgumentList @('--extract-only',('"' + $unpacked + '"')) -WindowStyle Hidden -PassThru
+    if (-not $process.WaitForExit(30000) -or $process.ExitCode -ne 0) { throw 'Setup extraction failed.' }
+    [IO.Compression.ZipFile]::ExtractToDirectory($update,$expandedUpdate)
+    foreach ($relative in @('FortuneCollector.exe','FortuneUpdater.exe','Calculators\SF-Center.html','Seed\fortune.txt')) {
+        $fullFile = Join-Path $unpacked $relative
+        $updateFile = Join-Path $expandedUpdate $relative
+        if ((Get-FileHash -LiteralPath $fullFile).Hash -ne (Get-FileHash -LiteralPath $updateFile).Hash) {
+            throw "Setup and update do not match for $relative."
+        }
+        if ($relative.EndsWith('.exe') -and (Get-Item -LiteralPath $fullFile).VersionInfo.FileVersion -ne "$version.0") {
+            throw "Unexpected version of $relative."
+        }
+    }
+    if ((Get-FileHash -LiteralPath (Join-Path $unpacked 'Calculators\SF-Center.html')).Hash -ne (Get-FileHash -LiteralPath $calculator).Hash) {
+        throw 'Installed calculator differs from the tagged calculator.'
+    }
+    if ((Get-FileHash -LiteralPath (Join-Path $unpacked 'Seed\fortune.txt')).Hash -ne (Get-FileHash -LiteralPath $seed).Hash) {
+        throw 'Installed archive differs from the tagged archive.'
+    }
+}
+
+Invoke-CheckedGit @('fetch','origin','main')
+Invoke-CheckedGit @('merge-base','--is-ancestor',$env:GITHUB_SHA,'origin/main')
+$publishedTag = gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --exclude-drafts --json tagName --jq ('.[] | select(.tagName == "' + $tag + '") | .tagName')
+if ($LASTEXITCODE -ne 0) { throw 'Could not query the published releases.' }
+
+if ($publishedTag -ceq $tag) {
+    & gh release download $tag --repo $env:GITHUB_REPOSITORY --dir $artifacts --pattern 'Setup.exe' --pattern 'FortuneCollector-update.zip'
+    if ($LASTEXITCODE -ne 0) { throw 'Could not retrieve the existing release artifacts.' }
+    Assert-ReleaseFiles
+} else {
+    $desktopPowerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $build = @('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $PSScriptRoot 'Build.ps1'),
+        '-SeedFile',$seed,'-CalculatorFile',$calculator,'-OutputFile',$setup,'-UpdatePackage',$update)
+    & $desktopPowerShell @build
+    if ($LASTEXITCODE -ne 0) { throw 'Windows build failed.' }
+    Assert-ReleaseFiles
+    $release = @('release','create',$tag,$setup,$update,'--repo',$env:GITHUB_REPOSITORY,'--verify-tag','--latest=false',
+        '--title',"FortuneCollector $version",'--notes','Windows x64. Setup.exe is the full installer. FortuneCollector-update.zip is used by the installed updater.')
+    & gh @release
+    if ($LASTEXITCODE -ne 0) { throw 'Could not publish both release assets.' }
+}
+
+$base = "https://github.com/$($env:GITHUB_REPOSITORY)/releases/download/$tag/"
+$setupInfo = Get-Item -LiteralPath $setup
+$updateInfo = Get-Item -LiteralPath $update
+$manifest = [ordered]@{
+    version = $version
+    setup = [ordered]@{
+        url = $base + 'Setup.exe'
+        size = $setupInfo.Length
+        sha256 = (Get-FileHash -LiteralPath $setup).Hash
+    }
+    update = [ordered]@{
+        url = $base + 'FortuneCollector-update.zip'
+        size = $updateInfo.Length
+        sha256 = (Get-FileHash -LiteralPath $update).Hash
+    }
+}
+foreach ($asset in @($manifest.setup,$manifest.update)) {
+    $response = Invoke-WebRequest -UseBasicParsing -Uri $asset.url -TimeoutSec 60
+    $downloaded = $response.RawContentStream.ToArray()
+    $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($downloaded))
+    if ($downloaded.Length -ne $asset.size -or $digest -cne $asset.sha256) {
+        throw "The public asset failed verification: $($asset.url)"
+    }
+}
+
+Invoke-CheckedGit @('config','user.name','github-actions[bot]')
+Invoke-CheckedGit @('config','user.email','41898282+github-actions[bot]@users.noreply.github.com')
+$catalogRelative = 'Apps/catalog.json'
+$manifestRelative = 'Apps/FortuneCollector/latest.json'
+$setupRelative = 'Scripts/DrawArchives/fortune/Setup.exe'
+for ($attempt = 1; $attempt -le 3; $attempt++) {
+    Invoke-CheckedGit @('fetch','origin','main')
+    Invoke-CheckedGit @('switch','--detach','origin/main')
+    $manifestPath = Join-Path $root $manifestRelative
+    if (Test-Path -LiteralPath $manifestPath) {
+        $previous = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+        if ([version]$previous.version -gt [version]$version) { Write-Output 'A newer release is already active.'; return }
+        if ([version]$previous.version -eq [version]$version -and $previous.update.sha256 -ceq $manifest.update.sha256) {
+            Write-Output 'This verified release is already active.'
+            return
+        }
+        if ([version]$previous.version -eq [version]$version) { throw 'This version already points to different assets.' }
+    }
+
+    [IO.File]::Copy($setup,(Join-Path $root $setupRelative),$true)
+    [IO.File]::WriteAllText($manifestPath,(($manifest | ConvertTo-Json -Depth 4) + $lf),$utf8)
+    Invoke-CheckedGit @('add','--',$setupRelative,$manifestRelative)
+    Invoke-CheckedGit @('diff','--cached','--check')
+    Invoke-CheckedGit @('commit','-m',"Опубликовать пакет и установщик FortuneCollector $version")
+    $setupCommit = Invoke-CheckedGit @('rev-parse','HEAD')
+
+    $catalogPath = Join-Path $root $catalogRelative
+    $catalog = Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json
+    $entries = @($catalog.apps | Where-Object { $_.name -ceq 'FortuneCollector' })
+    if ($catalog.schema -ne 1 -or $entries.Count -ne 1) { throw 'Unexpected application catalog.' }
+    $entry = $entries[0]
+    $entry.version = $version
+    $entry.commit = $setupCommit
+    $entry.path = $setupRelative
+    $entry.sha256 = $manifest.setup.sha256
+    [IO.File]::WriteAllText($catalogPath,(($catalog | ConvertTo-Json -Depth 6) + $lf),$utf8)
+    Invoke-CheckedGit @('add','--',$catalogRelative)
+    Invoke-CheckedGit @('diff','--cached','--check')
+    Invoke-CheckedGit @('commit','-m',"Обновить FortuneCollector $version в каталоге приложений")
+    & git push origin HEAD:refs/heads/main
+    if ($LASTEXITCODE -eq 0) { return }
+    if ($attempt -eq 3) { throw 'Could not publish the installer pointers without overwriting main.' }
+}

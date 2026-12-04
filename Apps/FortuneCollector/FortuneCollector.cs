@@ -1,0 +1,853 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+using Microsoft.Win32;
+
+[assembly: AssemblyTitle("Сборщик тиражей")]
+[assembly: AssemblyProduct("Сборщик тиражей")]
+
+internal sealed class LotteryProfile
+{
+    public string Id { get; set; }
+    public string Name { get; set; }
+    public string ProductId { get; set; }
+    public string PageUrl { get; set; }
+    public string HistoryPath { get; set; }
+    public int FirstDraw { get; set; }
+    public int IntervalMinutes { get; set; }
+    public string Seed { get; set; }
+    public string Calculator { get; set; }
+    public string ArchivePath { get; set; }
+}
+
+internal static class FortuneCollector
+{
+    internal static readonly string InstallDirectory = AppDomain.CurrentDomain.BaseDirectory;
+
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FortuneCollector");
+        bool verify = args.Length == 2 && (args[0] == "--verify" || args[0] == "--verify-github" || args[0] == "--verify-auto") && Path.IsPathRooted(args[1]);
+        Guid updateRequest = Guid.Empty;
+        bool startedByUpdater = args.Length == 2 && args[0] == "--update-start"
+            && Guid.TryParseExact(args[1], "N", out updateRequest);
+        if (args.Length != 0 && !verify && !startedByUpdater) return 2;
+        if (verify)
+        {
+            data = Path.GetFullPath(args[1]);
+            string temp = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            if (!data.StartsWith(temp, StringComparison.OrdinalIgnoreCase)) return 2;
+        }
+
+        try
+        {
+            string instanceId;
+            using (var sha = SHA256.Create())
+                instanceId = Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(data.ToUpperInvariant())));
+            bool ownsMutex;
+            using (var mutex = new Mutex(true, "Local\\FortuneCollector-" + instanceId.Replace('/', '-'), out ownsMutex))
+            {
+                if (!ownsMutex) return 0;
+                Directory.CreateDirectory(data);
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                using (var ready = startedByUpdater
+                    ? EventWaitHandle.OpenExisting(@"Local\FortuneCollector-update-" + updateRequest.ToString("N"))
+                    : null)
+                using (var collector = new CollectorWindow(data, verify ? args[0] : null, ready))
+                {
+                    Application.Run(collector);
+                    return collector.ExitCode;
+                }
+            }
+        }
+        catch (Exception error)
+        {
+            if (verify)
+                File.WriteAllText(Path.Combine(data, "verification.json"),
+                    WebViewConfiguration.CreateSerializer().Serialize(new { ok = false, error = error.ToString() }));
+            else
+                MessageBox.Show(error.Message, "Сборщик тиражей", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return 1;
+        }
+    }
+
+    internal static string PayloadPath(string relativePath)
+    {
+        var top = Path.GetFullPath(InstallDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        string result = Path.GetFullPath(Path.Combine(top, relativePath));
+        if (!result.StartsWith(top, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Путь к файлу выходит за пределы пакета.");
+        return result;
+    }
+
+    internal static List<LotteryProfile> LoadProfiles()
+    {
+        var profiles = WebViewConfiguration.CreateSerializer().Deserialize<List<LotteryProfile>>(
+            File.ReadAllText(PayloadPath("profiles.json")));
+        if (profiles == null || profiles.Count == 0) throw new InvalidDataException("В пакете нет лотерей.");
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var profile in profiles)
+        {
+            Uri page;
+            if (profile == null || !Regex.IsMatch(profile.Id ?? "", @"\A[a-z0-9][a-z0-9-]{0,40}\z")
+                || !ids.Add(profile.Id) || string.IsNullOrWhiteSpace(profile.Name)
+                || !Regex.IsMatch(profile.ProductId ?? "", @"\A[0-9]+\z")
+                || !Uri.TryCreate(profile.PageUrl, UriKind.Absolute, out page)
+                || page.Scheme != "https" || page.Host != "sportslottery.ru" || !page.IsDefaultPort
+                || page.AbsolutePath != "/draw-history/" + profile.ProductId
+                || profile.HistoryPath != "/napi/v2/products/" + profile.ProductId + "/draws/history"
+                || profile.ArchivePath != "Scripts/DrawArchives/" + profile.Id + "/archive.txt"
+                || profile.FirstDraw < 1 || profile.IntervalMinutes < 1 || profile.IntervalMinutes > 1440)
+                throw new InvalidDataException("Некорректный профиль лотереи.");
+            if (!File.Exists(PayloadPath(profile.Seed)) || !File.Exists(PayloadPath(profile.Calculator)))
+                throw new FileNotFoundException("В пакете отсутствует архив или калькулятор лотереи " + profile.Name + ".");
+        }
+        return profiles;
+    }
+}
+
+internal sealed class CollectorWindow : Form
+{
+    private sealed class ProfileState
+    {
+        internal LotteryProfile Profile;
+        internal ArchiveStore Store;
+        internal int FailureCount;
+        internal DateTime DueUtc;
+        internal DateTime OfficialDueUtc;
+        internal int OfficialLast;
+        internal DateTime HoldUntilUtc;
+        internal string ReadTag;
+        internal int RemoteLast;
+        internal ToolStripMenuItem Status;
+        internal CalculatorWindow Calculator;
+        internal int CalculatorDraw;
+    }
+
+    private readonly List<ProfileState> profiles = new List<ProfileState>();
+    private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 5000 };
+    private readonly System.Windows.Forms.Timer programUpdateTimer = new System.Windows.Forms.Timer { Interval = 60 * 60 * 1000 };
+    private readonly ProgramUpdates programUpdates = new ProgramUpdates();
+    private readonly EventWaitHandle startupReady;
+    private readonly Icon appIcon;
+    private ToolStripMenuItem programUpdateItem;
+    private Version notifiedUpdate;
+    private bool programUpdateBusy;
+    private readonly CancellationTokenSource lifetime = new CancellationTokenSource();
+    private readonly WebView2 source = new WebView2 { Dock = DockStyle.Fill };
+    private readonly string dataDirectory;
+    private readonly string automaticUpdatesPath;
+    private readonly string verifyMode;
+    private readonly GitHubArchive github = new GitHubArchive();
+    private readonly ArchiveSynchronization synchronization;
+    private readonly PublisherSettings publisher;
+    private NotifyIcon tray;
+    private ArchiveBrowser browser;
+    private Task<CoreWebView2Environment> calculatorEnvironment;
+    private bool automaticUpdates;
+    private bool importing;
+    private CancellationTokenSource syncCancellation;
+    private bool stopping;
+    private bool powerSubscribed;
+    private int settingsRevision;
+    internal int ExitCode { get; private set; }
+
+    protected override bool ShowWithoutActivation { get { return true; } }
+
+    internal CollectorWindow(string dataDirectory, string verifyMode, EventWaitHandle startupReady = null)
+    {
+        this.dataDirectory = dataDirectory;
+        this.startupReady = startupReady;
+        appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? (Icon)SystemIcons.Application.Clone();
+        Icon = appIcon;
+        automaticUpdatesPath = Path.Combine(dataDirectory, "automatic-updates.enabled");
+        automaticUpdates = File.Exists(automaticUpdatesPath);
+        this.verifyMode = verifyMode;
+        publisher = new PublisherSettings(dataDirectory);
+        synchronization = new ArchiveSynchronization(github);
+        Text = "Сборщик тиражей";
+        Width = 1120;
+        Height = 820;
+        ShowInTaskbar = false;
+        FormBorderStyle = FormBorderStyle.FixedToolWindow;
+        StartPosition = FormStartPosition.Manual;
+        Location = new Point(SystemInformation.VirtualScreen.Right + 50, SystemInformation.VirtualScreen.Bottom + 50);
+        Controls.Add(source);
+        timer.Tick += async (sender, args) => await RunDueAsync();
+        programUpdateTimer.Tick += async (sender, args) => await CheckProgramUpdateAsync(false);
+        Shown += async (sender, args) => await StartAsync();
+    }
+
+    private async Task StartAsync()
+    {
+        try
+        {
+            string archives = Path.Combine(dataDirectory, "archives");
+            Directory.CreateDirectory(archives);
+            string script = File.ReadAllText(FortuneCollector.PayloadPath("BrowserArchive.js"));
+            if (!script.Contains("__FORTUNE_JOB_CONFIGURATION__"))
+                throw new InvalidDataException("В пакете повреждён сценарий архива.");
+            browser = new ArchiveBrowser(source, Path.Combine(dataDirectory, "WebView2", "Source"), script);
+            foreach (var profile in FortuneCollector.LoadProfiles())
+            {
+                var state = new ProfileState { Profile = profile, DueUtc = DateTime.UtcNow };
+                state.Store = new ArchiveStore(Path.Combine(archives, profile.Id + ".sqlite"), profile.FirstDraw);
+                profiles.Add(state);
+            }
+
+            if (verifyMode != null)
+            {
+                if (verifyMode == "--verify-auto") await VerifyAutomaticAsync();
+                else await VerifyAsync();
+                return;
+            }
+            AddTrayIcon();
+            if (startupReady != null) startupReady.Set();
+            programUpdateTimer.Start();
+            try
+            {
+                SystemEvents.PowerModeChanged += OnPowerModeChanged;
+                powerSubscribed = true;
+            }
+            catch (Exception error)
+            {
+                Log("Уведомления о выходе из сна недоступны: " + error.Message);
+            }
+            if (automaticUpdates)
+            {
+                timer.Start();
+                await Task.WhenAll(RunDueAsync(), CheckProgramUpdateAsync(false));
+            }
+            else
+            {
+                UpdateManualStatuses();
+                await CheckProgramUpdateAsync(false);
+            }
+        }
+        catch (Exception error)
+        {
+            ExitCode = 1;
+            Log(error.ToString());
+            if (verifyMode == null)
+                MessageBox.Show(error.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            else
+                WriteVerification(new { ok = false, error = error.ToString() });
+            Close();
+        }
+    }
+
+    private void AddTrayIcon()
+    {
+        var menu = new ContextMenuStrip();
+        foreach (var state in profiles)
+        {
+            var item = new ToolStripMenuItem(state.Profile.Name);
+            state.Status = new ToolStripMenuItem("Подготовка архива…") { Enabled = false };
+            item.DropDownItems.Add(state.Status);
+            item.DropDownItems.Add("Открыть калькулятор", null, async (sender, args) => await ShowCalculatorAsync(state));
+            item.DropDownItems.Add("Загрузить архив из файла…", null,
+                async (sender, args) => await ImportArchiveAsync(state));
+            item.DropDownItems.Add("Проверить GitHub сейчас", null, async (sender, args) =>
+            {
+                if (ArchiveOperationInProgress(state)) return;
+                await RunDueAsync(state);
+            });
+            menu.Items.Add(item);
+        }
+        menu.Items.Add(new ToolStripSeparator());
+        var automaticItem = new ToolStripMenuItem("Автоматическое обновление") { Checked = automaticUpdates };
+        automaticItem.Click += async (sender, args) => await SetAutomaticUpdatesAsync(automaticItem);
+        menu.Items.Add(automaticItem);
+        menu.Items.Add("Публикация на GitHub…", null, async (sender, args) =>
+        {
+            try
+            {
+                publisher.ShowDialog(this);
+                if (!automaticUpdates) return;
+                settingsRevision++;
+                foreach (var state in profiles)
+                {
+                    state.FailureCount = 0;
+                    state.DueUtc = DateTime.UtcNow;
+                    state.OfficialDueUtc = state.DueUtc;
+                }
+                await RunDueAsync();
+            }
+            catch (Exception error)
+            {
+                if (!stopping) MessageBox.Show(this, error.Message, "Публикация на GitHub", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        });
+        menu.Items.Add(new ToolStripSeparator());
+        programUpdateItem = new ToolStripMenuItem("Проверить обновления программы…");
+        programUpdateItem.Click += async (sender, args) => await CheckProgramUpdateAsync(true);
+        menu.Items.Add(programUpdateItem);
+        menu.Items.Add("Выход", null, (sender, args) => Close());
+        tray = new NotifyIcon { Text = Text, Icon = appIcon, ContextMenuStrip = menu, Visible = true };
+        tray.DoubleClick += async (sender, args) => await ShowCalculatorAsync(profiles[0]);
+    }
+
+    private async Task CheckProgramUpdateAsync(bool interactive)
+    {
+        if (stopping || programUpdateBusy) return;
+        programUpdateBusy = true;
+        programUpdateItem.Enabled = false;
+        try
+        {
+            var release = await programUpdates.FindAsync(lifetime.Token);
+            if (stopping) return;
+            programUpdateItem.Text = release == null ? "Проверить обновления программы…"
+                : "Обновить программу до " + release.version + "…";
+            if (release == null)
+            {
+                if (interactive) MessageBox.Show("Установлена версия " + ProgramUpdates.InstalledVersion.ToString(3)
+                    + ". Новых выпусков нет.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (!interactive)
+            {
+                if (notifiedUpdate != release.ProgramVersion)
+                {
+                    notifiedUpdate = release.ProgramVersion;
+                    tray.ShowBalloonTip(7000, "Доступно обновление FortuneCollector", "Версия " + release.version
+                        + ". Для установки выберите обновление программы в меню трея.", ToolTipIcon.Info);
+                }
+                return;
+            }
+
+            if (MessageBox.Show("Установить FortuneCollector " + release.version
+                + "?\r\nСборщик перезапустится, открытый калькулятор закроется.", Text,
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return;
+
+            programUpdateItem.Text = "Загрузка обновления…";
+            await programUpdates.DownloadAndLaunchAsync(release, dataDirectory, lifetime.Token);
+            Close();
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception error)
+        {
+            if (stopping) return;
+            Log("Обновление программы: " + error.Message);
+            if (interactive) MessageBox.Show(error.Message, "Обновление программы", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            programUpdateBusy = false;
+            if (!stopping)
+            {
+                if (programUpdateItem.Text == "Загрузка обновления…")
+                    programUpdateItem.Text = "Проверить обновления программы…";
+                programUpdateItem.Enabled = true;
+            }
+        }
+    }
+
+    private async Task SetAutomaticUpdatesAsync(ToolStripMenuItem item)
+    {
+        if (stopping) return;
+        try
+        {
+            bool enable = !automaticUpdates;
+            if (enable)
+            {
+                using (File.Create(automaticUpdatesPath)) { }
+            }
+            else
+                File.Delete(automaticUpdatesPath);
+            automaticUpdates = enable;
+            item.Checked = enable;
+            settingsRevision++;
+            if (enable)
+            {
+                ScheduleChecksNow();
+                timer.Start();
+                await RunDueAsync();
+            }
+            else
+            {
+                timer.Stop();
+                if (syncCancellation != null) syncCancellation.Cancel();
+                UpdateManualStatuses();
+            }
+        }
+        catch (Exception error)
+        {
+            if (!stopping) MessageBox.Show(error.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void UpdateManualStatuses()
+    {
+        foreach (var state in profiles)
+            UpdateManualStatus(state);
+    }
+
+    private static void UpdateManualStatus(ProfileState state)
+    {
+        DrawRow draw = state.Store.GetLastDraw();
+        SetStatus(state, draw == null ? "Ручной режим" : "Ручной режим · локально №" + draw.Number);
+    }
+
+    private bool ArchiveOperationInProgress(ProfileState state)
+    {
+        if (stopping) return true;
+        if (syncCancellation == null && !importing) return false;
+        MessageBox.Show(state.Calculator, "Дождитесь окончания загрузки или проверки архива.", Text,
+            MessageBoxButtons.OK, MessageBoxIcon.Information);
+        return true;
+    }
+
+    private async Task ImportArchiveAsync(ProfileState state)
+    {
+        if (ArchiveOperationInProgress(state)) return;
+        importing = true;
+        try
+        {
+            string path;
+            using (var dialog = new OpenFileDialog
+            {
+                Title = "Загрузить архив тиражей — " + state.Profile.Name,
+                Filter = "Архивы тиражей (*.txt;*.csv;*.ini)|*.txt;*.csv;*.ini|Все файлы (*.*)|*.*",
+                CheckFileExists = true,
+                RestoreDirectory = true
+            })
+            {
+                if (dialog.ShowDialog(state.Calculator) != DialogResult.OK) return;
+                path = dialog.FileName;
+            }
+
+            state.Store.Initialize(FortuneCollector.PayloadPath(state.Profile.Seed));
+            var result = state.Store.ImportFile(path);
+            int last = state.Store.GetLastDraw().Number;
+            if (automaticUpdates) SetStatus(state, "Архив сохранён · локально №" + last);
+            else UpdateManualStatus(state);
+            Log(state.Profile.Name + ": ручной импорт, добавлено " + result.Added + ", локально №" + last);
+            string summary = (result.Added == 0 ? "Все тиражи из файла уже есть в архиве."
+                : "Добавлено тиражей: " + result.Added + ".") + Environment.NewLine + "Последний тираж: №" + last + ".";
+            try
+            {
+                await RefreshCalculatorAsync(state);
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception error)
+            {
+                Log(state.Profile.Name + ": калькулятор: " + error.Message);
+                summary += Environment.NewLine + "Архив сохранён. Откройте калькулятор повторно, чтобы увидеть новые данные.";
+            }
+            if (!stopping)
+                MessageBox.Show(state.Calculator, summary, "Архив тиражей", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception error)
+        {
+            if (stopping) return;
+            Log(state.Profile.Name + ": ручной импорт: " + error.Message);
+            MessageBox.Show(state.Calculator, error.Message, "Не удалось загрузить архив", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally { importing = false; }
+    }
+
+    private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs args)
+    {
+        if (args.Mode != PowerModes.Resume || stopping || !automaticUpdates || !IsHandleCreated) return;
+        try
+        {
+            BeginInvoke(new Action(async () =>
+            {
+                ScheduleChecksNow();
+                await RunDueAsync();
+            }));
+        }
+        catch (InvalidOperationException) { }
+    }
+
+    private void ScheduleChecksNow()
+    {
+        DateTime now = DateTime.UtcNow;
+        foreach (var state in profiles)
+        {
+            state.DueUtc = now;
+            state.OfficialDueUtc = now;
+        }
+    }
+
+    private async Task RunDueAsync(ProfileState requested = null)
+    {
+        if (syncCancellation != null || importing || stopping || (requested == null && !automaticUpdates)) return;
+        syncCancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+        var cancellation = syncCancellation.Token;
+        try
+        {
+            foreach (var state in profiles)
+            {
+                if (cancellation.IsCancellationRequested) break;
+                if (requested != null && state != requested) continue;
+                DateTime now = DateTime.UtcNow;
+                bool sharedDue = requested != null || state.DueUtc <= now;
+                bool officialDue = requested == null && state.OfficialDueUtc <= now && state.HoldUntilUtc <= now
+                    && !publisher.HasSavedToken;
+                if (!sharedDue && !officialDue) continue;
+                int revision = settingsRevision;
+                if (sharedDue) await CheckSharedArchiveAsync(state, requested != null, cancellation);
+                if (cancellation.IsCancellationRequested) break;
+                if (officialDue && !publisher.HasSavedToken)
+                    await CheckOfficialArchiveAsync(state, cancellation);
+                if (cancellation.IsCancellationRequested) break;
+                if (revision != settingsRevision)
+                {
+                    state.DueUtc = DateTime.UtcNow;
+                    state.OfficialDueUtc = state.DueUtc;
+                }
+                if (state.Calculator != null)
+                {
+                    try
+                    {
+                        var last = state.Store.GetLastDraw();
+                        if (last != null && state.CalculatorDraw != last.Number) await RefreshCalculatorAsync(state);
+                    }
+                    catch (OperationCanceledException) { }
+                    catch (Exception error) { Log(state.Profile.Name + ": калькулятор: " + error.Message); }
+                }
+            }
+        }
+        finally
+        {
+            syncCancellation.Dispose();
+            syncCancellation = null;
+        }
+    }
+
+    private async Task CheckSharedArchiveAsync(ProfileState state, bool manual, CancellationToken cancellation)
+    {
+        bool writing = false;
+        Exception failure = null;
+        try
+        {
+            SetStatus(state, "Проверка GitHub…");
+            state.Store.Initialize(FortuneCollector.PayloadPath(state.Profile.Seed));
+            string token = manual ? null : publisher.GetToken();
+            writing = !string.IsNullOrEmpty(token) && state.HoldUntilUtc <= DateTime.UtcNow;
+            var result = !writing
+                ? await ReadSharedAsync(state, cancellation)
+                : await synchronization.PublishAsync(state.Store, state.Profile.ArchivePath, token,
+                    publisher.GetToken, (checkpoint, operationToken) => browser.ReadAsync(state.Profile, checkpoint, operationToken),
+                    cancellation);
+            cancellation.ThrowIfCancellationRequested();
+            if (result.RemoteLast > 0) state.RemoteLast = result.RemoteLast;
+            state.FailureCount = 0;
+            if (writing) state.HoldUntilUtc = DateTime.MinValue;
+            var last = state.Store.GetLastDraw();
+            if (!manual)
+                state.DueUtc = writing ? NextCheck(result.OfficialLast, state.Profile.IntervalMinutes) : DateTime.UtcNow.AddMinutes(1);
+            string mode = !automaticUpdates ? "Ручной режим"
+                : string.IsNullOrEmpty(token) ? "Автообновление" : writing ? "Публикация" : "Пауза источника";
+            SetStatus(state, mode + " · GitHub №" + state.RemoteLast
+                + (state.RemoteLast == last.Number ? "" : " · локально №" + last.Number));
+            if (result.Published > 0)
+                Log(state.Profile.Name + ": GitHub №" + result.RemoteLast + ", опубликовано " + result.Published);
+        }
+        catch (Exception error)
+        {
+            failure = error;
+        }
+        if (failure != null && !cancellation.IsCancellationRequested)
+            await RecordFailureAsync(state, writing, failure, cancellation);
+    }
+
+    private async Task CheckOfficialArchiveAsync(ProfileState state, CancellationToken cancellation)
+    {
+        int before = 0;
+        try
+        {
+            SetStatus(state, "Проверка официального архива…");
+            state.Store.Initialize(FortuneCollector.PayloadPath(state.Profile.Seed));
+            before = state.Store.GetLastDraw().Number;
+            var reply = await SynchronizeAsync(state, cancellation);
+            var officialLast = reply.rows.Count == 0 ? reply.anchor : reply.rows[reply.rows.Count - 1];
+            state.OfficialLast = officialLast.Number;
+            state.OfficialDueUtc = NextCheck(officialLast, state.Profile.IntervalMinutes);
+            int after = state.Store.GetLastDraw().Number;
+            string shared = state.RemoteLast > 0 && state.RemoteLast != after ? " · GitHub №" + state.RemoteLast : "";
+            SetStatus(state, "Официальный архив · локально №" + after + shared);
+            if (after > before)
+                Log(state.Profile.Name + ": официальный архив, добавлено " + (after - before) + ", локально №" + after);
+        }
+        catch (Exception error)
+        {
+            if (cancellation.IsCancellationRequested) return;
+            var sourceError = error as ArchiveSourceException;
+            bool rateLimited = sourceError != null && sourceError.RateLimited;
+            state.OfficialDueUtc = DateTime.UtcNow.AddMinutes(rateLimited ? 15 : 2);
+            if (rateLimited) state.HoldUntilUtc = state.OfficialDueUtc;
+            SetStatus(state, "Официальный архив недоступен" + (before > 0 ? " · локально №" + before : ""));
+            Log(state.Profile.Name + ": официальный архив: " + error.Message);
+        }
+    }
+
+    private async Task RecordFailureAsync(ProfileState state, bool writing, Exception error, CancellationToken cancellation)
+    {
+        var sourceError = error as ArchiveSourceException;
+        var githubError = error as GitHubArchiveException;
+        state.FailureCount++;
+        if (sourceError != null && sourceError.RateLimited)
+            state.HoldUntilUtc = DateTime.UtcNow.AddMinutes(15);
+        state.DueUtc = DateTime.UtcNow.AddMinutes(Math.Min(10, state.FailureCount));
+        if (githubError != null && githubError.RetryAt.HasValue && githubError.RetryAt.Value.UtcDateTime > state.DueUtc)
+            state.DueUtc = githubError.RetryAt.Value.UtcDateTime;
+        string action = writing ? "Ошибка публикации" : "Ошибка синхронизации";
+        Log(state.Profile.Name + ": " + error.Message);
+        if (writing && sourceError == null)
+        {
+            try { await ReadSharedAsync(state, cancellation); }
+            catch (OperationCanceledException) { }
+            catch (Exception readError) { Log(state.Profile.Name + ": GitHub: " + readError.Message); }
+        }
+        if (cancellation.IsCancellationRequested) return;
+        try
+        {
+            var last = state.Store.GetLastDraw();
+            SetStatus(state, last == null ? action : action + " · локально №" + last.Number);
+        }
+        catch (Exception storageError)
+        {
+            SetStatus(state, "Архив не готов · будет повторная проверка");
+            Log(state.Profile.Name + ": " + storageError.Message);
+        }
+    }
+
+    private async Task<SharedArchiveResult> ReadSharedAsync(ProfileState state, CancellationToken cancellation)
+    {
+        var result = await synchronization.ReadSharedAsync(state.Store, state.Profile.ArchivePath, state.ReadTag, cancellation);
+        state.ReadTag = result.ETag;
+        if (result.RemoteLast > 0) state.RemoteLast = result.RemoteLast;
+        return result;
+    }
+
+    private async Task<ArchiveReply> SynchronizeAsync(ProfileState state, CancellationToken cancellation)
+    {
+        int checkpoint = state.Store.GetLastDraw().Number;
+        var reply = await browser.ReadAsync(state.Profile, checkpoint, cancellation);
+        cancellation.ThrowIfCancellationRequested();
+        ArchiveSynchronization.ApplyOfficialReply(state.Store, checkpoint, reply);
+        return reply;
+    }
+
+    private static DateTime NextCheck(DrawRow draw, int intervalMinutes)
+    {
+        DateTime local;
+        DateTime now = DateTime.UtcNow;
+        if (DateTime.TryParseExact(draw.DrawDate, "yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out local))
+        {
+            DateTime next = new DateTimeOffset(local, TimeSpan.FromHours(3)).UtcDateTime.AddMinutes(intervalMinutes).AddSeconds(15);
+            if (next > now) return next > now.AddMinutes(intervalMinutes) ? now.AddMinutes(intervalMinutes) : next;
+        }
+        return now.AddMinutes(2);
+    }
+
+    private async Task ShowCalculatorAsync(ProfileState state)
+    {
+        if (stopping) return;
+        try
+        {
+            if (state.Calculator != null)
+            {
+                state.Calculator.WindowState = FormWindowState.Normal;
+                state.Calculator.Activate();
+                if (state.CalculatorDraw != state.Store.GetLastDraw().Number)
+                    await RefreshCalculatorAsync(state);
+                return;
+            }
+            state.Store.Initialize(FortuneCollector.PayloadPath(state.Profile.Seed));
+            if (!automaticUpdates) UpdateManualStatus(state);
+            await OpenCalculatorAsync(state);
+            await RefreshCalculatorAsync(state);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception error)
+        {
+            if (stopping) return;
+            Log(state.Profile.Name + ": калькулятор: " + error.Message);
+            if (state.Calculator != null) state.Calculator.Close();
+            tray.ShowBalloonTip(7000, "Ошибка калькулятора", error.Message, ToolTipIcon.Error);
+        }
+    }
+
+    private async Task OpenCalculatorAsync(ProfileState state)
+    {
+        string calculatorFile = FortuneCollector.PayloadPath(state.Profile.Calculator);
+        if (calculatorEnvironment == null || calculatorEnvironment.IsFaulted)
+            calculatorEnvironment = CoreWebView2Environment.CreateAsync(null, Path.Combine(dataDirectory, "WebView2", "Calculator"), null);
+        var window = new CalculatorWindow(state.Profile, calculatorFile, verifyMode != null) { Icon = appIcon };
+        state.Calculator = window;
+        window.ArchiveImportRequested += async (sender, args) => await ImportArchiveAsync(state);
+        window.ArchiveRefreshRequested += async (sender, args) =>
+        {
+            if (ArchiveOperationInProgress(state)) return;
+            try { await RefreshCalculatorAsync(state); }
+            catch (OperationCanceledException) { }
+            catch (Exception error)
+            {
+                if (!stopping) MessageBox.Show(window, error.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        };
+        window.FormClosed += (sender, args) =>
+        {
+            state.Calculator = null;
+            state.CalculatorDraw = 0;
+        };
+        window.Show();
+        await window.StartAsync(calculatorEnvironment, calculatorFile);
+    }
+
+    private async Task<CalculatorResult> RefreshCalculatorAsync(ProfileState state)
+    {
+        var window = state.Calculator;
+        if (window == null) return null;
+        var result = await window.RefreshAsync(state.Store);
+        if (state.Calculator == window) state.CalculatorDraw = result.last;
+        return result;
+    }
+
+    private async Task VerifyAsync()
+    {
+        var results = new List<object>();
+        foreach (var state in profiles)
+        {
+            state.Store.Initialize(FortuneCollector.PayloadPath(state.Profile.Seed));
+            await OpenCalculatorAsync(state);
+            var before = await RefreshCalculatorAsync(state);
+            bool shared = verifyMode == "--verify-github";
+            int expectedLast;
+            int pages;
+            if (shared)
+            {
+                var result = await ReadSharedAsync(state, lifetime.Token);
+                if (result.RemoteLast == 0) throw new InvalidDataException("GitHub не вернул общий архив для проверки.");
+                expectedLast = Math.Max(before.last, result.RemoteLast);
+                pages = 0;
+            }
+            else
+            {
+                var reply = await SynchronizeAsync(state, lifetime.Token);
+                expectedLast = reply.latestDraw;
+                pages = reply.requests;
+            }
+            var after = await RefreshCalculatorAsync(state);
+            if (after.last != expectedLast || after.count - before.count != after.last - before.last)
+                throw new InvalidDataException("Снимки калькулятора не соответствуют результату догрузки.");
+            results.Add(new { profile = state.Profile.Id, before, after, added = after.count - before.count, pages, source = shared ? "github" : "operator" });
+            state.Calculator.Close();
+        }
+        WriteVerification(new { ok = true, results, verifiedUtc = DateTime.UtcNow.ToString("o") });
+        Close();
+    }
+
+    private async Task VerifyAutomaticAsync()
+    {
+        if (publisher.HasSavedToken)
+            throw new InvalidDataException("Для проверки автообновления нужна временная папка без ключа GitHub.");
+
+        var initial = new Dictionary<ProfileState, CalculatorResult>();
+        foreach (var state in profiles)
+        {
+            state.Store.Initialize(FortuneCollector.PayloadPath(state.Profile.Seed));
+            await OpenCalculatorAsync(state);
+            initial.Add(state, await RefreshCalculatorAsync(state));
+        }
+
+        automaticUpdates = true;
+        await RunDueAsync();
+
+        var results = new List<object>();
+        foreach (var state in profiles)
+        {
+            var before = initial[state];
+            int afterCount = state.Store.GetCount();
+            int afterLast = state.Store.GetLastDraw().Number;
+            if (state.OfficialLast != afterLast || state.CalculatorDraw != afterLast
+                || afterCount - before.count != afterLast - before.last)
+                throw new InvalidDataException("Автообновление не подтвердило диапазон или не обновило открытый калькулятор.");
+            results.Add(new
+            {
+                profile = state.Profile.Id,
+                before,
+                localLast = afterLast,
+                localCount = afterCount,
+                displayedLast = state.CalculatorDraw,
+                githubLast = state.RemoteLast,
+                officialLast = state.OfficialLast,
+                added = afterCount - before.count,
+                nextOfficialCheckUtc = state.OfficialDueUtc.ToString("o")
+            });
+            state.Calculator.Close();
+        }
+        WriteVerification(new { ok = true, results, verifiedUtc = DateTime.UtcNow.ToString("o") });
+        Close();
+    }
+
+    private void WriteVerification(object result)
+    {
+        File.WriteAllText(Path.Combine(dataDirectory, "verification.json"), WebViewConfiguration.CreateSerializer().Serialize(result));
+    }
+
+    private static void SetStatus(ProfileState state, string value)
+    {
+        if (state.Status != null) state.Status.Text = value;
+    }
+
+    private void Log(string message)
+    {
+        try
+        {
+            string log = Path.Combine(dataDirectory, "collector.log");
+            if (File.Exists(log) && new FileInfo(log).Length > 1024 * 1024)
+                File.Copy(log, Path.Combine(dataDirectory, "collector.previous.log"), true);
+            string line = DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz") + " " + message + Environment.NewLine;
+            if (File.Exists(log) && new FileInfo(log).Length > 1024 * 1024) File.WriteAllText(log, line);
+            else File.AppendAllText(log, line);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs args)
+    {
+        stopping = true;
+        timer.Stop();
+        programUpdateTimer.Stop();
+        lifetime.Cancel();
+        if (powerSubscribed) SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        if (tray != null)
+        {
+            tray.Visible = false;
+            tray.ContextMenuStrip.Dispose();
+            tray.Dispose();
+        }
+        foreach (var state in profiles)
+        {
+            if (state.Calculator != null) state.Calculator.Close();
+            state.Store.Dispose();
+        }
+        github.Dispose();
+        programUpdates.Dispose();
+        timer.Dispose();
+        programUpdateTimer.Dispose();
+        appIcon.Dispose();
+        base.OnFormClosing(args);
+    }
+}

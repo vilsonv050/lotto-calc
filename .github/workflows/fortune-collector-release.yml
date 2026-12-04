@@ -1,0 +1,28 @@
+name: FortuneCollector release
+
+on:
+  push:
+    tags:
+      - 'fortune-collector-v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fortune-collector-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'vilsonv050/lotto-calc'
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      - name: Build, verify and publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./Apps/FortuneCollector/Publish-Release.ps1

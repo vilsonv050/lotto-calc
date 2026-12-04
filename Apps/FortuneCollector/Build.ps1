@@ -1,0 +1,104 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)]
+    [string] $SeedFile,
+
+    [Parameter(Mandatory = $true)]
+    [string] $CalculatorFile,
+
+    [string] $OutputFile,
+
+    [string] $UpdatePackage,
+
+    [string] $WebViewPackage
+)
+
+$ErrorActionPreference = 'Stop'
+$OutputFile = if ($OutputFile) { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputFile) }
+    else { Join-Path $PSScriptRoot 'dist\Setup.exe' }
+if (-not $UpdatePackage) { $UpdatePackage = Join-Path ([IO.Path]::GetDirectoryName($OutputFile)) 'FortuneCollector-update.zip' }
+$version = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'VERSION')).Trim()
+if ($version -notmatch '^(0|[1-9]\d{0,3})(\.(0|[1-9]\d{0,3})){2}$') { throw 'Invalid VERSION.' }
+$icon = Join-Path $PSScriptRoot 'FortuneCollector.ico'
+$seed = (Resolve-Path -LiteralPath $SeedFile).ProviderPath
+$calculator = (Resolve-Path -LiteralPath $CalculatorFile).ProviderPath
+$compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+if (-not [IO.File]::Exists($compiler)) {
+    throw '.NET Framework 4.8 Framework64 csc.exe was not found.'
+}
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+$scratch = Join-Path ([IO.Path]::GetTempPath()) ('FortuneCollector-build-' + [Guid]::NewGuid().ToString('N'))
+$stage = Join-Path $scratch 'payload'
+[void] [IO.Directory]::CreateDirectory((Join-Path $stage 'Seed'))
+[void] [IO.Directory]::CreateDirectory((Join-Path $stage 'Calculators'))
+try {
+    if ($WebViewPackage) {
+        $sdk = (Resolve-Path -LiteralPath $WebViewPackage).ProviderPath
+    } else {
+        $sdk = Join-Path $scratch 'WebView2.nupkg'
+        $url = 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4370.26/microsoft.web.webview2.1.0.4370.26.nupkg'
+        & curl.exe --fail --silent --show-error --location --output $sdk $url
+        if ($LASTEXITCODE -ne 0) { throw 'Could not download the WebView2 SDK from NuGet.' }
+    }
+
+    $expectedHash = '1C0DACAC84B70109B3FD42F90C53A0BA942ABC3A87590D7A4E0CCD86E4A06CF4'
+    if ((Get-FileHash -LiteralPath $sdk -Algorithm SHA256).Hash -ne $expectedHash) {
+        throw 'Unexpected WebView2 SDK checksum. Expected Microsoft.Web.WebView2 version 1.0.4370.26.'
+    }
+    $sdkFiles = @{
+        'lib/net462/Microsoft.Web.WebView2.Core.dll' = 'Microsoft.Web.WebView2.Core.dll'
+        'lib/net462/Microsoft.Web.WebView2.WinForms.dll' = 'Microsoft.Web.WebView2.WinForms.dll'
+        'runtimes/win-x64/native/WebView2Loader.dll' = 'WebView2Loader.dll'
+        'LICENSE.txt' = 'WebView2-LICENSE.txt'
+        'NOTICE.txt' = 'WebView2-NOTICE.txt'
+    }
+    $zip = [IO.Compression.ZipFile]::OpenRead($sdk)
+    try {
+        foreach ($name in $sdkFiles.Keys) {
+            $entry = $zip.GetEntry($name)
+            if ($null -eq $entry) { throw "NuGet package missing $name." }
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $stage $sdkFiles[$name]))
+        }
+    } finally { $zip.Dispose() }
+
+    [IO.File]::Copy($seed, (Join-Path $stage 'Seed\fortune.txt'))
+    [IO.File]::Copy($calculator, (Join-Path $stage 'Calculators\SF-Center.html'))
+    foreach ($asset in @('profiles.json', 'BrowserArchive.js')) {
+        [IO.File]::Copy((Join-Path $PSScriptRoot $asset), (Join-Path $stage $asset))
+    }
+    $versionSource = Join-Path $scratch 'Version.cs'
+    [IO.File]::WriteAllLines($versionSource, @(
+        ('[assembly: System.Reflection.AssemblyVersion("' + $version + '.0")]'),
+        ('[assembly: System.Reflection.AssemblyFileVersion("' + $version + '.0")]')
+    ))
+    $compileArgs = @(
+        '/nologo', '/target:winexe', '/platform:x64', '/langversion:5', '/codepage:65001', '/warnaserror', '/optimize+',
+        '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll', '/r:System.Web.Extensions.dll', '/r:System.Net.Http.dll', '/r:System.Security.dll',
+        ('/r:' + (Join-Path $stage 'Microsoft.Web.WebView2.Core.dll')),
+        ('/r:' + (Join-Path $stage 'Microsoft.Web.WebView2.WinForms.dll')),
+        ('/out:' + (Join-Path $stage 'FortuneCollector.exe')),
+        ('/win32icon:' + $icon),
+        $versionSource,
+        (Join-Path $PSScriptRoot 'ProgramUpdates.cs'),
+        (Join-Path $PSScriptRoot 'ArchiveStore.cs'),
+        (Join-Path $PSScriptRoot 'ArchiveSynchronization.cs'),
+        (Join-Path $PSScriptRoot 'GitHubArchive.cs'),
+        (Join-Path $PSScriptRoot 'PublisherSettings.cs'),
+        (Join-Path $PSScriptRoot 'CollectorBrowser.cs'),
+        (Join-Path $PSScriptRoot 'FortuneCollector.cs')
+    )
+    & $compiler @compileArgs
+    if ($LASTEXITCODE -ne 0) { throw "Collector compilation failed with code $LASTEXITCODE." }
+    & (Join-Path $PSScriptRoot 'BuildSetup.ps1') -PayloadDirectory $stage -OutputFile $OutputFile -UpdatePackage $UpdatePackage -VersionSource $versionSource -Version $version
+}
+finally {
+    $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\', '/')
+    $resolvedScratch = [IO.Path]::GetFullPath($scratch)
+    if ([IO.Path]::GetDirectoryName($resolvedScratch) -eq $tempRoot -and
+        [IO.Path]::GetFileName($resolvedScratch) -match '^FortuneCollector-build-[0-9a-f]{32}$' -and
+        (Test-Path -LiteralPath $resolvedScratch)) {
+        Remove-Item -LiteralPath $resolvedScratch -Recurse
+    }
+}

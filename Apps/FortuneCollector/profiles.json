@@ -1,0 +1,14 @@
+[
+  {
+    "Id": "fortune",
+    "Name": "Сумма Фортуны",
+    "ProductId": "110052",
+    "PageUrl": "https://sportslottery.ru/draw-history/110052",
+    "HistoryPath": "/napi/v2/products/110052/draws/history",
+    "FirstDraw": 7118,
+    "IntervalMinutes": 15,
+    "Seed": "Seed/fortune.txt",
+    "ArchivePath": "Scripts/DrawArchives/fortune/archive.txt",
+    "Calculator": "Calculators/SF-Center.html"
+  }
+]
