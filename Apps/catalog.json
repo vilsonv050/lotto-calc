@@ -3,11 +3,11 @@
   "apps": [
     {
       "name": "FortuneCollector",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "platform": "Windows x64",
-      "commit": "0b7a76b1e226ae8713d671c1ab5120fd8ef82476",
+      "commit": "e447ff7b21983558e6c456c054a003a5cbcc7ce8",
       "path": "Scripts/DrawArchives/fortune/Setup.exe",
-      "sha256": "ACACE1F055A18F2619C5F0519973FFEAED44A9FEFFED8E725DDB8DB4C1CB8673"
+      "sha256": "71DFB9A3BD05A4EB806B05C5C9574CD2F0F578CAD8E61FDEF2DC858C84FD67DB"
     }
   ]
 }
