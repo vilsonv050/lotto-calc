@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>СФ Центр v6.49 — Интервалы сумм</title>
+<title>СФ Центр v6.59 — Сравнение пауз по дням</title>
 <style>
 :root{--bg:#07101e;--bg2:#0a1428;--panel:#0f1b34;--panel2:#142442;--line:#243a61;--text:#eff5ff;--muted:#8fa4ca;--blue:#5da8ff;--violet:#9879ff;--cyan:#31d3c4;--green:#4bd39b;--amber:#f2c45c;--red:#ff738f;--shadow:0 18px 55px rgba(0,0,0,.30)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:radial-gradient(circle at 8% -5%,rgba(93,168,255,.18),transparent 30rem),radial-gradient(circle at 94% 0%,rgba(152,121,255,.15),transparent 29rem),linear-gradient(180deg,#06101e,#09142a 48%,#07101e)}button,input,select{font:inherit}.app{max-width:2000px;margin:auto;padding:16px}.top{position:sticky;top:0;z-index:20;margin-bottom:14px;padding:13px 15px;border:1px solid rgba(95,129,187,.24);border-radius:17px;background:rgba(8,18,36,.88);backdrop-filter:blur(18px);box-shadow:var(--shadow);display:flex;justify-content:space-between;gap:14px;align-items:center}.brand{display:flex;align-items:center;gap:12px}.logo{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#5da8ff,#8d68ff);font-weight:900;box-shadow:0 9px 28px rgba(93,168,255,.24)}.brand h1{font-size:19px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:11px}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.btn,.field,.select{border:1px solid var(--line);background:#101e39;color:var(--text);border-radius:10px;padding:8px 11px}.btn{cursor:pointer;transition:.16s}.btn:hover{border-color:#456aab;transform:translateY(-1px)}.btn.primary{border:0;background:linear-gradient(135deg,#3d91ff,#7958ef);font-weight:750}.file{display:none}.status{font-size:11px;color:#bbf7df;border:1px solid rgba(75,211,155,.25);background:rgba(75,211,155,.08);padding:6px 9px;border-radius:999px}.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px}.sidebar,.panel{border:1px solid rgba(95,129,187,.22);background:linear-gradient(180deg,rgba(15,27,52,.96),rgba(10,21,42,.96));border-radius:17px;box-shadow:var(--shadow)}.sidebar{height:max-content;position:sticky;top:88px;padding:10px}.nav{display:grid;gap:5px}.nav button{border:0;background:transparent;color:var(--muted);padding:11px 12px;border-radius:10px;text-align:left;cursor:pointer;font-weight:680}.nav button:hover,.nav button.active{color:white;background:linear-gradient(90deg,rgba(93,168,255,.16),rgba(152,121,255,.07))}.nav button.active{box-shadow:inset 3px 0 0 var(--blue)}.sidebox{margin-top:12px;padding:12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);line-height:1.55}.main{min-width:0}.view{display:none}.view.active{display:block}.kpis{display:grid;grid-template-columns:repeat(6,minmax(120px,1fr));gap:9px;margin-bottom:12px}.kpi{border:1px solid rgba(95,129,187,.21);background:linear-gradient(145deg,rgba(20,36,66,.97),rgba(9,21,43,.97));border-radius:14px;padding:12px;min-height:86px}.kpi small{display:flex;gap:5px;align-items:center;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.075em}.kpi strong{display:block;font-size:24px;margin-top:7px;letter-spacing:-.03em}.kpi span{display:block;color:var(--muted);font-size:10px;margin-top:3px}.panel{padding:13px;margin-bottom:12px}.panelTitle{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:11px}.panelTitle h2,.panelTitle h3{margin:0;font-size:16px}.toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(93,168,255,.07);color:#d7e7ff;font-size:11px}.hint{position:relative;display:inline-grid;place-items:center;width:17px;height:17px;flex:0 0 17px;border-radius:50%;background:rgba(93,168,255,.13);color:#cfe2ff;font-size:10px;line-height:1;cursor:help;border:1px solid rgba(93,168,255,.32);user-select:none;outline:none;vertical-align:middle}.hint:hover,.hint:focus-visible{background:rgba(93,168,255,.24);border-color:rgba(93,168,255,.65);color:#fff;box-shadow:0 0 0 3px rgba(93,168,255,.09)}.helpTooltip{position:fixed;z-index:2147483647;display:none;width:max-content;max-width:min(380px,calc(100vw - 24px));padding:11px 12px 12px;border-radius:11px;background:rgba(5,13,28,.98);color:#edf4ff;border:1px solid #3d5f96;box-shadow:0 18px 48px rgba(0,0,0,.52);font-size:12px;line-height:1.5;text-transform:none;letter-spacing:0;font-weight:500;white-space:normal;overflow-wrap:anywhere;pointer-events:none}.helpTooltip.show{display:block}.helpTooltipTitle{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#8fbfff;margin-bottom:5px}.helpTooltipText{color:#e7efff}.helpTooltipPinned{margin-top:7px;padding-top:6px;border-top:1px solid rgba(95,129,187,.18);font-size:10px;color:#8fa4ca}.tableWrap{overflow:auto;max-height:69vh;border:1px solid rgba(95,129,187,.17);border-radius:12px;background:rgba(4,12,27,.32)}table{border-collapse:collapse;width:100%;min-width:1500px}th,td{padding:8px 9px;border-bottom:1px solid rgba(95,129,187,.11);font-size:11px;vertical-align:middle}th{position:sticky;top:0;z-index:2;background:#142443;color:#d3e2ff;text-align:left;white-space:nowrap;cursor:pointer}tbody tr{cursor:pointer}tbody tr:hover td{background:rgba(93,168,255,.045)}tbody tr.selected td{background:rgba(93,168,255,.105)}td.num{text-align:right;font-variant-numeric:tabular-nums}.coef{font-weight:800;color:#f7d27f}.eventName{font-weight:750}.cat{color:var(--muted);font-size:10px}.open{display:inline-flex;align-items:center;padding:4px 7px;border-radius:999px;background:rgba(255,115,143,.11);border:1px solid rgba(255,115,143,.3);color:#ffc2ce;font-weight:750}.ok{color:var(--muted)}.grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(340px,.68fr);gap:12px}.card{border:1px solid rgba(95,129,187,.18);background:rgba(5,14,30,.34);border-radius:13px;padding:12px}.hero{background:radial-gradient(circle at 92% 5%,rgba(152,121,255,.13),transparent 18rem),linear-gradient(145deg,rgba(18,35,66,.95),rgba(9,20,40,.96))}.heroTop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.hero h2{font-size:22px;margin:0}.rule{color:var(--muted);font-size:11px;line-height:1.55;margin-top:5px;max-width:720px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.metric{padding:10px;border:1px solid rgba(95,129,187,.17);border-radius:11px;background:rgba(5,14,30,.28)}.metric small{display:block;color:var(--muted);font-size:10px}.metric b{display:block;font-size:18px;margin-top:4px}.progress{height:8px;border-radius:999px;background:#08152b;overflow:hidden;margin-top:7px}.progress>i{display:block;height:100%;background:linear-gradient(90deg,#31d3c4,#5da8ff,#9879ff);border-radius:999px}.mono{font-family:"SFMono-Regular",Consolas,monospace}.ladder{font-size:11px;line-height:1.55}.rankLine{display:flex;justify-content:space-between;gap:9px;padding:6px 0;border-bottom:1px solid rgba(95,129,187,.09);font-size:11px}.rankLine:last-child{border-bottom:0}.chart{min-height:280px;overflow:auto;border:1px solid rgba(95,129,187,.17);border-radius:12px;background:rgba(4,12,27,.3);padding:9px}.chart svg{display:block;min-width:800px;width:100%;height:300px}.cardsGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}.eventCard{border:1px solid rgba(95,129,187,.18);background:rgba(8,20,42,.72);border-radius:12px;padding:11px;cursor:pointer}.eventCard:hover,.eventCard.active{border-color:#4d75b8;background:rgba(93,168,255,.09)}.eventCard small{display:block;color:var(--muted);font-size:10px}.eventCard strong{display:block;font-size:20px;margin-top:3px}.eventCard em{font-style:normal;color:#f7d27f;font-size:11px}.heatWrap{overflow:auto;max-height:56vh;border:1px solid rgba(95,129,187,.17);border-radius:12px;background:rgba(4,12,27,.3)}.heat{border-collapse:collapse;width:max-content;min-width:100%}.heat th,.heat td{font-size:10px;text-align:center;padding:6px 7px;border-right:1px solid rgba(95,129,187,.07)}.heat th:first-child,.heat td:first-child{position:sticky;left:0;z-index:2;background:#13223f;text-align:left}.heat thead th{position:sticky;top:0;z-index:3;background:#142443}.helpGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.helpCard{border:1px solid rgba(95,129,187,.17);border-radius:12px;background:rgba(4,12,27,.3);padding:12px}.helpCard h3{font-size:13px;margin:0 0 7px}.helpCard p,.helpCard li{color:var(--muted);font-size:11px;line-height:1.55}.notice{padding:10px 11px;border-radius:11px;border:1px solid rgba(242,196,92,.24);background:rgba(242,196,92,.06);color:#f7dfa4;font-size:11px;line-height:1.5}.search{min-width:220px}.empty{padding:24px;text-align:center;color:var(--muted)}
@@ -105,7 +105,7 @@ body.calcColDragging *{cursor:col-resize!important;user-select:none!important}
 
 /* ===== СФ Центр v6.14 · редактирование времени с любого тиража ===== */
 .optimizerCard{background:radial-gradient(circle at 94% 0%,rgba(49,211,196,.09),transparent 24rem),linear-gradient(145deg,rgba(12,31,49,.97),rgba(7,18,36,.97))}
-.optimizerControls{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr)) auto;gap:8px;align-items:end}
+.optimizerControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;align-items:end}
 .optimizerField label{display:block;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;font-weight:800}
 .optimizerField input{width:100%;border:1px solid var(--line);background:#0a1830;color:#fff;border-radius:8px;padding:8px 9px;font-weight:800;outline:none;text-align:center}
 .optimizerField input:focus{border-color:#5da8ff}
@@ -168,6 +168,9 @@ table th,table td,td.num{
 .multiSumOption input{width:15px;height:15px;margin:0;accent-color:#31d3c4;flex:0 0 auto}
 .multiSumOption b{font-size:12px;color:#edf5ff}
 .multiSumOption small{font-size:9px;color:#f2c45c}
+.multiPauseChoices{display:flex;gap:6px;flex-wrap:wrap}
+.multiPauseChoices .multiSumOption{min-width:57px}
+.multiPausePick{display:block;white-space:normal;font-size:10px;color:var(--muted)}
 .multiStats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:13px}
 .multiStat{border:1px solid rgba(95,129,187,.16);border-radius:10px;padding:10px;background:rgba(4,12,27,.28);min-width:0}
 .multiStat small{display:block;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.04em}
@@ -179,6 +182,19 @@ table th,table td,td.num{
 .multiBanner.multiGo{border-color:rgba(49,211,196,.34);background:rgba(49,211,196,.06)}
 .multiBanner.multiStop{border-color:rgba(75,211,155,.34);background:rgba(75,211,155,.055)}
 .multiBanner.multiWait{border-color:rgba(242,196,92,.3);background:rgba(242,196,92,.045)}
+.strategyLayerBar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 8px}
+.strategyLayerTabs,.strategyLayerActions{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.strategyLayerTab{display:inline-flex;align-items:center;gap:7px;max-width:100%}
+.strategyLayerTab span{overflow-wrap:anywhere}
+.strategyLayerTab small{border-radius:999px;background:#08203b90;padding:1px 5px;color:inherit;font-size:10px}
+.strategyLayerBadge{display:inline-block;margin-left:5px;max-width:100%;overflow-wrap:anywhere}
+.multiLadderGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:8px;margin:8px 0}
+.multiLadderRow{border:1px solid var(--line);border-radius:9px;padding:8px;min-width:0}
+.multiLadderRow label{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}
+.multiLadderRow label b{color:var(--text)}
+.multiLadderRow div{display:flex;align-items:center;gap:6px}
+.multiLadderRow input{width:100%;min-width:0;font-size:12px}
+.multiLadderGrid>p{grid-column:1/-1}
 .multiItemGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
 .multiItemCard{border:1px solid rgba(95,129,187,.18);border-radius:11px;padding:10px;background:rgba(4,12,27,.27);min-width:0}
 .multiItemCard.active{border-color:rgba(49,211,196,.32);background:rgba(49,211,196,.045)}
@@ -221,7 +237,7 @@ table th,table td,td.num{
 /* v6.28 · Частые паузы */
 .pauseFreqIntro{color:var(--muted);font-size:12px;line-height:1.65;margin:8px 0 14px;max-width:1000px}
 .pauseFreqMeta{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.pauseFreqGrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;align-items:start}
+.pauseFreqGrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:12px;align-items:start}
 .pauseFreqScroll{overflow:auto;max-height:620px;border:1px solid var(--line);border-radius:12px}
 .pauseFreqScroll table{width:100%;min-width:470px}
 .pauseFreqScroll th{position:sticky;top:0;z-index:1;background:var(--panel2)}
@@ -229,6 +245,17 @@ table th,table td,td.num{
 .pauseFreqBar{display:block;height:4px;border-radius:4px;background:var(--cyan);margin-top:5px}
 .pauseFreqControls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:12px;color:var(--muted)}
 .pauseFreqControls input{width:100px}
+.pauseFreqControls select{max-width:100%}
+#pauseFreqDistribution{min-width:525px}
+#pauseFreqDistribution th,#pauseFreqDays th{white-space:normal;cursor:default}
+#pauseFreqDistribution td{white-space:nowrap}
+.pauseFreqLength{min-width:36px;padding:4px 8px}
+.pauseFreqLength[aria-pressed="true"]{color:var(--cyan);border-color:var(--cyan);background:rgba(49,211,196,.1)}
+.pauseFreqDaily{margin-top:16px}
+.pauseFreqDaily .pauseFreqScroll{max-height:330px}
+#pauseFreqDays{min-width:390px}
+#pauseFreqDays tr{cursor:default}
+#pauseFreqDays td:first-child{white-space:nowrap}
 @media(max-width:1000px){.pauseFreqGrid{grid-template-columns:1fr}}
 
 /* v6.29 · Игры и старты */
@@ -259,11 +286,22 @@ table th,table td,td.num{
 
 /* Интервалы сумм */
 .siSimpleGrid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))!important}.siWide{grid-column:1/-1}.siSimpleNote{color:var(--muted);line-height:1.6}.siBestCard{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--panel2)}.siBestCard h3{margin-top:0}.siBestCard p{line-height:1.6}.siBestMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.siBestMetrics div{color:var(--muted)}.siBestMetrics b{display:block;color:var(--text);font-size:19px;margin-top:6px}#siReturnNote{color:var(--muted);line-height:1.6}.siGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px;margin:18px 0}.siGrid .multiField{min-width:0}.siGrid input:not([type=checkbox]),.siGrid select{width:100%;min-width:0}.siChecks{display:flex;flex-wrap:wrap;gap:12px;padding:8px 0}.siAdvanced{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}.siAdvanced summary{cursor:pointer;color:var(--blue)}.siActions{margin:16px 0}.siAdvice{border:1px solid var(--line);border-radius:12px;padding:15px;margin-top:15px;background:var(--panel2)}.siAdvice p{color:var(--muted);line-height:1.6}.siTable{min-width:1050px;width:100%;border-collapse:collapse}.siTable th,.siTable td{padding:12px 10px;vertical-align:top;white-space:normal;line-height:1.5}.siTable td:first-child{min-width:210px}.siTable .hint{flex-shrink:0}#siDetail li{margin:8px 0;line-height:1.6}#sumintervals progress{accent-color:var(--cyan)}#siStatus{margin:12px 0}#siArchive{line-height:1.6}#sumintervals [hidden]{display:none!important}
+/* Паузы по дням · сравнение сумм */
+.dayPauseChoices{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin-top:8px}
+.dayPauseChoices .multiSumOption{justify-content:flex-start;gap:6px}
+.dayPauseChoices .multiSumOption:focus-within{outline:2px solid var(--blue);outline-offset:1px}
+.dayPauseNote{margin:8px 0 0;color:var(--muted);font-size:11px;line-height:1.55}
+#pauseTable{min-width:860px}
+#pauseTable th,#pauseTable tbody tr{cursor:default}
+#pauseTable .dayPauseDate{position:static;vertical-align:top;background:#111f39;font-variant-numeric:tabular-nums}
+#pauseTable .dayPauseDraws{min-width:135px;font-variant-numeric:tabular-nums;line-height:1.55}
+#pauseTable tbody+tbody tr:first-child>*{border-top:1px solid rgba(95,129,187,.36)}
+#heat .dayPauseHeatFocus{box-shadow:inset 0 -2px var(--blue)}
 </style>
 </head>
 <body>
 <div class="app">
-<header class="top"><div class="brand"><div class="logo">Σ</div><div><h1>СФ Центр v6.49</h1><p>Аналитика всех игр + калькуляторы стратегий + единый локальный архив</p></div></div><div class="actions"><span class="status" id="status">Архив загружен</span><label class="btn" for="fileInput">Загрузить TXT / INI</label><input id="fileInput" class="file" type="file" accept=".txt,.csv,.ini,text/plain"><button class="btn" id="exportBtn">Экспорт CSV</button></div></header>
+<header class="top"><div class="brand"><div class="logo">Σ</div><div><h1>СФ Центр v6.59</h1><p>Аналитика всех игр + калькуляторы стратегий + единый локальный архив</p></div></div><div class="actions"><span class="status" id="status">Архив загружен</span><label class="btn" for="fileInput">Загрузить TXT / INI</label><input id="fileInput" class="file" type="file" accept=".txt,.csv,.ini,text/plain"><button class="btn" id="exportBtn">Экспорт CSV</button></div></header>
 <div class="sourceBar" id="sourceBar">
   <div class="sourceTitle"><div class="sourceIcon">↻</div><div><strong>Источник тиражей</strong><span id="sourceSub">Встроенный архив</span></div></div>
   <div class="sourceFacts">
@@ -303,9 +341,14 @@ table th,table td,td.num{
     </div>
     <div class="panel">
       <div class="panelTitle"><h2>Распределение длин пауз</h2></div>
-      <div class="pauseFreqControls"><label>Порядок <select id="pauseFreqSort" class="select"><option value="length">По длине паузы</option><option value="frequency">По частоте</option></select></label><label>Длина <input id="pauseFreqFilter" class="field" type="number" min="0" step="1" placeholder="Все"></label></div>
-      <div class="pauseFreqScroll"><table id="pauseFreqDistribution"><thead><tr><th>Пауза, тиражей</th><th>Количество</th><th>Доля всех пауз</th><th title="Максимальный интервал между завершениями пауз одинаковой длины">Максимальная пауза, тиражей</th></tr></thead><tbody></tbody></table></div>
-      <p class="pauseFreqIntro">Показаны все встретившиеся длины. Можно указать конкретную длину; если её не было в архиве, частота равна 0. Максимальная пауза — наибольший интервал в тиражах между завершениями пауз одной длины по всем суммам. Считается по порядку тиражей загруженного архива, без сброса на границе дней; если повторений нет, показано «—».</p>
+      <div class="pauseFreqControls"><label>Порядок <select id="pauseFreqSort" class="select"><option value="length">По длине паузы</option><option value="frequency">По частоте</option></select></label><label>Длина <input id="pauseFreqFilter" class="field" type="number" min="0" step="1" placeholder="Все"></label><label>Дата <select id="pauseFreqDate" class="select"><option value="">Последний день архива</option></select></label></div>
+      <div class="pauseFreqScroll"><table id="pauseFreqDistribution"><thead><tr><th>Пауза, тиражей</th><th>Количество</th><th>Доля всех пауз</th><th title="Максимальный интервал между завершениями пауз одинаковой длины">Максимальная пауза, тиражей</th><th title="Сколько тиражей прошло с последнего завершения паузы этой длины до конца архива">Текущая пауза, тиражей</th><th id="pauseFreqDayColumn" title="Число завершений паузы этой длины за выбранную дату">За день</th></tr></thead><tbody></tbody></table></div>
+      <p class="pauseFreqIntro">Текущая пауза показывает, сколько тиражей прошло с последнего завершения паузы этой длины; 0 означает, что она завершилась в последнем тираже. «—» означает, что такая пауза ещё не завершалась в архиве. Максимальная пауза — наибольший интервал между завершениями пауз одной длины; если повторений нет, показано «—».</p>
+      <div class="pauseFreqDaily">
+        <div class="panelTitle"><h3 id="pauseFreqDaysTitle" aria-live="polite">Выпадения по дням</h3></div>
+        <p class="pauseFreqIntro">Нажмите на длину паузы в таблице выше. Завершение относится к дате повторного выпадения суммы, даже если пауза началась в другой день.</p>
+        <div class="pauseFreqScroll"><table id="pauseFreqDays" aria-labelledby="pauseFreqDaysTitle"><thead><tr><th>Дата</th><th>Тиражей в архиве</th><th>Завершений</th><th>На каких суммах</th></tr></thead><tbody></tbody></table></div>
+      </div>
     </div>
   </div>
 </section>
@@ -339,7 +382,27 @@ table th,table td,td.num{
 
 <section id="daily" class="view"><div class="panel"><div class="panelTitle"><h2>Выпадения по дням · <span id="dailyName" class="chip">—</span></h2><div class="toolbar"><select id="range" class="select"><option value="all">Весь архив</option><option value="30">Последние 30 дней</option><option value="14">Последние 14 дней</option><option value="7">Последние 7 дней</option></select></div></div><div class="chart" id="dailyChart"></div></div><div class="grid2"><div class="panel"><div class="panelTitle"><h3>Дневная таблица</h3></div><div class="tableWrap" style="max-height:48vh"><table id="dailyTable" style="min-width:650px"><thead><tr><th>Дата</th><th>Выпадений</th><th>Тиражей за день</th><th>Доля от тиражей дня</th></tr></thead><tbody></tbody></table></div></div><div class="panel"><div class="panelTitle"><h3>Последние дни</h3></div><div id="lastDays"></div></div></div></section>
 
-<section id="daypauses" class="view"><div class="panel"><div class="panelTitle"><h2>Паузы по дням · <span id="pauseName" class="chip">—</span></h2><span class="chip">Внутри дня — без переноса · Переходящая — с учётом предыдущих дней</span></div><div class="chart" id="pauseChart"></div></div><div class="grid2"><div class="panel"><div class="panelTitle"><h3>Детализация выбранной игры</h3></div><div class="tableWrap" style="max-height:48vh"><table id="pauseTable" style="min-width:760px"><thead><tr><th>Дата</th><th>Выпадений</th><th>Макс. пауза внутри дня</th><th>Переходящая пауза</th><th>Пауза на конец дня</th></tr></thead><tbody></tbody></table></div></div><div class="panel"><div class="panelTitle"><h3>Тепловая карта</h3><select id="heatMetric" class="select"><option value="end">Пауза на конец дня</option><option value="peak">Макс. пауза внутри дня</option><option value="carryPeak">Переходящая пауза</option><option value="hits">Выпадений за день</option></select></div><div class="notice">Чтобы карта оставалась читаемой, здесь показываются события выбранной категории. Выбрать категорию можно на вкладке «Все игры».</div><div style="height:8px"></div><div class="heatWrap"><table class="heat" id="heat"></table></div></div></div></section>
+<section id="daypauses" class="view">
+  <div class="panel">
+    <div class="panelTitle"><div><h2>Паузы по дням <span class="hint" tabindex="0" role="button" aria-label="Как сравнивать суммы" data-tip="Отметьте несколько сумм, чтобы увидеть их выпадения и паузы за одни и те же даты. Сброс сравнения возвращает игру, выбранную во вкладке «Все игры».">?</span></h2></div><div class="toolbar"><span class="chip" id="dayPauseSelection" aria-live="polite"></span><button class="btn" id="dayPauseReset" type="button" disabled>Сбросить сравнение</button></div></div>
+    <div class="dayPauseChoices" id="dayPauseSums" role="group" aria-label="Суммы для сравнения по дням"></div>
+  </div>
+  <div class="panel">
+    <div class="panelTitle"><h3>Детализация по дням</h3><span class="chip">Внутри дня — без переноса · Переходящая — с учётом предыдущих дней</span></div>
+    <div class="tableWrap" style="max-height:58vh">
+      <table id="pauseTable"><thead><tr><th scope="col">Дата</th><th scope="col">Сумма / игра</th><th scope="col">Выпадений</th><th scope="col">На каком тираже <span class="hint" tabindex="0" role="button" aria-label="Что означают номера тиражей" data-tip="Номер по порядку внутри этой даты, начиная с 1. Если сумма не выпала ни разу, показываем прочерк.">?</span></th><th scope="col">Макс. пауза внутри дня</th><th scope="col">Переходящая пауза</th><th scope="col">Пауза на конец дня</th></tr></thead><tbody><tr><td class="empty" colspan="7">Загрузка архива…</td></tr></tbody></table>
+    </div>
+  </div>
+  <div class="panel" id="dayPauseChartPanel">
+    <div class="panelTitle"><h3>График пауз · <span id="pauseName" class="chip">—</span></h3><label class="toolbar" id="dayPauseChartPicker" hidden>Сумма на графике <select id="dayPauseChartSum" class="select"></select></label></div>
+    <div class="chart" id="pauseChart"></div>
+  </div>
+  <div class="panel">
+    <div class="panelTitle"><h3>Тепловая карта</h3><select id="heatMetric" class="select" aria-label="Показатель тепловой карты"><option value="end">Пауза на конец дня</option><option value="peak">Макс. пауза внутри дня</option><option value="carryPeak">Переходящая пауза</option><option value="hits">Выпадений за день</option></select></div>
+    <p class="dayPauseNote" id="dayPauseHeatNote"></p>
+    <div class="heatWrap" style="margin-top:8px"><table class="heat" id="heat"></table></div>
+  </div>
+</section>
 
 <section id="today" class="view"><div class="panel"><div class="panelTitle"><h2>Последняя дата архива · <span id="todayDate" class="chip">—</span></h2><div class="toolbar"><select id="todayCategory" class="select"><option value="all">Все категории</option></select></div></div><div id="todayCards" class="cardsGrid"></div></div><div class="panel"><div class="panelTitle"><h3>События последнего тиража</h3><span id="lastDraw" class="chip">—</span></div><div id="lastDrawEvents" class="cardsGrid"></div></div></section>
 
@@ -451,24 +514,32 @@ table th,table td,td.num{
         <h2>Мульти Ставки</h2>
         <p class="multiIntro">Суммы и дополнительные игры в одном тираже. У каждой игры независимая лестница и свой старт. Все совпавшие игры получают выплату, затем отключаются. В режиме «Сегодня» доступно повторное включение.</p>
       </div>
-      <span class="chip">v6.49</span>
+      <span class="chip">v6.59</span>
     </div>
     <div class="multiControls">
       <label class="multiField"><span>Цена билета, ₽</span><input id="multiPrice" type="number" min="1" step="1" value="600"></label>
-      <label class="multiField"><span>Доходность лестницы</span><select id="multiTargetPct"></select></label>
+      <label class="multiField"><span>Общая доходность лестницы</span><select id="multiTargetPct"></select></label>
       <label class="multiField"><span>СТОП по прибыли, % (0 — выкл.)</span><input id="multiStopPct" type="number" min="-100" max="10000" step="0.1" value="0" title="Остановить цикл, когда чистая прибыль достигнет указанного процента от всех накопленных ставок"></label>
       <label class="multiField"><span>Режим расчёта</span><select id="multiMode" aria-label="Режим расчёта"><option value="today">Сегодня · текущий момент</option><option value="day">Один день</option><option value="interval">Интервал дат</option><option value="all">Весь архив</option></select></label>
       <label class="multiField"><span>Общий старт с тиража №</span><input id="multiStartDraw" type="number" min="1" step="1" placeholder="С первого тиража" title="Тиражи с меньшим номером не участвуют в расчёте. Пустое поле — с начала выбранного периода."></label>
+      <label class="multiField"><span>С какого тиража дня считать <span class="hint" tabindex="0" role="button" aria-label="Как работает старт внутри дня" data-tip="Порядковый номер от 1 до 96. Например, 25 — считать ставки и выплаты с 25-го тиража включительно в каждом дне. До старта лестницы и стопы не срабатывают. Ранние результаты только помогают определить паузы. Старт по общему или индивидуальному номеру тиража может отложить первую ставку.">?</span></span><input id="multiDayStart" type="number" min="1" max="96" step="1" value="1"></label>
       <label class="multiField" id="multiDayWrap"><span>Дата</span><select id="multiDay"></select></label>
       <label class="multiField" id="multiStartWrap"><span>С даты</span><select id="multiStart"></select></label>
       <label class="multiField" id="multiEndWrap"><span>По дату</span><select id="multiEnd"></select></label>
       <label class="multiField" id="multiSkipDateWrap"><span>Дата таблицы</span><select id="multiSkipDate"></select></label>
       <label class="multiStopToggle"><input id="multiStopOnAny" type="checkbox"><span>Остановить весь цикл при выпадении любой выбранной игры</span></label>
+      <label class="multiStopToggle"><input id="multiStopOnOneSum" type="checkbox"><span>Стоп, когда осталась одна невыпавшая сумма</span></label>
       <button class="btn primary" id="multiTransferSet" type="button">Перенести набор в «Мои наборы»</button>
       <button class="btn" id="multiRefresh" type="button">Обновить архив</button>
     </div>
     <div class="multiSumsHead"><strong>Выберите суммы для одновременных ставок</strong><span id="multiSelectedCount">Выбрано: 3</span></div>
     <div id="multiSums" class="multiSumsGrid"></div><div class="multiSumsHead"><strong>Дополнительные игры</strong></div><div id="multiExtras" class="multiExtrasGrid"></div>
+    <div class="multiSumsHead"><strong>Частые паузы</strong></div>
+    <div id="multiPauses" class="multiPauseChoices" role="group" aria-label="Длины пауз"></div>
+    <p class="multiSectionNote">Паузы считаются с первого тиража каждого дня. Первый результат задаёт точку отсчёта, ставки по паузам на него нет. На второй тираж доступна пауза 0, на третий — пауза 1, если первая сумма не повторилась. При выборе двух и более длин работает общая лестница. Попадание закрывает лестницу пауз.</p>
+    <details id="multiLadderDetails"><summary>Доходность лестницы по играм <span class="hint" tabindex="0" role="button" aria-label="Как работает индивидуальная доходность" data-tip="Это целевая прибыль при попадании по одной игре относительно её накопленных ставок, включая ставку на выигрышный тираж. Калькулятор сам рассчитывает число билетов. Пустое поле использует общую доходность.">?</span></summary>
+<p class="multiSectionNote">Например, для <b>Σ18 — 10%</b>, для <b>Σ19 — 20%</b>. Количество билетов рассчитывается автоматически для каждой игры. Пустое поле использует общую доходность, 0% задаёт безубыток при попадании. Нажмите «Применить» рядом с нужной игрой.</p>
+<div id="multiItemLadders" class="multiLadderGrid"></div></details>
     <div class="multiModeNote" id="multiModeNote">Каждая сумма ведёт свою лестницу независимо. Без дополнительного чекбокса выпадение суммы отключает только её; цикл завершается, когда сработали все выбранные суммы. Чекбокс выше останавливает весь цикл при первом попадании любой выбранной игры.</div>
     <div class="multiStats">
       <div class="multiStat"><small id="multiStat1Label">Тиражей в цикле</small><b id="multiStat1">—</b></div>
@@ -498,25 +569,33 @@ table th,table td,td.num{
 
 
 <div id="strategyWorkspace">
-<div class="panel"><div class="panelTitle"><div><h2>Стратегия ставок · мои наборы</h2><p class="multiIntro">Составляйте наборы или переносите их из блока подбора выше. Каждый набор рассчитывается независимо: своя лестница, общий стоп, старты и отметки.</p></div><span class="chip">v6.49</span></div>
+<div class="panel"><div class="panelTitle"><div><h2>Стратегия ставок · мои наборы</h2><p class="multiIntro">Составляйте наборы или переносите их из блока подбора выше. Каждый набор рассчитывается независимо: своя лестница, общий стоп, старты и отметки.</p></div><span class="chip">v6.59</span></div>
+<div class="strategyLayerBar"><div id="strategyLayers" class="strategyLayerTabs" role="group" aria-label="Слои наборов"></div><div class="strategyLayerActions"><button class="btn" type="button" id="strategyLayerNew">+ Новый слой</button><button class="btn" type="button" id="strategyLayerRename" disabled>Переименовать</button><button class="btn" type="button" id="strategyLayerDelete" disabled>Удалить слой</button><span class="hint" tabindex="0" role="button" aria-label="Как работают слои наборов" data-tip="Слой показывает только назначенные ему наборы. Таблица тиражей и общая статистика пересчитываются при переключении. Удаление слоя не удаляет его наборы.">?</span></div></div>
+<p class="multiSectionNote">Чтобы переместить набор, откройте его и измените поле «Слой набора».</p>
 <div class="toolbar"><button class="btn primary" id="strategyNew">+ Новый набор</button><select class="select" id="strategySaved" aria-label="Сохранённые наборы"></select><button class="btn" id="strategyRunAll">Рассчитать все наборы</button><button class="btn" id="strategyRefresh">Обновить архив</button><button class="btn" id="strategyExport">Экспорт наборов</button><label class="btn" for="strategyImport">Импорт наборов</label><input type="file" id="strategyImport" class="file" accept=".json,application/json"></div>
-<p class="multiSectionNote" id="strategyStorageStatus">Наборы и отметки сохраняются в этом браузере.</p>
+<p class="multiSectionNote" id="strategyStorageStatus">Слои, наборы и отметки сохраняются в этом браузере.</p>
 <div id="strategyCards" class="strategyCards"></div><div id="strategyEmpty" class="notice">Нажмите «Новый набор» или перенесите выбранный набор из «Мульти Ставок».</div></div>
 <div class="panel" id="strategyEditor" hidden><div class="panelTitle"><h3 id="strategyEditorTitle">Набор</h3><span class="chip">Редактор набора</span></div>
 <div class="multiControls">
 <label class="multiField"><span>Название набора</span><input id="strategyName" maxlength="100"></label>
+<label class="multiField"><span>Слой набора</span><select id="strategyLayerAssignment" aria-label="Слой набора"></select></label>
 <label class="multiField"><span>Цена билета, ₽</span><input id="strategyPrice" type="number" min="1" step="1"></label>
-<label class="multiField"><span>Доходность лестницы, %</span><input id="strategyTarget" type="number" min="0" max="10000" step="0.1"></label>
-<label class="multiField"><span>Общий стоп набора</span><select id="strategyStopMode"><option value="off">Выключен</option><option value="profit">По прибыли, % от ставок</option><option value="any">При попадании любой игры</option><option value="both">По прибыли или попаданию</option></select></label>
+<label class="multiField"><span>Общая доходность лестницы, %</span><input id="strategyTarget" type="number" min="0" max="10000" step="0.1"></label>
+<label class="multiField"><span>Стоп по прибыли или попаданию</span><select id="strategyStopMode"><option value="off">Выключен</option><option value="profit">По прибыли, % от ставок</option><option value="any">При попадании любой игры</option><option value="both">По прибыли или попаданию</option></select></label>
 <label class="multiField"><span>Порог общей прибыли, %</span><input id="strategyStopPct" type="number" min="-100" max="10000" step="0.1"></label>
+<label class="multiStopToggle"><input id="strategyStopOnOneSum" type="checkbox"><span>Стоп, когда осталась одна невыпавшая сумма</span></label>
 <label class="multiField"><span>Режим расчёта</span><select id="strategyMode"><option value="today">Сегодня · текущий момент</option><option value="day">Один день</option><option value="interval">Интервал дат</option><option value="all">Весь архив</option></select></label>
-<label class="multiStopToggle"><input id="strategyPeriodAll" type="checkbox"><span>Применять режим и период ко всем наборам</span></label><label class="multiField" id="strategyDayWrap"><span>Дата</span><select id="strategyDay"></select></label>
+<label class="multiStopToggle"><input id="strategyPeriodAll" type="checkbox"><span>Применять режим и период к наборам текущей вкладки</span></label><label class="multiField" id="strategyDayWrap"><span>Дата</span><select id="strategyDay"></select></label>
 <label class="multiField" id="strategyFromWrap"><span>С даты</span><select id="strategyFrom"></select></label>
 <label class="multiField" id="strategyToWrap"><span>По дату</span><select id="strategyTo"></select></label>
 <label class="multiField"><span>Общий старт с тиража №</span><input id="strategyStart" type="number" min="1" step="1" placeholder="С начала периода"></label>
+<label class="multiField"><span>С какого тиража дня считать <span class="hint" tabindex="0" role="button" aria-label="Как работает старт внутри дня" data-tip="Порядковый номер от 1 до 96. Например, 25 — считать ставки и выплаты с 25-го тиража включительно в каждом дне. До старта лестницы и стопы не срабатывают. Ранние результаты только помогают определить паузы. Старт по общему или индивидуальному номеру тиража может отложить первую ставку.">?</span></span><input id="strategyDayStart" type="number" min="1" max="96" step="1" value="1"></label>
 </div>
-<p id="strategyPeriodScope" class="multiSectionNote"></p><p class="multiSectionNote">У каждой игры своя лестница с выбранной доходностью. После попадания игра отключается. Общий стоп по прибыли сравнивает чистую прибыль со всеми накопленными ставками набора; 0% выключает этот порог. Дни в архивном расчёте начинают отдельные циклы.</p>
-<div id="strategyGames"><h3>Суммы</h3><div id="strategySums" class="strategyGames"></div><h3>Дополнительные игры</h3><div id="strategyExtras" class="strategyGames"></div></div>
+<p id="strategyPeriodScope" class="multiSectionNote"></p><p class="multiSectionNote">Количество билетов рассчитывается автоматически. Индивидуальный процент заменяет общий только для этой игры. После попадания игра отключается. Общий стоп по прибыли сравнивает чистую прибыль со всеми накопленными ставками набора; 0% выключает этот порог. Стоп на одной невыпавшей сумме работает при выборе двух и более сумм. Дополнительные игры не учитываются при подсчёте оставшихся сумм. Дни в архивном расчёте начинают отдельные циклы.</p>
+<div id="strategyGames"><h3>Суммы</h3><div id="strategySums" class="strategyGames"></div><h3>Дополнительные игры</h3><div id="strategyExtras" class="strategyGames"></div><h3>Частые паузы</h3><div id="strategyPauses" class="multiPauseChoices" role="group" aria-label="Длины пауз набора"></div><p class="multiSectionNote">Первый результат каждого дня — точка отсчёта, без ставки по паузам. Две и более выбранные длины рассчитываются одной лестницей.</p></div>
+<details open id="strategyLadderDetails"><summary>Доходность лестницы по играм <span class="hint" tabindex="0" role="button" aria-label="Как работает индивидуальная доходность" data-tip="Это целевая прибыль при попадании по одной игре относительно её накопленных ставок, включая ставку на выигрышный тираж. Калькулятор сам рассчитывает число билетов. Пустое поле использует общую доходность.">?</span></summary>
+<p class="multiSectionNote">Например, для <b>Σ18 — 10%</b>, для <b>Σ19 — 20%</b>. Количество билетов рассчитывается автоматически для каждой игры. Пустое поле использует общую доходность, 0% задаёт безубыток при попадании. Нажмите «Применить» рядом с нужной игрой.</p>
+<div id="strategyItemLadders" class="multiLadderGrid"></div></details>
 <details><summary>Индивидуальные старты игр</summary><div id="strategyItemStarts" class="multiControls"></div></details>
 <div class="toolbar strategyActions"><button class="btn primary" id="strategyRun">Рассчитать / запустить набор</button><button class="btn" id="strategyPause">Приостановить</button><button class="btn" id="strategyPin">☆ Сохранить для быстрого выбора</button><button class="btn" id="strategyUnpin">Убрать из быстрого выбора</button><button class="btn" id="strategyDuplicate">Добавить копию</button><button class="btn" id="strategyDelete">Удалить набор</button></div>
 <div id="strategySummary" class="notice"></div><div id="strategyReenable" class="toolbar"></div>
@@ -578,6 +657,8 @@ table th,table td,td.num{
       <div class="optimizerControls">
         <div class="optimizerField"><label for="drawOptBudget">Бюджет, билетов</label><input id="drawOptBudget" type="number" min="1" max="500" step="1" value="60"></div>
         <div class="optimizerField"><label for="drawOptProfit">Минимальная прибыль, %</label><input id="drawOptProfit" type="number" min="0" max="300" step="0.1" value="5"></div>
+        <div class="optimizerField"><label for="drawOptMinCoverage">Мин. теор. покрытие, % <span class="hint" tabindex="0" role="button" aria-label="Подсказка: минимальное теоретическое покрытие" data-tip="Суммарная теоретическая вероятность попадания любой суммы корзины. Пустое поле — без ограничения.">?</span></label><input id="drawOptMinCoverage" type="number" min="0" max="100" step="any" placeholder="Без ограничения"></div>
+        <div class="optimizerField"><label for="drawOptMaxGap">Ист. максимум, не более (тир.) <span class="hint" tabindex="0" role="button" aria-label="Подсказка: исторический максимум" data-tip="Максимум пропущенных тиражей между двумя попаданиями корзины во всём архиве. Начальная и текущая открытые паузы не учитываются. Нужны минимум два попадания. Пустое поле — без ограничения.">?</span></label><input id="drawOptMaxGap" type="number" min="0" step="1" placeholder="Без ограничения"></div>
         <div class="optimizerField"><label>Исключено из стратегии</label><div class="optimizerPill">Суммы 8 и 34</div></div>
         <button class="btn primary" id="drawOptBtn">Подобрать корзину</button>
       </div>
@@ -634,15 +715,15 @@ function analyze(entries){const dates=[...new Set(entries.map(e=>e.date))],di=Ob
 const pauseState=Object.fromEntries(GAME_DEFS.map(d=>[d.id,0])),seen=Object.fromEntries(GAME_DEFS.map(d=>[d.id,false]));
 const grouped={};dates.forEach(d=>grouped[d]=[]);entries.forEach(e=>grouped[e.date].push(e));
 for(const date of dates){
- const hits=Object.fromEntries(GAME_DEFS.map(d=>[d.id,0])),
+ const hits=Object.fromEntries(GAME_DEFS.map(d=>[d.id,0])),hitDraws={},
  localPause=Object.fromEntries(GAME_DEFS.map(d=>[d.id,0])),
  peak=Object.fromEntries(GAME_DEFS.map(d=>[d.id,0])),
  carryPeak=Object.fromEntries(GAME_DEFS.map(d=>[d.id,pauseState[d.id]])),seenAtStart={...seen};
- for(const e of grouped[date]){for(const def of GAME_DEFS){const id=def.id;
-  if(matches(def,e)){hits[id]++;pauseState[id]=0;localPause[id]=0;seen[id]=true}
+ for(const [i,e] of grouped[date].entries()){for(const def of GAME_DEFS){const id=def.id;
+  if(matches(def,e)){hits[id]++;(hitDraws[id]??=[]).push(i+1);pauseState[id]=0;localPause[id]=0;seen[id]=true}
   else{pauseState[id]++;localPause[id]++;peak[id]=Math.max(peak[id],localPause[id]);carryPeak[id]=Math.max(carryPeak[id],pauseState[id])}
  }}
- for(const def of GAME_DEFS){const id=def.id;stats[id].dayPause.push({date,hits:hits[id],peak:peak[id],carryPeak:carryPeak[id],end:pauseState[id],peakCensored:false,carryPeakCensored:!seenAtStart[id],endCensored:!seen[id],draws:dateDraws[date]})}
+ for(const def of GAME_DEFS){const id=def.id;stats[id].dayPause.push({date,hits:hits[id],hitDraws:hitDraws[id]??[],peak:peak[id],carryPeak:carryPeak[id],end:pauseState[id],peakCensored:false,carryPeakCensored:!seenAtStart[id],endCensored:!seen[id],draws:dateDraws[date]})}
 }
 return{dates,dateDraws,stats}}
 function load(txt,name,opts={}){const parsed=parseArchive(txt,name),entries=parsed.entries;if(!entries.length){alert('Не удалось распознать архив тиражей.');return false}const before=S.entries.length,a=analyze(entries);Object.assign(S,{entries,dates:a.dates,dateDraws:a.dateDraws,stats:a.stats});if(!S.stats[S.selected])S.selected=GAME_DEFS[0].id;const meta={name:name||'Архив',type:parsed.type,lotteryName:parsed.lotteryName||opts.lotteryName||'',boundName:opts.boundName||'',updatedAt:opts.updatedAt??Date.now(),note:opts.note||''};S.sourceMeta=meta;const delta=entries.length-before,dt=before?(delta>0?` · +${fmt(delta)}`:delta<0?` · ${fmt(delta)}`:''):'';$('status').textContent=`${name} · ${fmt(entries.length)} тиражей${dt} · последний №${entries.at(-1).id}`;updateSourceUi(meta);if(opts.cache!==false)saveDrawCache(entries,meta);renderAll();scheduleGroupWatchBuild();syncTicketCalculatorArchive();if(opts.flash)flashSource();return true}
@@ -666,10 +747,96 @@ function lineChart(container,labels,peak,end,carry){
 }
 function dailySlice(){const r=selected();let dates=[...S.dates],vals=[...r.daily];if(S.range!=='all'){const n=+S.range;dates=dates.slice(-n);vals=vals.slice(-n)}return{dates,vals}}
 function renderDaily(){const r=selected(),a=dailySlice();$('dailyName').textContent=r.def.name;barChart($('dailyChart'),a.dates.map(x=>x.slice(0,5)),a.vals);$('dailyTable').querySelector('tbody').innerHTML=a.dates.map((d,i)=>{const draws=S.dateDraws[d],share=draws?100*a.vals[i]/draws:0;return`<tr><td>${d}</td><td class="num"><b>${a.vals[i]}</b></td><td class="num">${draws}</td><td class="num">${fmt(share,2)}%</td></tr>`}).reverse().join('');$('lastDays').innerHTML=a.dates.slice(-10).map((d,j)=>{const idx=a.dates.length-Math.min(10,a.dates.length)+j;return`<div class="rankLine"><span>${d}</span><b>${a.vals[idx]}</b></div>`}).reverse().join('')}
-function renderPauses(){const r=selected(),a=r.dayPause;$('pauseName').textContent=r.def.name;lineChart($('pauseChart'),a.map(x=>x.date.slice(0,5)),a.map(x=>x.peak),a.map(x=>x.end),a.map(x=>x.carryPeak));$('pauseTable').querySelector('tbody').innerHTML=a.slice().reverse().map(x=>`<tr><td>${x.date}</td><td class="num">${x.hits}</td><td class="num">${x.peak}</td><td class="num">${x.carryPeakCensored?'≥ ':''}${x.carryPeak}</td><td class="num">${x.endCensored?'≥ ':''}${x.end}</td></tr>`).join('');renderHeat()}
+const DAY_PAUSE_SUM_KEY='sf_center_day_pause_sums_v1';
+const DAY_PAUSE_SUMS=GAME_DEFS.filter(d=>d.kind==='sum').sort((a,b)=>a.param-b.param);
+let dayPauseSelection=null,dayPauseChartId=null;
+function dayPauseRecords(){
+  if(dayPauseSelection===null){const r=selected();return r?[r]:[]}
+  return DAY_PAUSE_SUMS.filter(d=>dayPauseSelection.has(d.param)).map(d=>S.stats[d.id]).filter(Boolean);
+}
+function setDayPauseSelection(sums){
+  dayPauseSelection=sums;
+  try{if(sums===null)localStorage.removeItem(DAY_PAUSE_SUM_KEY);else localStorage.setItem(DAY_PAUSE_SUM_KEY,JSON.stringify([...sums]))}catch(e){}
+  renderPauses();
+}
+function initDayPauseComparison(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(DAY_PAUSE_SUM_KEY)||'null');
+    if(Array.isArray(saved))dayPauseSelection=new Set(saved.filter(n=>Number.isInteger(n)&&n>=6&&n<=36));
+  }catch(e){}
+  const box=$('dayPauseSums');
+  box.innerHTML=DAY_PAUSE_SUMS.map(d=>`<label class="multiSumOption"><input type="checkbox" data-day-pause-sum="${d.param}" aria-label="Сумма ${d.param}"><b>${d.param}</b></label>`).join('');
+  box.onchange=e=>{
+    const t=e.target.closest('input[data-day-pause-sum]');if(!t)return;
+    const value=Number(t.dataset.dayPauseSum),inferred=selected()?.def;
+    const sums=new Set(dayPauseSelection??(inferred?.kind==='sum'?[inferred.param]:[]));
+    if(t.checked)sums.add(value);else sums.delete(value);
+    if(!dayPauseChartId&&inferred?.kind==='sum'&&sums.has(inferred.param))dayPauseChartId=inferred.id;
+    setDayPauseSelection(sums);
+  };
+  $('dayPauseReset').onclick=()=>{dayPauseChartId=null;setDayPauseSelection(null);box.querySelector('input:checked')?.focus()};
+  $('dayPauseChartSum').onchange=e=>dayPauseFocusChart(e.target.value);
+}
+function dayPauseFocusChart(id){
+  const rs=dayPauseRecords();
+  if(rs.length<2||!rs.some(r=>r.def.id===id))return;
+  dayPauseChartId=id;renderDayPauseChart(rs);renderHeat();
+}
+function renderDayPauseChart(records){
+  const r=records.find(x=>x.def.id===dayPauseChartId)||records[0];
+  dayPauseChartId=r?.def.id??null;
+  $('dayPauseChartPanel').hidden=!r;
+  $('dayPauseChartPicker').hidden=records.length<2;
+  if(!r)return;
+  const select=$('dayPauseChartSum'),a=r.dayPause;
+  select.innerHTML=records.map(x=>`<option value="${x.def.id}">${x.def.name}</option>`).join('');
+  select.value=r.def.id;
+  $('pauseName').textContent=r.def.name;
+  lineChart($('pauseChart'),a.map(x=>x.date.slice(0,5)),a.map(x=>x.peak),a.map(x=>x.end),a.map(x=>x.carryPeak));
+}
+function renderPauses(){
+  const records=dayPauseRecords(),isFollow=dayPauseSelection===null,r=records[0];
+  const checked=dayPauseSelection??(r?.def.kind==='sum'?new Set([r.def.param]):new Set());
+  for(const input of $('dayPauseSums').querySelectorAll('input[data-day-pause-sum]'))input.checked=checked.has(Number(input.dataset.dayPauseSum));
+  $('dayPauseSelection').textContent=checked.size?`Выбрано сумм: ${checked.size}`:isFollow&&r?r.def.name:'Суммы не выбраны';
+  $('dayPauseReset').disabled=isFollow;
+  const table=$('pauseTable');
+  const groups=[];
+  if(records.length)for(let i=S.dates.length-1;i>=0;i--){
+    const rows=records.map((record,j)=>{
+      const x=record.dayPause[i];
+      const date=j===0?`<th scope="rowgroup" class="dayPauseDate" rowspan="${records.length}">${x.date}</th>`:'';
+      return`<tr>${date}<td><b>${record.def.name}</b></td><td class="num">${x.hits}</td><td class="dayPauseDraws">${x.hitDraws.length?x.hitDraws.join(', '):'—'}</td><td class="num">${x.peak}</td><td class="num">${x.carryPeakCensored?'≥ ':''}${x.carryPeak}</td><td class="num">${x.endCensored?'≥ ':''}${x.end}</td></tr>`;
+    }).join('');
+    groups.push(`<tbody>${rows}</tbody>`);
+  }
+  for(const body of Array.from(table.tBodies))body.remove();
+  table.insertAdjacentHTML('beforeend',groups.join('')||`<tbody><tr><td class="empty" colspan="7">${S.dates.length?'Отметьте хотя бы одну сумму.':'Нет данных в архиве.'}</td></tr></tbody>`);
+  renderDayPauseChart(records);
+  renderHeat();
+}
 function heatColor(v,max){if(max<=0)return'rgba(93,168,255,.035)';return`rgba(93,168,255,${(0.06+0.72*v/max).toFixed(3)})`}
-function heatCategory(){return S.category==='all'?selected().def.category:S.category}
-function renderHeat(){const cat=heatCategory(),defs=GAME_DEFS.filter(d=>d.category===cat),metric=S.heatMetric;let max=0;defs.forEach(d=>S.stats[d.id].dayPause.forEach(x=>max=Math.max(max,x[metric])));let h='<thead><tr><th>Дата</th>'+defs.map(d=>`<th title="${d.name}">${d.name.length>16?d.name.slice(0,14)+'…':d.name}</th>`).join('')+'</tr></thead><tbody>';for(const date of S.dates){h+='<tr><td>'+date+'</td>';for(const d of defs){const x=S.stats[d.id].dayPause.find(z=>z.date===date),v=x[metric],prefix=(metric==='end'&&x.endCensored)||(metric==='carryPeak'&&x.carryPeakCensored)?'≥ ':'';h+=`<td data-id="${d.id}" style="background:${heatColor(v,max)}" title="${d.name} · ${date}: ${prefix}${v}">${prefix}${v}</td>`}h+='</tr>'}h+='</tbody>';$('heat').innerHTML=h;$('heat').querySelectorAll('td[data-id]').forEach(td=>td.onclick=()=>selectEvent(td.dataset.id))}
+function heatCategory(){return S.category==='all'?selected()?.def.category:S.category}
+function renderHeat(){
+  const records=dayPauseRecords(),allFromCategory=dayPauseSelection===null&&records[0]?.def.kind!=='sum';
+  const heatRecords=allFromCategory?GAME_DEFS.filter(d=>d.category===heatCategory()).map(d=>S.stats[d.id]).filter(Boolean):records;
+  const metric=S.heatMetric,heat=$('heat');
+  $('dayPauseHeatNote').textContent=allFromCategory?'Показаны игры выбранной категории. Чтобы сравнить суммы, отметьте их выше.':'Показаны отмеченные суммы. Нажмите на ячейку, чтобы выбрать сумму для графика.';
+  if(!heatRecords.length||!S.dates.length){heat.innerHTML='<tbody><tr><td class="empty">Нет данных для тепловой карты.</td></tr></tbody>';return}
+  let max=0;
+  heatRecords.forEach(r=>r.dayPause.forEach(x=>max=Math.max(max,x[metric])));
+  let h='<thead><tr><th scope="col">Дата</th>'+heatRecords.map(r=>`<th scope="col" ${!allFromCategory&&r.def.id===dayPauseChartId?'class="dayPauseHeatFocus" ':''}title="${r.def.name}">${r.def.name.length>16?r.def.name.slice(0,14)+'…':r.def.name}</th>`).join('')+'</tr></thead><tbody>';
+  for(const [i,date] of S.dates.entries()){
+    h+='<tr><td>'+date+'</td>';
+    for(const r of heatRecords){
+      const x=r.dayPause[i],v=x[metric],prefix=(metric==='end'&&x.endCensored)||(metric==='carryPeak'&&x.carryPeakCensored)?'≥ ':'';
+      h+=`<td data-id="${r.def.id}" style="background:${heatColor(v,max)}" title="${r.def.name} · ${date}: ${prefix}${v}">${prefix}${v}</td>`;
+    }
+    h+='</tr>';
+  }
+  heat.innerHTML=h+'</tbody>';
+  heat.querySelectorAll('td[data-id]').forEach(td=>td.onclick=()=>allFromCategory?selectEvent(td.dataset.id):dayPauseFocusChart(td.dataset.id));
+}
 function renderToday(){const cat=$('todayCategory').value||'all',defs=GAME_DEFS.filter(d=>cat==='all'||d.category===cat);$('todayDate').textContent=S.dates.at(-1)||'—';$('todayCards').innerHTML=defs.map(d=>{const r=S.stats[d.id];return`<div class="eventCard ${d.id===S.selected?'active':''}" data-id="${d.id}"><small>${d.category}</small><div class="eventName">${d.name}</div><strong>${r.today}</strong><em>${coefText(d.coef)}</em></div>`}).join('');$('todayCards').querySelectorAll('[data-id]').forEach(x=>x.onclick=()=>selectEvent(x.dataset.id));const e=S.entries.at(-1);if(!e)return;$('lastDraw').textContent=`№${e.id} · ${e.date} · ${e.dice.join(' ')}`;const won=GAME_DEFS.filter(d=>matches(d,e));$('lastDrawEvents').innerHTML=won.map(d=>`<div class="eventCard" data-id="${d.id}"><small>${d.category}</small><div class="eventName">${d.name}</div><strong>${coefText(d.coef)}</strong></div>`).join('')||'<div class="empty">Совпадений нет</div>';$('lastDrawEvents').querySelectorAll('[data-id]').forEach(x=>x.onclick=()=>selectEvent(x.dataset.id))}
 
 function calcDef(id){return GAME_DEFS.find(d=>d.id===id)||GAME_DEFS[0]}
@@ -1212,52 +1379,180 @@ function drawOptSumDefs(){
     .sort((a,b)=>Number(a.param)-Number(b.param));
 }
 function drawOptPct(v){return Number.isFinite(v)?fmt(v,2)+'%':'—'}
-function runDrawOptimizer(){
+function drawOptRank(a,b){
+  if(a.ways!==b.ways)return b.ways-a.ways;
+  if(Math.abs(a.minReturn-b.minReturn)>=1e-10)return b.minReturn-a.minReturn;
+  if(Math.abs(a.ev-b.ev)>=1e-12)return b.ev-a.ev;
+  return a.spent-b.spent;
+}
+function drawOptCandidate(mask,ways,spent,design,items){
+  const picks=[];let minReturn=Infinity,ev=0;
+  for(const p of items)if(mask&p.bit){
+    const payout=p.qty*p.coef,ret=payout/spent;
+    minReturn=Math.min(minReturn,ret);
+    ev+=p.ways/TOTAL_OUTCOMES*ret;
+    picks.push({...p,payout,ret});
+  }
+  return{mask,ways,spent,design,picks,minReturn,ev};
+}
+function drawOptStates(allowed,required,design,items){
+  let ways=0,spent=0;
+  for(const p of items)if(required&p.bit){ways+=p.ways;spent+=p.qty}
+  if(spent>design)return null;
+  const dp=new Int32Array(design+1);dp.fill(-1);dp[spent]=ways;
+  const masks=new Uint32Array(design+1);masks[spent]=required;
+  for(const p of items)if(allowed&p.bit){
+    for(let w=design-p.qty;w>=spent;w--){
+      if(dp[w]<0)continue;
+      const nw=w+p.qty,nv=dp[w]+p.ways;
+      if(nv>dp[nw]){dp[nw]=nv;masks[nw]=(masks[w]|p.bit)>>>0}
+    }
+  }
+  return{dp,masks};
+}
+function drawOptArchive(entries,maxGap){
+  const bits=Uint32Array.from(entries,e=>groupBit((e.sum??e.dice.reduce((a,b)=>a+b,0))-6));
+  const cache=new Map();
+  // A closed gap violates the cap if both endpoints are kept and a window of
+  // maxGap+1 consecutive draws inside it contains no selected sum.
+  function violation(mask){
+    if(cache.has(mask))return cache.get(mask);
+    let prev=-1,hits=0,result=null;
+    for(let i=0;i<bits.length;i++)if(mask&bits[i]){
+      hits++;
+      if(prev>=0&&i-prev-1>maxGap){
+        let window=0;for(let k=prev+1;k<=prev+1+maxGap;k++)window|=bits[k];
+        result={ends:(bits[prev]|bits[i])>>>0,window:window>>>0};break;
+      }
+      prev=i;
+    }
+    if(!result&&hits<2)result={ends:0,window:0};
+    if(cache.size<50000)cache.set(mask,result);return result;
+  }
+  function mayFit(defs,target){
+    // Even without rounding, a basket needs target/coef of its total
+    // ticket count per sum. Rule out impossible archive limits once,
+    // before running the exact integer-budget search.
+    const size=bits.length;if(size<2)return false;
+    const first=new Int32Array(31).fill(-1),last=new Int32Array(31).fill(-1);
+    const weights=new Float64Array(31);
+    for(let i=0;i<size;i++){const k=31-Math.clz32(bits[i]);if(first[k]<0)first[k]=i;last[k]=i}
+    const width=maxGap+1, windows=new Uint32Array(Math.max(0,size-maxGap)),counts=new Int32Array(31);
+    if(width<=size){
+      let mask=0;
+      for(let i=0;i<size;i++){
+        if(i>=width){const old=bits[i-width],k=31-Math.clz32(old);if(--counts[k]===0)mask^=old}
+        const bit=bits[i],k=31-Math.clz32(bit);if(counts[k]++===0)mask|=bit;
+        if(i+1>=width)windows[i+1-width]=mask;
+      }
+    }
+    let possible=0,visits=0;
+    for(const d of defs){const k=Number(d.param)-6;weights[k]=target/Number(d.coef);if(first[k]>=0&&weights[k]<=1+1e-10)possible|=groupBit(k)}
+    function seek(mask,available,spent,left,right){
+      // This is only a lower-bound check; leave difficult cases to the
+      // exact, yielding search rather than blocking the interface.
+      if(++visits>3000)return true;
+      for(let scan=available;scan;scan&=scan-1){
+        const bit=scan&-scan;if(spent+weights[31-Math.clz32(bit)]>1+1e-10)available^=bit;
+      }
+      let choices=0,smallest=32;
+      for(let i=left+1;i+maxGap<right;i++){
+        const win=windows[i];if(win&mask)continue;
+        const options=win&available;if(!options)return false;
+        const n=groupPopcount(options);
+        if(n<smallest){smallest=n;choices=options;if(n===1)break}
+      }
+      if(!choices){if(left<right)return true;choices=available}
+      for(let pending=choices;pending;pending&=pending-1){
+        const bit=pending&-pending,k=31-Math.clz32(bit);available^=bit;
+        if(seek(mask|bit,available,spent+weights[k],Math.min(left,first[k]),Math.max(right,last[k])))return true;
+      }
+      return false;
+    }
+    while(possible){
+      const bit=possible&-possible,k=31-Math.clz32(bit);possible^=bit;
+      if(seek(bit,possible,weights[k],first[k],last[k]))return true;
+    }
+    return false;
+  }
+  return{violation,mayFit};
+}
+async function drawOptSolve(defs,budget,target,minWays,archive,onProgress=()=>{}){
+  if(archive&&!archive.mayFit(defs,target))return null;
+  let best=null,nextYield=performance.now()+35;
+  const deadline=()=>performance.now()>=nextYield;
+  const tick=async design=>{onProgress(design);await new Promise(r=>setTimeout(r,0));nextYield=performance.now()+35};
+  for(let design=1;design<=budget;design++){
+    const items=defs.map(d=>({sum:Number(d.param),coef:Number(d.coef),ways:Number(d.theoryWays),
+      qty:Math.max(1,Math.ceil(design*target/Number(d.coef)-1e-12)),bit:groupBit(Number(d.param)-6)}))
+      .filter(p=>p.qty<=design);
+    const all=items.reduce((m,p)=>(m|p.bit)>>>0,0);
+    const stack=[[all,0]];
+    while(stack.length){
+      const [allowed,required]=stack.pop();
+      const state=drawOptStates(allowed,required,design,items);
+      if(!state)continue;
+      const {dp,masks}=state;let fork=null,top=-1;
+      for(let spent=1;spent<=design;spent++){
+        if(!masks[spent]||dp[spent]<Math.max(minWays,best?.ways??0))continue;
+        const bad=archive?.violation(masks[spent]);
+        if(bad){if(dp[spent]>top){top=dp[spent];fork={...bad,mask:masks[spent]}}continue}
+        const cand=drawOptCandidate(masks[spent],dp[spent],spent,design,items);
+        if(cand.minReturn+1e-10>=target&&(!best||drawOptRank(cand,best)<0))best=cand;
+      }
+      if(fork&&top>=(best?.ways??minWays)){
+        // Split disjointly: remove an endpoint, or retain both and choose
+        // at least one sum in the empty window. This can find masks which
+        // the unconstrained knapsack discarded at the same ticket cost.
+        let rest=allowed,forced=required;
+        for(let ends=(fork.ends&rest)>>>0;ends;ends=(ends&(ends-1))>>>0){
+          const bit=(ends&-ends)>>>0;
+          rest=(rest^bit)>>>0;
+          stack.push([rest,forced]);
+          forced=(forced|bit)>>>0;
+        }
+        // With fewer than two archive hits, any valid solution must add an
+        // omitted sum. Any subset of this candidate still has fewer hits.
+        let choices=(rest&(fork.ends?fork.window:~fork.mask))>>>0;
+        while(choices){
+          const bit=(choices&-choices)>>>0;
+          choices=(choices^bit)>>>0;rest=(rest^bit)>>>0;
+          stack.push([rest,(forced|bit)>>>0]);
+        }
+      }
+      if(deadline())await tick(design);
+    }
+  }
+  onProgress(budget);
+  return best;
+}
+async function runDrawOptimizer(){
   const btn=$('drawOptBtn'),prog=$('drawOptProgress'),box=$('drawOptResult');
+  const coverageInput=$('drawOptMinCoverage'),gapInput=$('drawOptMaxGap');
+  const minCoverage=coverageInput.value===''?null:Number(coverageInput.value);
+  const maxGap=gapInput.value===''?null:Number(gapInput.value);
+  box.classList.remove('show');
+  if(!coverageInput.reportValidity()||!gapInput.reportValidity())return;
   let budget=Math.floor(Number($('drawOptBudget').value)||0),minProfitPct=Number($('drawOptProfit').value);
   if(!Number.isFinite(minProfitPct))minProfitPct=5;
   budget=Math.max(1,Math.min(500,budget));minProfitPct=Math.max(0,Math.min(300,minProfitPct));
   $('drawOptBudget').value=budget;$('drawOptProfit').value=String(minProfitPct);
   const target=1+minProfitPct/100,defs=drawOptSumDefs();
-  btn.disabled=true;prog.classList.add('show');prog.textContent=`Подбор корзины до ${budget} билетов · минимум +${fmt(minProfitPct,1)}% при попадании…`;
-  setTimeout(()=>{
-    try{
-      let best=null;
-      for(let design=1;design<=budget;design++){
-        const costs=defs.map(d=>Math.max(1,Math.ceil(design*target/Number(d.coef)-1e-12)));
-        const dp=new Float64Array(design+1);dp.fill(-1);dp[0]=0;
-        const masks=new Uint32Array(design+1);
-        for(let j=0;j<defs.length;j++){
-          const cost=costs[j],ways=Number(defs[j].theoryWays)||0,bit=groupBit(Number(defs[j].param)-6);
-          if(cost>design)continue;
-          for(let w=design-cost;w>=0;w--){
-            if(dp[w]<0)continue;
-            const nw=w+cost,nv=dp[w]+ways;
-            if(nv>dp[nw]+1e-9){dp[nw]=nv;masks[nw]=(masks[w]|bit)>>>0}
-          }
-        }
-        for(let spent=1;spent<=design;spent++){
-          if(dp[spent]<0||!masks[spent])continue;
-          const mask=masks[spent]>>>0,picks=[];let minReturn=Infinity,ev=0;
-          for(let j=0;j<defs.length;j++){
-            const sum=Number(defs[j].param),bit=groupBit(sum-6);
-            if((mask&bit)===0)continue;
-            const qty=costs[j],coef=Number(defs[j].coef),payout=qty*coef,ret=payout/spent;
-            minReturn=Math.min(minReturn,ret);
-            ev+=(Number(defs[j].theoryWays)/TOTAL_OUTCOMES)*ret;
-            picks.push({sum,coef,ways:Number(defs[j].theoryWays),qty,payout,ret});
-          }
-          if(!picks.length||minReturn+1e-10<target)continue;
-          const cand={ways:dp[spent],spent,design,mask,picks,minReturn,ev};
-          if(!best||
-             cand.ways>best.ways+1e-9||
-             (Math.abs(cand.ways-best.ways)<1e-9&&cand.minReturn>best.minReturn+1e-10)||
-             (Math.abs(cand.ways-best.ways)<1e-9&&Math.abs(cand.minReturn-best.minReturn)<1e-10&&cand.ev>best.ev+1e-12)||
-             (Math.abs(cand.ways-best.ways)<1e-9&&Math.abs(cand.minReturn-best.minReturn)<1e-10&&Math.abs(cand.ev-best.ev)<1e-12&&cand.spent<best.spent))best=cand;
-        }
-        if(design%25===0||design===budget)prog.textContent=`Подбор корзины… проверено до ${design} из ${budget} билетов`;
+  const minWays=minCoverage===null?0:Math.ceil(minCoverage*TOTAL_OUTCOMES/100-1e-10);
+  const entries=S.entries,archive=maxGap===null?null:drawOptArchive(entries,maxGap);
+  const filters=[minCoverage===null?'':`теор. покрытие от ${fmt(minCoverage,2)}%`,
+    maxGap===null?'':`ист. максимум до ${fmt(maxGap)} тир.`].filter(Boolean).join(' · ');
+  btn.disabled=true;prog.classList.add('show');
+  const progress=design=>{prog.textContent=`Подбор корзины… проверено до ${design} из ${budget} билетов${filters?' · '+filters:''}`};
+  progress(0);
+  try{
+      await new Promise(r=>setTimeout(r,0));
+      const best=await drawOptSolve(defs,budget,target,minWays,archive,progress);
+      if(entries!==S.entries){prog.textContent='Архив изменился. Запустите подбор ещё раз.';return}
+      if(!best){
+        showScannerResult('drawOptResult','<div class="notice">По заданным условиям подходящих корзин нет. Проверьте бюджет, минимальную прибыль и ограничения покрытия и паузы.</div>');
+        prog.textContent='Подходящих корзин нет'+(filters?' · '+filters:'')+'.';return;
       }
-      if(!best){showScannerResult('drawOptResult','<div class="notice">При выбранных условиях подходящую корзину найти не удалось. Увеличьте бюджет или уменьшите минимальную прибыль.</div>');prog.textContent='Подходящая корзина не найдена.';return}
       const stats=statsForMask(best.mask),theoryPct=best.ways/TOTAL_OUTCOMES*100,histPct=S.entries.length?stats.hits/S.entries.length*100:0,minProfit=(best.minReturn-1)*100,evPct=(best.ev-1)*100;
       best.picks.sort((a,b)=>a.sum-b.sum);
       const price=Math.max(0,Number(CALC?.price)||0),money=price?` · при цене ${fmt(price)} ₽: ${fmt(best.spent*price)} ₽ на тираж`:'';
@@ -1278,10 +1573,9 @@ function runDrawOptimizer(){
         <div class="tableWrap" style="max-height:52vh"><table class="optimizerTable"><thead><tr><th>Сумма</th><th>Коэф.</th><th>Теория суммы</th><th>Билетов</th><th>Выплата, билетов</th><th>Прибыль от всей ставки</th></tr></thead><tbody>${rows}</tbody></table></div>
         <div class="optimizerFoot"><b>Общая ставка:</b> ${best.spent} билетов${money}. <b>Теоретическое ожидание выплаты корзины:</b> ${fmt(best.ev*100,2)}% (${evPct>=0?'+':''}${fmt(evPct,2)}% к поставленному банку в среднем по математической модели). <b>Непокрытая теоретическая область:</b> ${fmt(100-theoryPct,2)}%. Если выпадает сумма вне корзины, эта схема по суммам не даёт выплаты. Исторические показатели рассчитаны по общему архиву и не означают гарантии будущего результата. Суммы 8 и 34 в подборе не использовались.</div>`
       );
-      prog.textContent=`Готово: максимальное найденное теоретическое покрытие ${fmt(theoryPct,2)}% при минимальной прибыли +${fmt(minProfit,2)}%.`;
+      prog.textContent=`Готово: максимальное найденное теоретическое покрытие ${fmt(theoryPct,2)}% при минимальной прибыли +${fmt(minProfit,2)}%${filters?' · '+filters:''}.`;
     }catch(e){console.error(e);prog.textContent='Ошибка расчёта: '+(e?.message||e)}
     finally{btn.disabled=false}
-  },0);
 }
 
 function initIntervalsModule(){
@@ -1308,15 +1602,22 @@ const MULTI_BOUGHT_KEY='sf_center_v6_24_multi_bought';
 const MULTI_REENABLE_KEY='sf_center_v6_24_multi_reenable';
 const MULTI_SKIPPED_KEY='sf_center_v6_27_multi_skipped';
 const MULTI_EXTRA_IDS=['all_six','only_odd','only_even','only_123','only_456','four_equal','five_equal','six_equal','three_by_two','two_by_three'];
+const MULTI_LADDER_MAX_STEPS=1000,MULTI_LADDER_MAX_TICKETS=1000000;
+const MULTI_PAUSE_ITEM='frequent_pauses',MULTI_PAUSE_LENGTHS=[0,1,2,3,4,5];
+let MULTI_PAUSE_CACHE=null;
 let MULTI_START_SCOPE='all';
 const MULTI_TARGET_OPTIONS=[...Array.from({length:20},(_,i)=>i+1),30,40,50,60,70,80,90,100];
-let MULTI_STATE={sums:[19,24,27],extras:[],itemStarts:{},price:600,target:20,stopPct:0,mode:'today',day:'',start:'',end:'',stopOnAny:false,startDraw:'',skipDate:''};
+let MULTI_STATE={sums:[19,24,27],extras:[],pauses:[],itemStarts:{},itemTargets:{},price:600,target:20,stopPct:0,mode:'today',day:'',start:'',end:'',stopOnAny:false,stopOnOneSum:false,startDraw:'',dayStartPos:1,skipDate:''};
 let MULTI_TIMES={},MULTI_BOUGHT={},MULTI_REENABLE={},MULTI_SKIPPED=new Set();
 try{
   const ms=JSON.parse(localStorage.getItem(MULTI_SETTINGS_KEY)||'null');
   if(ms&&typeof ms==='object'){
     if(Array.isArray(ms.sums))MULTI_STATE.sums=[...new Set(ms.sums.map(Number).filter(n=>Number.isInteger(n)&&n>=6&&n<=36))];
     if(Array.isArray(ms.extras))MULTI_STATE.extras=[...new Set(ms.extras.filter(x=>MULTI_EXTRA_IDS.includes(x)))];
+    MULTI_STATE.pauses=multiNormalisePauses(ms.pauses);
+    const legacyLadders=multiNormaliseLadders(ms.itemLadders);
+    if(Object.keys(legacyLadders).length)MULTI_STATE.itemLadders=legacyLadders;
+    MULTI_STATE.itemTargets=multiNormaliseItemTargets(ms.itemTargets);
     if(ms.itemStarts&&typeof ms.itemStarts==='object'&&!Array.isArray(ms.itemStarts)){for(const [key,value] of Object.entries(ms.itemStarts)){const item=multiParseItem(key),n=Number(value);if(multiValidItem(item)&&Number.isSafeInteger(n)&&n>0)MULTI_STATE.itemStarts[item]=n}}
     if(Number.isFinite(Number(ms.price))&&Number(ms.price)>0)MULTI_STATE.price=Math.round(Number(ms.price));
     if(MULTI_TARGET_OPTIONS.includes(Number(ms.target)))MULTI_STATE.target=Number(ms.target);
@@ -1326,7 +1627,9 @@ try{
     if(typeof ms.start==='string')MULTI_STATE.start=ms.start;
     if(typeof ms.end==='string')MULTI_STATE.end=ms.end;
     MULTI_STATE.stopOnAny=!!ms.stopOnAny;
+    MULTI_STATE.stopOnOneSum=ms.stopOnOneSum===true;
     if(ms.startDraw!==undefined&&ms.startDraw!==null&&String(ms.startDraw).trim()!=='')MULTI_STATE.startDraw=String(ms.startDraw);
+    MULTI_STATE.dayStartPos=multiNormaliseDayStart(ms.dayStartPos)??1;
     if(typeof ms.skipDate==='string')MULTI_STATE.skipDate=ms.skipDate;
   }
   const mt=JSON.parse(localStorage.getItem(MULTI_TIMES_KEY)||'{}');if(mt&&typeof mt==='object')MULTI_TIMES=mt;
@@ -1342,11 +1645,140 @@ function multiSaveSkipped(){if(STRATEGY_CONTEXT){strategyPersist();return}try{lo
 function multiSkipKey(date,draw){return `${date}|${draw}`}
 function multiIsSkipped(date,draw){return MULTI_SKIPPED.has(multiSkipKey(date,draw))}
 function multiStartDrawValue(){const raw=String(MULTI_STATE.startDraw??'').trim();if(!raw)return null;const n=Number(raw);return Number.isFinite(n)&&n>0?Math.floor(n):null}
+function multiNormaliseDayStart(value){
+  if(value!=null&&typeof value!=='number'&&typeof value!=='string')return null;
+  const n=Number(String(value??'').trim()||'1');
+  return Number.isInteger(n)&&n>=1&&n<=96?n:null;
+}
+function multiDayStartPos(){return multiNormaliseDayStart(MULTI_STATE.dayStartPos)??1}
+function multiSetDayStart(value){
+  const pos=multiNormaliseDayStart(value);
+  if(pos===null){alert('Введите порядковый номер тиража дня: целое число от 1 до 96.');return false}
+  MULTI_STATE.dayStartPos=pos;return true;
+}
+function multiWaitingStartLabel(r){return r.waitingForDayStart?`${r.dayStartPos}-й тираж дня`:`№${r.startDraw}`}
+function multiDayStartStatus(r){
+  if(r?.waitingForDayStart)return `Ожидание старта: ${multiWaitingStartLabel(r)}`;
+  if(r?.dayStartNotReached&&!r.live)return `${r.dayStartPos}-го тиража нет в архиве за этот день`;
+  return '';
+}
 function multiTodayDate(){return liveDateKey(new Date())}
 function multiParseItem(value){const n=Number(value);return Number.isInteger(n)&&n>=6&&n<=36?n:String(value)}
-function multiValidItem(item){return typeof item==='number'?(Number.isInteger(item)&&item>=6&&item<=36):MULTI_EXTRA_IDS.includes(item)}
-function multiItems(){return [...new Set(MULTI_STATE.sums)].sort((a,b)=>a-b).concat(MULTI_EXTRA_IDS.filter(x=>MULTI_STATE.extras.includes(x)))}
-function multiLabel(item){if(typeof item==='number')return `Σ${item}`;return {all_six:'Все шесть разных',only_odd:'Только нечётные',only_even:'Только чётные',only_123:'Только 1,2,3',only_456:'Только 4,5,6',four_equal:'Четыре одинаковых или больше',five_equal:'Пять одинаковых или больше',six_equal:'Шесть одинаковых',three_by_two:'Две тройки',two_by_three:'Три пары'}[item]||String(item)}
+function multiValidItem(item){return typeof item==='number'?(Number.isInteger(item)&&item>=6&&item<=36):item===MULTI_PAUSE_ITEM||MULTI_EXTRA_IDS.includes(item)}
+function multiLadderItem(item){return item!==MULTI_PAUSE_ITEM&&multiValidItem(item)}
+function multiValidLadder(seq){
+  return Array.isArray(seq)&&seq.length>0&&seq.length<=MULTI_LADDER_MAX_STEPS&&seq.every(n=>Number.isSafeInteger(n)&&n>=1&&n<=MULTI_LADDER_MAX_TICKETS);
+}
+function multiNormaliseLadders(values){
+  const clean={};
+  if(!values||typeof values!=='object'||Array.isArray(values))return clean;
+  for(const [key,seq] of Object.entries(values)){
+    const item=multiParseItem(key);
+    if(multiLadderItem(item)&&multiValidLadder(seq))clean[item]=seq.slice();
+  }
+  return clean;
+}
+function multiValidItemTarget(item,value){
+  return Number.isFinite(value)&&value>=0&&value<=10000&&1+value/100<multiCoef(item);
+}
+function multiNormaliseItemTargets(values){
+  const clean={};
+  if(!values||typeof values!=='object'||Array.isArray(values))return clean;
+  for(const [key,target] of Object.entries(values)){
+    const item=multiParseItem(key);
+    if(multiLadderItem(item)&&multiValidItemTarget(item,target))clean[item]=target;
+  }
+  return clean;
+}
+function multiTargetFor(item){return MULTI_STATE.itemTargets[item]??MULTI_STATE.target}
+function multiSetItemTarget(item,target){
+  if(!multiLadderItem(item))return;
+  if(target===null)delete MULTI_STATE.itemTargets[item];
+  else if(multiValidItemTarget(item,target))MULTI_STATE.itemTargets[item]=target;
+}
+function multiLadderSummary(config){
+  const count=[...config.sums,...config.extras].filter(item=>config.itemTargets[item]!==undefined).length;
+  return 'Общая доходность +'+config.target+'%'+(count?' · индивидуальных: '+count:'');
+}
+function multiRenderLadderEditor(id){
+  const box=$(id),items=multiItems().filter(multiLadderItem);
+  box.innerHTML=items.map(item=>{
+    const target=MULTI_STATE.itemTargets[item],inputId=id+'_'+item;
+    return `<form class="multiLadderRow" data-multi-ladder-item="${item}"><label for="${inputId}"><b>${multiLabel(item)}</b> · доходность, %</label><div><input class="select" id="${inputId}" name="ladder" type="number" min="0" max="10000" step="any" inputmode="decimal" value="${target??''}" placeholder="Общие ${fmt(MULTI_STATE.target,1)}%"><button class="btn" type="submit">Применить</button></div></form>`;
+  }).join('')||'<p class="multiSectionNote">Выберите сумму или дополнительную игру, чтобы задать доходность.</p>';
+}
+function multiBindLadderEditor(id,onSave){
+  const box=$(id);
+  box.addEventListener('input',event=>{
+    if(event.target.name==='ladder')event.target.setCustomValidity('');
+  });
+  box.addEventListener('submit',event=>{
+    const form=event.target.closest('[data-multi-ladder-item]');if(!form)return;
+    event.preventDefault();
+    const item=multiParseItem(form.dataset.multiLadderItem),input=form.elements.namedItem('ladder'),target=input.value===''?null:input.valueAsNumber;
+    if(input.validity.badInput||target!==null&&!multiValidItemTarget(item,target)){
+      const limit=(multiCoef(item)-1)*100;
+      input.setCustomValidity(limit<=10000?'Введите процент от 0 до значения строго меньше '+fmt(limit,2)+'%.':'Введите процент от 0 до 10 000%.');
+      input.reportValidity();return;
+    }
+    const inputId=input.id;
+    onSave(item,target);
+    $(inputId)?.focus({preventScroll:true});
+  });
+}
+
+function multiNormalisePauses(values){return MULTI_PAUSE_LENGTHS.filter(n=>Array.isArray(values)&&values.includes(n))}
+function multiItems(){return [...new Set(MULTI_STATE.sums)].sort((a,b)=>a-b).concat(MULTI_EXTRA_IDS.filter(x=>MULTI_STATE.extras.includes(x)),MULTI_STATE.pauses.length?[MULTI_PAUSE_ITEM]:[])}
+function multiPauseLabel(pauses){return `${pauses.length===1?'Пауза':'Паузы'} ${pauses.join(', ')}`}
+function multiLabel(item){if(typeof item==='number')return `Σ${item}`;if(item===MULTI_PAUSE_ITEM)return multiPauseLabel(MULTI_STATE.pauses);return {all_six:'Все шесть разных',only_odd:'Только нечётные',only_even:'Только чётные',only_123:'Только 1,2,3',only_456:'Только 4,5,6',four_equal:'Четыре одинаковых или больше',five_equal:'Пять одинаковых или больше',six_equal:'Шесть одинаковых',three_by_two:'Две тройки',two_by_three:'Три пары'}[item]||String(item)}
+function multiPauseControls(pauses){return MULTI_PAUSE_LENGTHS.map(n=>`<label class="multiSumOption"><input type="checkbox" data-multi-pause="${n}" ${pauses.includes(n)?'checked':''}><b>${n}</b></label>`).join('')}
+function multiTogglePause(input){const n=Number(input.dataset.multiPause);MULTI_STATE.pauses=multiNormalisePauses(input.checked?[...MULTI_STATE.pauses,n]:MULTI_STATE.pauses.filter(x=>x!==n))}
+function multiPauseTimeline(){
+  if(MULTI_PAUSE_CACHE?.entries===S.entries)return MULTI_PAUSE_CACHE;
+  const byDraw=new Map(),recent=[];let before=[],date=null;
+  for(const e of S.entries){
+    if(e.date!==date){date=e.date;recent.length=0;before=[]}
+    recent.unshift(e.sum);if(recent.length>6)recent.pop();
+    const after=recent.map((sum,gap)=>recent.indexOf(sum)===gap?sum:null);
+    byDraw.set(Number(e.id),{before,after});before=after;
+  }
+  return MULTI_PAUSE_CACHE={entries:S.entries,byDraw};
+}
+function multiPausePlan(snapshot,cum){
+  const picks=MULTI_STATE.pauses.map(gap=>({gap,sum:snapshot?.[gap]})).filter(x=>x.sum!=null);
+  if(!picks.length)return{picks,qty:0,reason:snapshot?.length?'empty':'dayStart'};
+  const target=1+MULTI_STATE.target/100,coefs=picks.map(x=>multiCoef(x.sum)),rates=coefs.map(c=>target/c),share=rates.reduce((a,b)=>a+b,0);
+  // With no prior stake, an exact break-even margin can still have an integer basket.
+  if(cum===0&&Math.abs(share-1)<=1e-12&&coefs.every(Number.isSafeInteger)){
+    const gcd=(a,b)=>b?gcd(b,a%b):a;
+    let payout=1;
+    for(const c of coefs){payout=payout/gcd(payout,c)*c;if(!Number.isSafeInteger(payout))break}
+    const sizes=coefs.map(c=>payout/c),qty=sizes.reduce((a,b)=>a+b,0);
+    if(Number.isSafeInteger(payout)&&Number.isSafeInteger(qty)&&payout>=target*qty)return{picks:picks.map((x,j)=>({...x,qty:sizes[j]})),qty,reason:''};
+  }
+  if(!(share<1))return{picks,qty:0,reason:'target'};
+  // The winning sum must cover the entire basket, including all prior basket stakes.
+  const needed=total=>rates.map(r=>calcSafeCeil(r*(cum+total)));
+  const limit=Math.ceil((share*cum+picks.length)/(1-share));
+  let total=Math.max(picks.length,Math.ceil(share*cum/(1-share)-1e-12));
+  for(let i=0;i<=96;i++){
+    if(i===96)total=limit;
+    if(!Number.isSafeInteger(total)||!Number.isSafeInteger(cum+total))break;
+    const sizes=needed(total),qty=sizes.reduce((a,b)=>a+b,0);
+    if(qty<=total)return{picks:picks.map((x,j)=>({...x,qty:sizes[j]})),qty,reason:''};
+    total=qty;
+  }
+  return{picks,qty:0,reason:'limit'};
+}
+function multiPausePlanText(plan){
+  if(!plan)return'';
+  if(plan.reason==='dayStart')return'Первый тираж дня — точка отсчёта, без ставки по паузам';
+  if(plan.reason==='empty')return'Нет сумм с выбранными паузами';
+  if(plan.reason==='target')return'Корзина пропущена: заданная доходность недостижима';
+  if(plan.reason==='limit')return'Корзина пропущена: ставка слишком велика для расчёта';
+  return plan.picks.map(p=>`Σ${p.sum}: ${calcNumber(p.qty)} бил. (пауза ${p.gap})`).join(' · ');
+}
+function multiPauseBlockedText(day){return day.pauseBlocked?` · Корзина пауз не рассчитана: ${fmt(day.pauseBlocked)} тир.`:''}
 function multiCoef(item){return liveItemCoef(item)}
 function multiItemStart(item){const n=Number(MULTI_STATE.itemStarts[item]);return Number.isSafeInteger(n)&&n>0?n:multiStartDrawValue()}
 function multiEligible(item,draw){const start=multiItemStart(item);return start===null||Number(draw)>=start}
@@ -1363,7 +1795,7 @@ function multiClearMarks(){
   MULTI_BOUGHT={};MULTI_SKIPPED=new Set();MULTI_REENABLE={};MULTI_STATE.startDraw='';MULTI_STATE.itemStarts={};
   multiSaveBought();multiSaveSkipped();multiSaveReenable();multiSaveSettings();multiRender();
 }
-function multiNextQty(sum,cumTickets){if(cumTickets<=0)return 1;const coef=multiCoef(sum),factor=1+MULTI_STATE.target/100,den=coef-factor;if(den<=0)return 1e300;return calcSafeCeil(factor*cumTickets/den)}
+function multiNextQty(item,cumTickets){if(cumTickets<=0)return 1;const coef=multiCoef(item),factor=1+multiTargetFor(item)/100,den=coef-factor;if(den<=0)return 1e300;return calcSafeCeil(factor*cumTickets/den)}
 function multiBoughtKey(date,draw){return `${date}|${draw}`}
 function multiIsBought(date,draw){return !!MULTI_BOUGHT[multiBoughtKey(date,draw)]}
 function multiDayEntries(date){return S.entries.filter(e=>e.date===date).slice().sort((a,b)=>a.id-b.id)}
@@ -1387,52 +1819,66 @@ function multiApplyReenable(date,drawId,active,cum,steps,applied,reenabledAt){
 }
 function multiRunDay(date,day,price,live=false,nextDrawFallback=null){
   const items=multiItems(),active=new Set(items),cum=Object.fromEntries(items.map(x=>[x,0])),steps=Object.fromEntries(items.map(x=>[x,0])),itemStake=Object.fromEntries(items.map(x=>[x,0])),itemPayout=Object.fromEntries(items.map(x=>[x,0])),maxQty=Object.fromEntries(items.map(x=>[x,0])),hits={},hitEvents=[],history=[],applied=new Set(),reenabledAt={},displayByDraw=new Map();
-  let stakeTickets=0,payoutTickets=0,stopReason='',stopPos=null,stopDraw=null,maxDrawStake=0;
-  const originalRows=(day||[]).slice().sort((a,b)=>a.id-b.id),startDraw=multiEarliestStart(items),posByDraw=new Map(originalRows.map((e,i)=>[Number(e.id),i+1]));
+  const unhitSums=new Set(items.filter(item=>typeof item==='number')),stopOnOneSum=MULTI_STATE.stopOnOneSum&&unhitSums.size>1;
+  const pauseTimeline=active.has(MULTI_PAUSE_ITEM)?multiPauseTimeline().byDraw:null;
+  let stakeTickets=0,payoutTickets=0,stopReason='',stopPos=null,stopDraw=null,remainingSum=null,maxDrawStake=0,pauseBlocked=0;
+  const originalRows=(day||[]).slice().sort((a,b)=>a.id-b.id),startDraw=multiEarliestStart(items),dayStartPos=multiDayStartPos(),posByDraw=new Map(originalRows.map((e,i)=>[Number(e.id),i+1]));
   const display=(e,extra={})=>({pos:posByDraw.get(Number(e.id)),draw:e.id,date,sum:e.sum,bought:{},hitItems:[],thisStakeTickets:0,stakeTickets,payoutTickets,profitTickets:payoutTickets-stakeTickets,roi:stakeTickets>0?(payoutTickets-stakeTickets)/stakeTickets:0,...extra});
   for(const e of originalRows){
     const pos=posByDraw.get(Number(e.id));
+    if(pos<dayStartPos){displayByDraw.set(Number(e.id),display(e,{beforeStart:true,beforeDayStart:true,waitingItems:[...active],skipped:multiIsSkipped(date,e.id)}));continue}
     if(live)multiApplyReenable(date,e.id,active,cum,steps,applied,reenabledAt);
     if(!active.size)break;
-    const activeBefore=[...active].filter(item=>multiEligible(item,e.id));
-    if(!activeBefore.length){displayByDraw.set(Number(e.id),display(e,{beforeStart:true,waitingItems:[...active],skipped:multiIsSkipped(date,e.id)}));continue}
-    if(multiIsSkipped(date,e.id)){displayByDraw.set(Number(e.id),display(e,{activeBefore,skipped:true}));continue}
+    const eligible=[...active].filter(item=>multiEligible(item,e.id));
+    if(!eligible.length){displayByDraw.set(Number(e.id),display(e,{beforeStart:true,waitingItems:[...active],skipped:multiIsSkipped(date,e.id)}));continue}
+    if(multiIsSkipped(date,e.id)){displayByDraw.set(Number(e.id),display(e,{activeBefore:eligible,skipped:true}));continue}
+    const pausePlan=eligible.includes(MULTI_PAUSE_ITEM)?multiPausePlan(pauseTimeline.get(Number(e.id))?.before,cum[MULTI_PAUSE_ITEM]):null;
+    if(pausePlan?.reason==='target'||pausePlan?.reason==='limit')pauseBlocked++;
+    const activeBefore=eligible.filter(item=>item!==MULTI_PAUSE_ITEM||pausePlan.qty>0);
+    if(!activeBefore.length){displayByDraw.set(Number(e.id),display(e,{pausePlan,pauseWaiting:true}));continue}
     const bought={};let thisStakeTickets=0;
     for(const item of activeBefore){
-      const q=multiNextQty(item,cum[item]);bought[item]=q;cum[item]=calcSafeAdd(cum[item],q);steps[item]++;
+      const q=item===MULTI_PAUSE_ITEM?pausePlan.qty:multiNextQty(item,cum[item]);bought[item]=q;cum[item]=calcSafeAdd(cum[item],q);steps[item]++;
       stakeTickets=calcSafeAdd(stakeTickets,q);thisStakeTickets=calcSafeAdd(thisStakeTickets,q);itemStake[item]=calcSafeAdd(itemStake[item],q);maxQty[item]=Math.max(maxQty[item],q);
     }
     maxDrawStake=Math.max(maxDrawStake,thisStakeTickets*price);
     // Additional games may overlap: pay every active game that matches this draw.
-    const hitItems=activeBefore.filter(item=>liveItemMatches(item,e));let hitPayout=0;
-    for(const item of hitItems){const q=bought[item],p=q*multiCoef(item);hitPayout=calcSafeAdd(hitPayout,p);payoutTickets=calcSafeAdd(payoutTickets,p);itemPayout[item]=calcSafeAdd(itemPayout[item],p);active.delete(item);hits[item]={pos,draw:e.id,qty:q};hitEvents.push({item,draw:e.id,pos,qty:q})}
-    const x=display(e,{bought,activeBefore,hitItems,hitPayout,thisStakeTickets,skipped:false});
+    const pauseHit=pausePlan?.qty?pausePlan.picks.find(p=>p.sum===e.sum):null;
+    const hitItems=activeBefore.filter(item=>item===MULTI_PAUSE_ITEM?!!pauseHit:liveItemMatches(item,e));let hitPayout=0;
+    for(const item of hitItems){const isPause=item===MULTI_PAUSE_ITEM,q=isPause?pauseHit.qty:bought[item],p=q*multiCoef(isPause?pauseHit.sum:item);hitPayout=calcSafeAdd(hitPayout,p);payoutTickets=calcSafeAdd(payoutTickets,p);itemPayout[item]=calcSafeAdd(itemPayout[item],p);active.delete(item);hits[item]={pos,draw:e.id,qty:q,...(isPause?{sum:pauseHit.sum,gap:pauseHit.gap}:{})};hitEvents.push({item,draw:e.id,pos,qty:q})}
+    const x=display(e,{bought,activeBefore,hitItems,hitPayout,thisStakeTickets,skipped:false,pausePlan,pauseHit});
     history.push(x);displayByDraw.set(Number(e.id),x);
-    // Keep existing priority: hit-stop, profit-stop, natural completion.
+    if(stopOnOneSum)for(const item of hitItems)unhitSums.delete(item);
+    // The new stop is checked after this draw is settled; retain priority of existing stops.
     if(MULTI_STATE.stopOnAny&&hitItems.length)stopReason='any';
     else if(MULTI_STATE.stopPct!==0&&x.profitTickets+1e-9>=stakeTickets*MULTI_STATE.stopPct/100){stopReason='profit';x.stopPct=MULTI_STATE.stopPct}
+    else if(stopOnOneSum&&unhitSums.size===1){stopReason='oneSum';[remainingSum]=unhitSums;x.remainingSum=remainingSum}
     else if(!active.size)stopReason='all';
     if(stopReason){stopPos=pos;stopDraw=e.id;x.stopReason=stopReason;break}
   }
   const displayHistory=originalRows.map(e=>displayByDraw.get(Number(e.id))||display(e,{afterStop:true,skipped:multiIsSkipped(date,e.id)}));
   const lastDraw=originalRows.length?Number(originalRows.at(-1).id):(Number.isFinite(Number(nextDrawFallback))&&nextDrawFallback!==null?Number(nextDrawFallback)-1:(S.entries.at(-1)?.id||0));
   const nextDraw=lastDraw+1,nextCum={...cum},nextSteps={...steps},nextReenabled={...reenabledAt},remaining=new Set(active);
-  if(live&&!stopReason)multiApplyReenable(date,nextDraw,remaining,nextCum,nextSteps,applied,nextReenabled);
-  const nextActive=new Set([...remaining].filter(item=>multiEligible(item,nextDraw)));
+  const nextPos=originalRows.length+1,dayStartNotReached=dayStartPos>1&&nextPos<=dayStartPos;
+  const waitingForDayStart=!!(live&&!stopReason&&remaining.size&&nextPos<dayStartPos);
+  if(live&&!stopReason&&nextPos>=dayStartPos)multiApplyReenable(date,nextDraw,remaining,nextCum,nextSteps,applied,nextReenabled);
+  const nextActive=new Set(nextPos>=dayStartPos?[...remaining].filter(item=>multiEligible(item,nextDraw)):[]);
   const waitingForStart=!!(live&&!stopReason&&remaining.size&&!nextActive.size),nextSkipped=!!(live&&!waitingForStart&&multiIsSkipped(date,nextDraw));
+  const nextPausePlan=!stopReason&&!nextSkipped&&nextActive.has(MULTI_PAUSE_ITEM)?multiPausePlan(originalRows.length?pauseTimeline.get(lastDraw)?.after:[],nextCum[MULTI_PAUSE_ITEM]):null;
+  if(nextPausePlan&&!nextPausePlan.qty)nextActive.delete(MULTI_PAUSE_ITEM);
   const next={};
-  if(!stopReason&&!waitingForStart&&!nextSkipped)for(const item of nextActive){const q=multiNextQty(item,nextCum[item]);next[item]={step:(nextSteps[item]||0)+1,qty:q,amount:q*price}}
+  if(!stopReason&&!waitingForStart&&!nextSkipped)for(const item of nextActive){const q=item===MULTI_PAUSE_ITEM?nextPausePlan.qty:multiNextQty(item,nextCum[item]);next[item]={step:(nextSteps[item]||0)+1,qty:q,amount:q*price}}
   const stake=stakeTickets*price,payout=payoutTickets*price,profit=payout-stake,roi=stake>0?profit/stake:0;
   const itemStats={};for(const item of items)itemStats[item]={stakeTickets:itemStake[item],payoutTickets:itemPayout[item],hitCount:hitEvents.filter(h=>h.item===item).length,hit:!!hits[item],maxQty:maxQty[item]};
-  const waitingStart=waitingForStart?Math.min(...[...remaining].map(multiItemStart).filter(x=>x!==null)):startDraw;
-  const skipCount=originalRows.filter(e=>(startDraw===null||e.id>=startDraw)&&multiIsSkipped(date,e.id)).length;
-  return{date,day:originalRows,items,active:remaining,nextActive,cum,nextCum,steps,nextSteps,hits,hitEvents,history,displayHistory,itemStats,maxQty,stakeTickets,payoutTickets,stake,payout,profit,roi,stopReason,stopPos,stopDraw,nextDraw,next,maxDrawStake,reenabledAt,nextReenabled,live,stopPct:Math.max(-100,Number(MULTI_STATE.stopPct)||0),startDraw:waitingStart,waitingForStart,nextSkipped,skipCount};
+  const waitingStart=waitingForStart&&!waitingForDayStart?Math.min(...[...remaining].map(multiItemStart).filter(x=>x!==null)):startDraw;
+  const skipCount=originalRows.filter((e,i)=>i+1>=dayStartPos&&(startDraw===null||e.id>=startDraw)&&multiIsSkipped(date,e.id)).length;
+  return{date,day:originalRows,items,active:remaining,nextActive,cum,nextCum,steps,nextSteps,hits,hitEvents,history,displayHistory,itemStats,maxQty,stakeTickets,payoutTickets,stake,payout,profit,roi,stopReason,stopPos,stopDraw,remainingSum,nextDraw,next,nextPausePlan,pauseBlocked,maxDrawStake,reenabledAt,nextReenabled,live,stopPct:Math.max(-100,Number(MULTI_STATE.stopPct)||0),startDraw:waitingStart,dayStartPos,dayStartNotReached,waitingForDayStart,waitingForStart,nextSkipped,skipCount};
 }
 
 function multiCompute(){
   const price=Math.max(1,Math.round(Number(MULTI_STATE.price)||600)),items=multiItems(),mode=MULTI_STATE.mode;
   if(!S.entries.length)return{mode,items,price,days:[],current:null,allArchive:mode==='all',interval:mode==='interval',error:'Архив не загружен'};
-  if(!items.length)return{mode,items,price,days:[],current:null,allArchive:mode==='all',interval:mode==='interval',error:'Выберите хотя бы одну сумму или дополнительную игру'};
+  if(!items.length)return{mode,items,price,days:[],current:null,allArchive:mode==='all',interval:mode==='interval',error:'Выберите хотя бы одну сумму, паузу или дополнительную игру'};
   if(mode==='today'){
     const date=multiTodayDate(),day=multiDayEntries(date),last=S.entries.at(-1);
     const r=multiRunDay(date,day,price,true,(last?.id||0)+1);
@@ -1456,7 +1902,7 @@ function multiCompute(){
   const stakeMoney=stake*price,payoutMoney=payout*price,profit=payoutMoney-stakeMoney,roi=stakeMoney>0?profit/stakeMoney:0;
   const draws=days.reduce((a,d)=>a+d.history.length,0),closed=days.filter(d=>!!d.stopReason).length,profitable=days.filter(d=>d.profit>0).length,maxBank=days.length?Math.max(...days.map(d=>d.stake)):0,maxDrawStake=days.length?Math.max(...days.map(d=>d.maxDrawStake)):0;
   const itemStats={};items.forEach(item=>{itemStats[item]={stakeTickets:days.reduce((a,d)=>a+(d.itemStats[item]?.stakeTickets||0),0),payoutTickets:days.reduce((a,d)=>a+(d.itemStats[item]?.payoutTickets||0),0),hitDays:days.filter(d=>(d.itemStats[item]?.hitCount||0)>0).length,hitCount:days.reduce((a,d)=>a+(d.itemStats[item]?.hitCount||0),0),maxQty:days.length?Math.max(...days.map(d=>d.itemStats[item]?.maxQty||0)):0}});
-  return{mode,items,price,days,current:null,allArchive:mode==='all',interval:mode==='interval',stakeTickets:stake,payoutTickets:payout,stake:stakeMoney,payout:payoutMoney,profit,roi,draws,closed,profitable,maxBank,maxDrawStake,itemStats};
+  return{mode,items,price,days,current:null,allArchive:mode==='all',interval:mode==='interval',stakeTickets:stake,payoutTickets:payout,stake:stakeMoney,payout:payoutMoney,profit,roi,draws,closed,profitable,maxBank,maxDrawStake,itemStats,oneSumStops:days.filter(d=>d.stopReason==='oneSum').length};
 }
 function multiSetDateOptions(id,dates,desired,reverse=false){
   const el=$(id);if(!el)return desired;
@@ -1483,18 +1929,23 @@ function multiUpdateModeVisibility(){
   const stopText=stopPct!==0?` СТОП по прибыли включён: после каждого результата чистая прибыль сравнивается с ${fmt(stopPct)}% от всех накопленных ставок. Например, при ставках 100 000 ₽ порог — ${calcMoney(100000*stopPct/100)} прибыли.`:' СТОП по прибыли выключен (0%).';
   const startDraw=multiStartDrawValue();
   const startText=startDraw===null?' Общий старт: с начала периода.':` Общий старт: тираж №${startDraw}.`;
-  $('multiModeNote').textContent=modeText+stopText+startText+' Индивидуальный старт заменяет общий для соответствующей игры. Пропущенные тиражи исключаются для всей стратегии: ставка не ставится, результат не учитывается, лестница не меняется.';
+  const oneSumText=MULTI_STATE.stopOnOneSum?' Стоп на одной невыпавшей сумме включён. При выборе двух и более сумм цикл завершается после тиража, в котором остаётся одна сумма без попаданий. Дополнительные игры не входят в этот подсчёт.':'';
+  const dayStartText=multiDayStartPos()>1?` В каждом дне расчёт начинается с ${multiDayStartPos()}-го тиража.`:'';
+  $('multiModeNote').textContent=modeText+stopText+oneSumText+startText+dayStartText+' Индивидуальный старт заменяет общий для соответствующей игры. Пропущенные тиражи исключаются для всей стратегии: ставка не ставится, результат не учитывается, лестница не меняется.';
 }
 function multiRenderSums(){
   const box=$('multiSums');if(!box)return;
   box.innerHTML=Array.from({length:31},(_,i)=>i+6).map(sum=>`<label class="multiSumOption" title="Коэффициент выплаты ×${multiCoef(sum)}"><input type="checkbox" data-multi-sum="${sum}" ${MULTI_STATE.sums.includes(sum)?'checked':''}><b>${sum}</b><small>×${fmt(multiCoef(sum))}</small></label>`).join('');
   $('multiExtras').innerHTML=MULTI_EXTRA_IDS.map(item=>`<label class="multiSumOption"><input type="checkbox" data-multi-extra="${item}" ${MULTI_STATE.extras.includes(item)?'checked':''}><b>${multiLabel(item)}</b><small>×${fmt(multiCoef(item))}</small></label>`).join('');
+  $('multiPauses').innerHTML=multiPauseControls(MULTI_STATE.pauses);
   $('multiSelectedCount').textContent=`Выбрано игр: ${multiItems().length}`;
 }
 function multiSetStat(idLabel,idValue,label,value){const l=$(idLabel),v=$(idValue);if(l)l.textContent=label;if(v)v.textContent=value}
+function multiOneSumStopText(r){return`Стоп: осталась сумма ${r.remainingSum}`}
 function multiStatusText(r){
   if(r.stopReason==='any')return`Цикл остановлен: выпала выбранная игра на тираже №${r.stopDraw}.`;
   if(r.stopReason==='all')return`Все выбранные игры сработали. Цикл завершён на тираже №${r.stopDraw}.`;
+  if(r.stopReason==='oneSum')return`${multiOneSumStopText(r)}. Цикл завершён на тираже №${r.stopDraw}.`;
   if(r.stopReason==='profit')return`Цикл остановлен на тираже №${r.stopDraw}: чистая прибыль ${calcMoney(r.profit,true)} достигла ${fmt(r.stopPct)}% от накопленных ставок (${calcMoney(r.stake*r.stopPct/100)}).`;
   return'Цикл продолжается.';
 }
@@ -1504,15 +1955,15 @@ function multiRenderBanner(data){
   if(data.error){banner.classList.add('multiWait');title.textContent=data.error;textEl.textContent=data.error.includes('архив')?'Загрузите или обновите архив тиражей.':'Выберите суммы или дополнительные игры выше.';drawEl.textContent='—';return}
   if(data.allArchive||data.interval){
     banner.classList.add('multiGo');const days=data.days||[];title.textContent=data.allArchive?'ВЕСЬ АРХИВ РАССЧИТАН':'ИНТЕРВАЛ РАССЧИТАН';
-    textEl.textContent=`Дней в расчёте: ${fmt(days.length)} · прибыльных: ${fmt(days.filter(d=>d.profit>0).length)} · цикл остановлен в ${fmt(days.filter(d=>d.stopReason).length)} днях. Максимальный дневной банк: ${calcMoney(days.length?Math.max(...days.map(d=>d.stake)):0)}.`;
+    textEl.textContent=`Дней в расчёте: ${fmt(days.length)} · прибыльных: ${fmt(days.filter(d=>d.profit>0).length)} · цикл остановлен в ${fmt(days.filter(d=>d.stopReason).length)} днях.${MULTI_STATE.stopOnOneSum?` Стоп на одной сумме: ${fmt(data.oneSumStops)} дн.`:''} Максимальный дневной банк: ${calcMoney(days.length?Math.max(...days.map(d=>d.stake)):0)}.`;
     drawEl.textContent='ГОТОВО';return;
   }
   const r=data.current;if(!r){banner.classList.add('multiWait');title.textContent='Нет данных';textEl.textContent='Выберите режим расчёта.';drawEl.textContent='—';return}
   if(r.stopReason){banner.classList.add('multiStop');title.textContent='ЦИКЛ ОСТАНОВЛЕН';textEl.textContent=multiStatusText(r);drawEl.textContent=`СТОП №${r.stopDraw}`;return}
-  if(r.live&&r.waitingForStart){banner.classList.add('multiWait');title.textContent='ОЖИДАНИЕ НАЧАЛЬНОГО ТИРАЖА';textEl.textContent=`Ставки не рассчитываются до тиража №${r.startDraw}. Текущий следующий номер — №${r.nextDraw}.`;drawEl.textContent=`СТАРТ №${r.startDraw}`;return}
+  if(r.live&&r.waitingForStart){banner.classList.add('multiWait');title.textContent='ОЖИДАНИЕ НАЧАЛЬНОГО ТИРАЖА';textEl.textContent=r.waitingForDayStart?`Старт — ${multiWaitingStartLabel(r)}. Сейчас в архиве за день: ${fmt(r.day.length)}.`:`Ставки не рассчитываются до тиража №${r.startDraw}. Текущий следующий номер — №${r.nextDraw}.`;drawEl.textContent=multiWaitingStartLabel(r);return}
   if(r.live&&r.nextSkipped){banner.classList.add('multiWait');title.textContent='СЛЕДУЮЩИЙ ТИРАЖ ПРОПУСКАЕТСЯ';textEl.textContent=`На тираже №${r.nextDraw} ставка не ставится. После появления результата лестница не изменится, и расчёт продолжится со следующего не пропущенного тиража.`;drawEl.textContent=`№${r.nextDraw} · ПРОПУСК`;return}
   if(r.live){
-    const buys=r.items.filter(item=>r.next[item]).map(item=>`${multiLabel(item)}: ${calcNumber(r.next[item].qty)} бил. (${calcMoney(r.next[item].amount)})`);
+    const buys=r.items.filter(item=>r.next[item]).map(item=>`${multiLabel(item)}: ${calcNumber(r.next[item].qty)} бил. (${calcMoney(r.next[item].amount)})${item===MULTI_PAUSE_ITEM?` · ${multiPausePlanText(r.nextPausePlan)}`:''}`);
     const bought=multiIsBought(r.date,r.nextDraw);
     if(bought){banner.classList.add('multiWait');title.textContent=`ТИРАЖ №${r.nextDraw} ОТМЕЧЕН КАК КУПЛЕН`;textEl.textContent=`Ставки сохранены как отметка покупки. Дождитесь результата и обновите архив, чтобы рассчитать следующую ступень. Рекомендуемые игры: ${buys.join(' · ')||'—'}.`;drawEl.textContent=`№${r.nextDraw} · КУПЛЕН`}
     else{banner.classList.add('multiGo');title.textContent='СЛЕДУЮЩИЙ ТИРАЖ';textEl.textContent=buys.length?`К покупке: ${buys.join(' · ')}. После появления результата обновите архив.`:'Нет активных игр для следующей ставки.';drawEl.textContent=`№${r.nextDraw}`}
@@ -1520,11 +1971,12 @@ function multiRenderBanner(data){
       banner.classList.remove('multiGo');banner.classList.add('multiWait');
       title.textContent='НЕТ РЕЗУЛЬТАТОВ ЗА СЕГОДНЯ';
       const boughtNow=multiIsBought(r.date,r.nextDraw);
-      textEl.textContent=`В архиве нет результатов за ${r.date}. Последний доступный тираж: ${r.lastArchiveDraw?'№'+r.lastArchiveDraw:'—'} от ${r.lastArchiveDate||'—'}. Прибыль за сегодня пока не рассчитана; показана только рекомендуемая ставка на следующий тираж.${boughtNow?' Этот тираж отмечен как купленный; ожидается обновление архива.':' Обновите архив после появления новых результатов.'}`;
+      textEl.textContent=`В архиве нет результатов за ${r.date}. Последний доступный тираж: ${r.lastArchiveDraw?'№'+r.lastArchiveDraw:'—'} от ${r.lastArchiveDate||'—'}. Прибыль за сегодня пока не рассчитана; ${buys.length?'показана только рекомендуемая ставка на следующий тираж.':'ставка на следующий тираж пока не рассчитана.'}${boughtNow?' Этот тираж отмечен как купленный; ожидается обновление архива.':' Обновите архив после появления новых результатов.'}`;
       drawEl.textContent=`№${r.nextDraw} · предварительно`;
     }
+    if(r.nextPausePlan?.reason)textEl.textContent+=` ${multiPausePlanText(r.nextPausePlan)}.`;
   }else{
-    banner.classList.add('multiWait');title.textContent='АРХИВНЫЙ ДЕНЬ РАССЧИТАН';textEl.textContent=`Дата ${r.date}: обработано ${fmt(r.history.length)} тиражей из ${fmt(r.day.length)} доступных. ${r.stopReason?multiStatusText(r):'Цикл не достиг общего стопа на доступном отрезке.'}`;drawEl.textContent=r.day.length?`№${r.day.at(-1).id}`:'НЕТ ТИРАЖЕЙ';
+    banner.classList.add('multiWait');title.textContent='АРХИВНЫЙ ДЕНЬ РАССЧИТАН';textEl.textContent=`Дата ${r.date}: обработано ${fmt(r.history.length)} тиражей из ${fmt(r.day.length)} доступных. ${multiDayStartStatus(r)||'Цикл не достиг общего стопа на доступном отрезке.'}`;drawEl.textContent=r.day.length?`№${r.day.at(-1).id}`:'НЕТ ТИРАЖЕЙ';
   }
 }
 function multiRenderCards(data){
@@ -1533,20 +1985,22 @@ function multiRenderCards(data){
   const aggregate=data.current?.itemStats||data.itemStats||{};
   const r=data.current;
   box.innerHTML=data.items.map(item=>{
-    const st=aggregate[item]||{stakeTickets:0,payoutTickets:0,hitCount:0,maxQty:0},coef=multiCoef(item),active=!!(r&&!r.stopReason&&r.nextActive?.has(item)),hit=r?.hits?.[item],canReenable=!!(r?.live&&!r.stopReason&&hit&&!active),profit=(Number(st.payoutTickets||0)-Number(st.stakeTickets||0))*data.price;
+    const isPause=item===MULTI_PAUSE_ITEM,st=aggregate[item]||{stakeTickets:0,payoutTickets:0,hitCount:0,maxQty:0},coef=isPause?null:multiCoef(item),active=!!(r&&!r.stopReason&&r.nextActive?.has(item)),hit=r?.hits?.[item],canReenable=!!(r?.live&&!r.stopReason&&hit&&(isPause?!r.active.has(item):!active)),profit=(Number(st.payoutTickets||0)-Number(st.stakeTickets||0))*data.price;
     let status='';
     if(data.allArchive||data.interval)status=`Сработала в ${fmt(st.hitDays||0)} из ${fmt(data.days.length)} дней. Всего попаданий: ${fmt(st.hitCount||0)}.`;
     else if(active&&r?.nextReenabled?.[item])status=`Повторно включена вручную; следующая ступень ${fmt(r.next[item]?.step||1)}.`;
+    else if(multiDayStartStatus(r))status=multiDayStartStatus(r)+'.';
     else if(r&&!r.stopReason&&r.active?.has(item)&&!multiEligible(item,r.nextDraw))status=`Ожидает старта №${multiItemStart(item)}.`;
     else if(active)status=`Активна; следующая ступень ${fmt(r?.next?.[item]?.step||1)}.`;
-    else if(hit)status=`Сработала на тираже №${hit.draw}; лестница отключена.`;
+    else if(hit&&(!isPause||!r.active.has(item)))status=`Сработала на тираже №${hit.draw}${isPause?` (Σ${hit.sum}, пауза ${hit.gap})`:''}; лестница отключена.`;
     else if(r?.stopReason)status='Цикл завершён; новые ставки не выполняются.';
     else status='Ожидает включения в активный цикл.';
     const cls=active?'active':(hit?'hit':'disabled');
     const noTodayResults=!!(r?.today&&((r.archiveStale&&!r.history.length)||(r.waitingForStart&&!r.history.length)));
-    const button=canReenable?`<button class="btn multiReenable" type="button" data-multi-reenable="${item}">Включить заново с 1 билета</button>`:'';
+    if(isPause&&r?.live&&r.nextPausePlan)status+=` ${multiPausePlanText(r.nextPausePlan)}.`;
+    const button=canReenable?`<button class="btn multiReenable" type="button" data-multi-reenable="${item}">Включить с первой ступени</button>`:'';
     const numbers=noTodayResults?`<div><small>Ставки</small><b>—</b></div><div><small>Выплаты</small><b>—</b></div><div><small>Баланс</small><b>—</b></div><div><small>Следующая ставка</small><b>${r.next?.[item]?calcMoney(r.next[item].amount):'—'}</b></div>`:`<div><small>Ставки</small><b>${calcMoney((st.stakeTickets||0)*data.price)}</b></div><div><small>Выплаты</small><b>${calcMoney((st.payoutTickets||0)*data.price)}</b></div><div><small>Баланс</small><b class="${profit>=0?'good':'bad'}">${calcMoney(profit,true)}</b></div><div><small>Макс. ставка</small><b>${calcNumber(st.maxQty||0)} бил.</b></div>`;
-    return`<div class="multiItemCard ${cls}"><div class="multiItemTop"><strong>${multiLabel(item)}</strong><span>×${fmt(coef)}</span></div><div class="multiItemStatus">${status}</div><div class="multiItemNumbers">${numbers}</div><label class="multiIndividualStart">Старт № <input type="number" min="1" step="1" data-multi-item-start="${item}" value="${MULTI_STATE.itemStarts[item]||''}" placeholder="${multiStartDrawValue()||'Общий'}" title="Пусто — общий старт; индивидуальный номер заменяет общий"></label>${button}</div>`;
+    return`<div class="multiItemCard ${cls}"><div class="multiItemTop"><strong>${multiLabel(item)}</strong><span>${isPause?'Лестница пауз':'×'+fmt(coef)}</span></div><div class="multiItemStatus">${status}</div><div class="multiItemNumbers">${numbers}</div><label class="multiIndividualStart">Старт № <input type="number" min="1" step="1" data-multi-item-start="${item}" value="${MULTI_STATE.itemStarts[item]||''}" placeholder="${multiStartDrawValue()||'Общий'}" title="Пусто — общий старт; индивидуальный номер заменяет общий"></label>${button}</div>`;
   }).join('');
 }
 function multiRenderDailyTable(data){
@@ -1555,12 +2009,12 @@ function multiRenderDailyTable(data){
   const days=data.days||[];
   body.innerHTML=days.length?days.map(d=>{
     const noTodayResults=data.mode==='today'&&((d.archiveStale&&!d.history.length)||(d.waitingForStart&&!d.history.length));
-    const status=d.waitingForStart?`Ожидание начального тиража №${d.startDraw}`:noTodayResults?'Нет результатов за сегодня; обновите архив':d.stopReason==='any'?'Стоп: попадание':d.stopReason==='all'?'Все игры сработали':d.stopReason==='profit'?'Стоп: % прибыли':(data.mode==='today'?'Текущий день':'Цикл не остановлен');
+    const status=multiDayStartStatus(d)||(d.waitingForStart?`Ожидание старта: ${multiWaitingStartLabel(d)}`:noTodayResults?'Нет результатов за сегодня; обновите архив':d.stopReason==='any'?'Стоп: попадание':d.stopReason==='all'?'Все игры сработали':d.stopReason==='profit'?'Стоп: % прибыли':d.stopReason==='oneSum'?multiOneSumStopText(d):(data.mode==='today'?'Текущий день':'Цикл не остановлен'));
     const dateCell=(S.dates||[]).includes(d.date)?`<button type="button" class="multiOpenDay" data-multi-open-day="${d.date}">${d.date}</button>`:`<span>${d.date}</span>`;
-    return`<tr><td>${dateCell}</td><td>${noTodayResults?'—':fmt(d.history.length)}</td><td>${fmt(d.day.length)}</td><td>${noTodayResults?'—':(d.stopDraw?'№'+d.stopDraw:'—')}</td><td>${noTodayResults?'—':calcMoney(d.stake)}</td><td>${noTodayResults?'—':calcMoney(d.payout)}</td><td class="${noTodayResults?'':(d.profit>=0?'good':'bad')}">${noTodayResults?'—':calcMoney(d.profit,true)}</td><td>${noTodayResults?'—':calcPct(d.roi)}</td><td>${status}</td></tr>`;
+    return`<tr><td>${dateCell}</td><td>${noTodayResults?'—':fmt(d.history.length)}</td><td>${fmt(d.day.length)}</td><td>${noTodayResults?'—':(d.stopDraw?'№'+d.stopDraw:'—')}</td><td>${noTodayResults?'—':calcMoney(d.stake)}</td><td>${noTodayResults?'—':calcMoney(d.payout)}</td><td class="${noTodayResults?'':(d.profit>=0?'good':'bad')}">${noTodayResults?'—':calcMoney(d.profit,true)}</td><td>${noTodayResults?'—':calcPct(d.roi)}</td><td>${status}${multiPauseBlockedText(d)}</td></tr>`;
   }).join(''):'<tr><td colspan="9" class="multiEmpty">Нет дней для расчёта. Проверьте архив, диапазон дат и выбранные игры.</td></tr>';
   $('multiDailyInfo').textContent=data.allArchive?`${fmt(days.length)} полных дней`:data.interval?`${fmt(days.length)} полных дней в интервале`:(days[0]?.archiveStale?`${days[0].date} · результаты отсутствуют в архиве`:`${days[0]?.date||'—'} · ${fmt(days[0]?.history.length||0)} тиражей в цикле`);
-  $('multiDailyNote').textContent=data.allArchive||data.interval?'Нажмите на дату, чтобы открыть подробную таблицу одного дня. В режимах «Весь архив» и «Интервал дат» выбираются полные архивные дни (93 или 96 тиражей); стартовый номер ограничивает первый день, а отмеченные пропуски применяются глобально.':(days[0]?.archiveStale?'В архиве нет результатов за текущую дату. Прибыль и ROI не показываются как нули, поскольку без результатов их нельзя вычислить. Обновите архив; до этого доступна только рекомендуемая ставка на следующий тираж.':'Нажмите на дату, чтобы открыть подробную таблицу одного дня. Пропуски не продвигают лестницу и исключают выплаты с этого тиража.');
+  $('multiDailyNote').textContent=data.allArchive||data.interval?'Нажмите на дату, чтобы открыть подробную таблицу одного дня. В режимах «Весь архив» и «Интервал дат» выбираются полные архивные дни (93 или 96 тиражей); старт внутри дня повторяется в каждой дате. Абсолютный № тиража и отмеченные пропуски тоже учитываются.':(days[0]?.archiveStale?'В архиве нет результатов за текущую дату. Прибыль и ROI не показываются как нули, поскольку без результатов их нельзя вычислить. Обновите архив; до этого доступна только рекомендуемая ставка на следующий тираж.':'Нажмите на дату, чтобы открыть подробную таблицу одного дня. Пропуски не продвигают лестницу и исключают выплаты с этого тиража.');
 }
 function multiStartCell(draw){
   const scope=MULTI_START_SCOPE,item=multiParseItem(scope),value=scope==='all'?multiStartDrawValue():(MULTI_STATE.itemStarts[item]||null);
@@ -1578,6 +2032,7 @@ function multiRenderDrawTable(data){
   head.innerHTML=`<tr><th>Время</th><th>№ тиража</th><th title="Количество сыгранных тиражей с начала текущего дневного цикла до этой строки">Количество тиражей</th><th>Старт</th><th>Выпало</th>${items.map(item=>`<th>${multiLabel(item)}, бил.</th>`).join('')}<th>Билетов в тираже</th><th>Ставка за тираж</th><th>Накопленные ставки</th><th>Выплаты</th><th>Прибыль</th><th>ROI</th><th>Событие</th><th>Пропустить</th><th>Куплен</th></tr>`;
   if(data.error||!r){body.innerHTML=`<tr><td colspan="${cols}" class="multiEmpty">${data.error||'Нет данных для таблицы.'}</td></tr>`;$('multiDrawInfo').textContent='—';multiEnhanceDrawTable(data,null);return}
   const rows=[],entries=new Map(r.day.map(e=>[Number(e.id),e]));
+  const ticketCell=(item,qty,plan)=>`<td>${qty?calcNumber(qty):'—'}${item===MULTI_PAUSE_ITEM&&plan?`<small class="multiPausePick">${multiPausePlanText(plan)}</small>`:''}</td>`;
   const timeCell=(pos)=>`<td><input class="multiTimeInput" data-multi-time-date="${r.date}" data-multi-time-pos="${pos}" type="text" inputmode="numeric" maxlength="5" value="${multiTimeFor(r.date,pos)}" placeholder="00:07" title="Время ЧЧ:ММ; следующие тиражи сдвигаются на 15 минут"></td>`;
   const markCells=(draw,disabled)=>{
     const skipped=multiIsSkipped(r.date,draw),bought=multiIsBought(r.date,draw);
@@ -1587,20 +2042,21 @@ function multiRenderDrawTable(data){
   for(const x of r.displayHistory){if(played.has(Number(x.draw)))count++;cycleCounts.set(Number(x.draw),count);
     const skipped=multiIsSkipped(r.date,x.draw),bought=multiIsBought(r.date,x.draw),before=!!x.beforeStart,after=!!x.afterStop;
     const qty=Object.values(x.bought||{}).reduce((a,v)=>calcSafeAdd(a,Number(v)||0),0);
-    let event=before?'Ожидание старта игр':after?'Цикл уже остановлен':skipped?'Пропущен: лестницы не меняются':x.stopReason==='any'?'СТОП: попадание':x.stopReason==='all'?'Все игры сработали':x.stopReason==='profit'?'СТОП: достигнут % прибыли':'—';
-    const hitText=(x.hitItems||[]).map(item=>`${multiLabel(item)} — попадание, отключена`).join(' · ');
+    let event=before?(x.beforeDayStart?`До ${r.dayStartPos}-го тиража дня`:'Ожидание старта игр'):after?'Цикл уже остановлен':skipped?'Пропущен: лестницы не меняются':x.stopReason==='any'?'СТОП: попадание':x.stopReason==='all'?'Все игры сработали':x.stopReason==='profit'?'СТОП: достигнут % прибыли':x.stopReason==='oneSum'?multiOneSumStopText(x):'—';
+    if(x.pauseWaiting&&!after&&!skipped)event='Нет ставки по паузам';
+    const hitText=(x.hitItems||[]).map(item=>item===MULTI_PAUSE_ITEM?`Σ${x.pauseHit.sum}, пауза ${x.pauseHit.gap} — лестница закрыта`:`${multiLabel(item)} — попадание, отключена`).join(' · ');
     if(hitText)event=event==='—'?hitText:event+' · '+hitText;
     const cls=(bought?'multiBoughtRow ':'')+(x.hitItems?.length?'multiHitRow ':'')+(x.stopReason?'multiStopRow ':'')+(skipped?'multiSkippedRow ':'')+(before?'multiBeforeStartRow ':'')+(after?'multiAfterStopRow':'');
-    const cells=items.map(item=>`<td>${x.bought?.[item]?calcNumber(x.bought[item]):'—'}</td>`).join('');
+    const cells=items.map(item=>ticketCell(item,x.bought?.[item],x.pausePlan)).join('');
     const money=(before||after)?'<td>—</td>'.repeat(6):`<td>${calcNumber(qty)}</td><td>${calcMoney((x.thisStakeTickets||0)*data.price)}</td><td>${calcMoney((x.stakeTickets||0)*data.price)}</td><td>${calcMoney((x.payoutTickets||0)*data.price)}</td><td class="${x.profitTickets>=0?'good':'bad'}">${calcMoney(x.profitTickets*data.price,true)}</td><td>${calcPct(x.roi)}</td>`;
     const dice=entries.get(Number(x.draw))?.dice;
-    rows.push(`<tr class="${cls}" data-multi-draw="${x.draw}">${timeCell(x.pos)}<td><b>№${x.draw}</b></td><td class="multiDrawCount">${fmt(cycleCounts.get(Number(x.draw))||0)}</td>${multiStartCell(x.draw)}<td>Σ${x.sum}${dice?`<small class="multiStartTag">${dice.join(' · ')}</small>`:''}</td>${cells}${money}<td>${event}</td>${markCells(x.draw,before||after)}</tr>`);
+    rows.push(`<tr class="${cls}" data-multi-draw="${x.draw}">${timeCell(x.pos)}<td title="${x.pos}-й тираж дня"><b>№${x.draw}</b>${r.dayStartPos>1&&x.pos===r.dayStartPos?`<small class="multiStartTag">${x.pos}-й тираж дня</small>`:''}</td><td class="multiDrawCount">${fmt(cycleCounts.get(Number(x.draw))||0)}</td>${multiStartCell(x.draw)}<td>Σ${x.sum}${dice?`<small class="multiStartTag">${dice.join(' · ')}</small>`:''}</td>${cells}${money}<td>${event}</td>${markCells(x.draw,before||after||x.pauseWaiting)}</tr>`);
   }
   if(r.live){
     const draw=r.nextDraw,pos=r.day.length+1,skipped=multiIsSkipped(r.date,draw),waiting=r.waitingForStart,stopped=!!r.stopReason;
     const nextValues=Object.values(r.next),qty=nextValues.reduce((a,v)=>calcSafeAdd(a,v.qty),0),stake=nextValues.reduce((a,v)=>calcSafeAdd(a,v.amount),0),noResults=r.archiveStale&&!r.history.length;
-    const event=stopped?'Цикл остановлен':waiting?`Ожидание старта №${r.startDraw}`:skipped?'Пропуск':multiIsBought(r.date,draw)?'Куплен · ждём результат':noResults?'Предварительная ставка · обновите архив':'Следующая ставка';
-    rows.push(`<tr class="multiPendingRow ${multiIsBought(r.date,draw)?'multiBoughtRow':''} ${skipped||waiting?'multiSkippedRow':''}" data-multi-draw="${draw}">${timeCell(pos)}<td><b>№${draw}</b></td><td class="multiDrawCount">${fmt(r.history.length)}</td>${multiStartCell(draw)}<td>Ожидает</td>${items.map(item=>`<td>${r.next[item]?calcNumber(r.next[item].qty):'—'}</td>`).join('')}<td>${nextValues.length?calcNumber(qty):'—'}</td><td>${nextValues.length?calcMoney(stake):'—'}</td><td>${noResults?'—':calcMoney(r.stake)}</td><td>${noResults?'—':calcMoney(r.payout)}</td><td>${noResults?'—':calcMoney(r.profit,true)}</td><td>${noResults?'—':calcPct(r.roi)}</td><td>${event}</td>${markCells(draw,waiting||stopped)}</tr>`);
+    const event=stopped?'Цикл остановлен':waiting?`Ожидание старта: ${multiWaitingStartLabel(r)}`:skipped?'Пропуск':multiIsBought(r.date,draw)?'Куплен · ждём результат':!nextValues.length?'Нет ставки':noResults?'Предварительная ставка · обновите архив':'Следующая ставка';
+    rows.push(`<tr class="multiPendingRow ${multiIsBought(r.date,draw)?'multiBoughtRow':''} ${skipped||waiting?'multiSkippedRow':''}" data-multi-draw="${draw}">${timeCell(pos)}<td title="${pos}-й тираж дня"><b>№${draw}</b>${r.dayStartPos>1&&pos===r.dayStartPos?`<small class="multiStartTag">${pos}-й тираж дня</small>`:''}</td><td class="multiDrawCount">${fmt(r.history.length)}</td>${multiStartCell(draw)}<td>Ожидает</td>${items.map(item=>ticketCell(item,r.next[item]?.qty,r.nextPausePlan)).join('')}<td>${nextValues.length?calcNumber(qty):'—'}</td><td>${nextValues.length?calcMoney(stake):'—'}</td><td>${noResults?'—':calcMoney(r.stake)}</td><td>${noResults?'—':calcMoney(r.payout)}</td><td>${noResults?'—':calcMoney(r.profit,true)}</td><td>${noResults?'—':calcPct(r.roi)}</td><td>${event}</td>${markCells(draw,waiting||stopped||!nextValues.length)}</tr>`);
   }
   body.innerHTML=rows.length?rows.join(''):`<tr><td colspan="${cols}" class="multiEmpty">Нет тиражей за выбранную дату.</td></tr>`;
   $('multiDrawInfo').textContent=`${r.date} · тиражей: ${fmt(r.day.length)} · пропусков: ${fmt(r.skipCount)}${r.live?' · следующий №'+r.nextDraw:''}`;
@@ -1624,7 +2080,7 @@ function multiRenderStats(data){
     const nextStake=Object.values(r.next||{}).reduce((a,v)=>calcSafeAdd(a,Number(v.amount)||0),0);
     multiSetStat('multiStat1Label','multiStat1',r.waitingForStart?'До старта':'Тиражей за сегодня',r.waitingForStart?'Ожидание':'Нет данных');
     multiSetStat('multiStat2Label','multiStat2','Готовых к ставке игр',fmt(r.nextActive.size));
-    multiSetStat('multiStat3Label','multiStat3',r.waitingForStart?'Начальный тираж':'Следующая ставка',r.waitingForStart?`№${r.startDraw}`:(r.nextSkipped?'Пропуск':calcMoney(nextStake)));
+    multiSetStat('multiStat3Label','multiStat3',r.waitingForStart?'Начальный тираж':'Следующая ставка',r.waitingForStart?multiWaitingStartLabel(r):(r.nextSkipped?'Пропуск':calcMoney(nextStake)));
     multiSetStat('multiStat4Label','multiStat4','Выплаты сегодня','—');
     multiSetStat('multiStat5Label','multiStat5','Прибыль сегодня','—');
     multiSetStat('multiStat6Label','multiStat6','ROI сегодня','—');
@@ -1642,14 +2098,16 @@ function multiRenderStats(data){
 }
 function multiRender(){
   multiSyncDates();multiUpdateModeVisibility();multiRenderSums();
+  multiRenderLadderEditor('multiItemLadders');
   $('multiStartDraw').value=MULTI_STATE.startDraw||'';
+  $('multiDayStart').value=multiDayStartPos();
   const data=multiCompute();
   multiRenderStats(data);multiRenderBanner(data);multiRenderCards(data);multiRenderDailyTable(data);
 }
 function multiSetMode(mode){if(!['today','day','interval','all'].includes(mode))return;MULTI_STATE.mode=mode;if(mode==='today')MULTI_STATE.skipDate=multiTodayDate();else if(mode==='day'&&MULTI_STATE.day)MULTI_STATE.skipDate=MULTI_STATE.day;else if(!MULTI_STATE.skipDate)MULTI_STATE.skipDate=(S.dates||[]).at(-1)||multiTodayDate();multiSaveSettings();multiRender()}
 function multiInit(){
   const target=$('multiTargetPct');if(target)target.innerHTML=MULTI_TARGET_OPTIONS.map(v=>`<option value="${v}">+${v}%</option>`).join('');
-  const price=$('multiPrice'),pct=$('multiTargetPct'),stopPct=$('multiStopPct'),mode=$('multiMode'),stop=$('multiStopOnAny'),startDraw=$('multiStartDraw');
+  const price=$('multiPrice'),pct=$('multiTargetPct'),stopPct=$('multiStopPct'),mode=$('multiMode'),stop=$('multiStopOnAny'),startDraw=$('multiStartDraw'),dayStart=$('multiDayStart');
   if(price)price.value=String(MULTI_STATE.price);if(pct)pct.value=String(MULTI_STATE.target);if(stopPct)stopPct.value=String(MULTI_STATE.stopPct);if(mode)mode.value=MULTI_STATE.mode;if(stop)stop.checked=MULTI_STATE.stopOnAny;if(startDraw)startDraw.value=MULTI_STATE.startDraw||'';
   multiSyncDates();
   if(mode)mode.onchange=()=>multiSetMode(mode.value);
@@ -1657,8 +2115,13 @@ function multiInit(){
   if(pct)pct.onchange=()=>{MULTI_STATE.target=MULTI_TARGET_OPTIONS.includes(Number(pct.value))?Number(pct.value):20;pct.value=String(MULTI_STATE.target);multiSaveSettings();multiRender()};
   if(stopPct)stopPct.onchange=()=>{const raw=Number(stopPct.value);MULTI_STATE.stopPct=Number.isFinite(raw)?Math.min(10000,Math.max(-100,Math.round(raw*10)/10)):0;stopPct.value=String(MULTI_STATE.stopPct);multiSaveSettings();multiRender()};
   if(stop)stop.onchange=()=>{MULTI_STATE.stopOnAny=stop.checked;multiSaveSettings();multiRender()};
+  const oneSum=$('multiStopOnOneSum');oneSum.checked=MULTI_STATE.stopOnOneSum;
+  oneSum.onchange=()=>{MULTI_STATE.stopOnOneSum=oneSum.checked;multiSaveSettings();multiRender()};
   if(startDraw)startDraw.onchange=()=>{const raw=String(startDraw.value||'').trim();if(!raw)MULTI_STATE.startDraw='';else{const n=Number(raw);if(!Number.isInteger(n)||n<1){alert('Введите корректный номер тиража или оставьте поле пустым для старта с начала периода.');startDraw.value=MULTI_STATE.startDraw||'';return}MULTI_STATE.startDraw=String(n);startDraw.value=String(n)}multiSaveSettings();multiRender()};
+  dayStart.onchange=()=>{if(multiSetDayStart(dayStart.value)){multiSaveSettings();multiRender()}else dayStart.value=multiDayStartPos()};
+  multiBindLadderEditor('multiItemLadders',(item,target)=>{multiSetItemTarget(item,target);multiSaveSettings();multiRender()});
   $('multiExtras').addEventListener('change',e=>{const t=e.target.closest('[data-multi-extra]');if(!t)return;const item=t.dataset.multiExtra;if(!MULTI_EXTRA_IDS.includes(item))return;if(t.checked){if(!MULTI_STATE.extras.includes(item))MULTI_STATE.extras.push(item)}else MULTI_STATE.extras=MULTI_STATE.extras.filter(x=>x!==item);multiSaveSettings();multiRender()});
+  $('multiPauses').onchange=e=>{const t=e.target.closest('[data-multi-pause]');if(!t)return;multiTogglePause(t);multiSaveSettings();multiRender()};
   $('multiItemGrid').addEventListener('change',e=>{const t=e.target.closest('[data-multi-item-start]');if(!t)return;if(!multiSetStart(t.dataset.multiItemStart,t.value))alert('Введите целый положительный номер тиража.');multiRender()});
   const skipDate=$('multiSkipDate');if(skipDate)skipDate.onchange=()=>{MULTI_STATE.skipDate=skipDate.value;multiSaveSettings();multiRender()};
   ['multiDay','multiStart','multiEnd'].forEach(id=>{const el=$(id);if(el)el.onchange=()=>{MULTI_STATE[id==='multiDay'?'day':id==='multiStart'?'start':'end']=el.value;if(id==='multiDay'&&MULTI_STATE.mode==='day'){MULTI_STATE.skipDate=el.value;const sd=$('multiSkipDate');if(sd)sd.value=el.value}multiSaveSettings();multiRender()}});
@@ -1680,14 +2143,143 @@ function multiInit(){
 // v6.30 — independent strategy sets, sharing the established calculation engine.
 const STRATEGY_STORE_KEY='sf_center_v6_30_strategy_sets';
 let STRATEGY_CONTEXT=null;
-let STRATEGY_STORE={version:1,selected:null,profiles:[],applyPeriodToAll:false};
+let STRATEGY_STORE={version:1,selected:null,profiles:[],applyPeriodToAll:false,layers:[],activeLayer:'all',selectedByLayer:{},periodByLayer:{}};
 const strategyClone=x=>JSON.parse(JSON.stringify(x));
 const strategyEscape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function strategyCurrent(){return STRATEGY_STORE.profiles.find(p=>p.id===STRATEGY_STORE.selected)||null}
+const STRATEGY_LAYER_ALL='all',STRATEGY_LAYER_NONE='unassigned';
+function strategyLayerName(value){return typeof value==='string'?value.trim().replace(/\s+/g,' ').slice(0,60):''}
+function strategyLayerNameKey(name){return name.toLocaleLowerCase('ru')}
+function strategyLayerNameReserved(name){return ['все наборы','без слоя'].includes(strategyLayerNameKey(name))}
+function strategyNormaliseLayers(values){
+  const layers=[],ids=new Set(),names=new Set();
+  for(const x of Array.isArray(values)?values:[]){
+    const id=x?.id,name=strategyLayerName(x?.name),key=strategyLayerNameKey(name);
+    if(typeof id!=='string'||!/^layer_[a-z0-9_]{1,80}$/.test(id)||!name||strategyLayerNameReserved(name)||ids.has(id)||names.has(key))continue;
+    layers.push({id,name});ids.add(id);names.add(key);
+  }
+  return layers;
+}
+function strategyGetLayer(id){return STRATEGY_STORE.layers.find(x=>x.id===id)||null}
+function strategyLayerExists(id){return id===STRATEGY_LAYER_ALL||id===STRATEGY_LAYER_NONE||!!strategyGetLayer(id)}
+function strategyLayerTitle(id){return id===STRATEGY_LAYER_ALL?'Все наборы':strategyGetLayer(id)?.name||'Без слоя'}
+function strategyAssignedLayer(id){return strategyGetLayer(id)?.id||STRATEGY_LAYER_NONE}
+function strategyVisibleProfiles(layer=STRATEGY_STORE.activeLayer){
+  return layer===STRATEGY_LAYER_ALL?STRATEGY_STORE.profiles:STRATEGY_STORE.profiles.filter(p=>p.layerId===layer);
+}
+function strategyCurrent(){return strategyVisibleProfiles().find(p=>p.id===STRATEGY_STORE.selected)||null}
+function strategyChooseLayerSet(preferred){
+  const visible=strategyVisibleProfiles();
+  STRATEGY_STORE.selected=visible.find(p=>p.id===preferred)?.id||visible[0]?.id||null;
+  STRATEGY_STORE.selectedByLayer[STRATEGY_STORE.activeLayer]=STRATEGY_STORE.selected;
+}
+function strategyLayerSwitch(id,preferred){
+  if(!strategyLayerExists(id))return;
+  STRATEGY_STORE.activeLayer=id;
+  strategyChooseLayerSet(preferred??STRATEGY_STORE.selectedByLayer[id]);
+  strategyPersist();strategyRender();
+}
+function strategySharedPeriod(){
+  const id=STRATEGY_STORE.activeLayer;
+  return id===STRATEGY_LAYER_ALL?!!STRATEGY_STORE.applyPeriodToAll:!!STRATEGY_STORE.periodByLayer[id];
+}
+function strategySetSharedPeriod(checked){
+  const id=STRATEGY_STORE.activeLayer;
+  if(id===STRATEGY_LAYER_ALL)STRATEGY_STORE.applyPeriodToAll=checked;
+  else STRATEGY_STORE.periodByLayer[id]=checked;
+}
+function strategyLayerId(){
+  let id;
+  do{id='layer_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9)}while(strategyGetLayer(id));
+  return id;
+}
+function strategyLayerEdit(id){
+  const target=id?strategyGetLayer(id):null;
+  if(id&&!target)return;
+  const raw=prompt(target?'Новое название слоя':'Название нового слоя',target?.name||'');
+  if(raw===null)return;
+  const name=strategyLayerName(raw),key=strategyLayerNameKey(name);
+  if(!name||strategyLayerNameReserved(name)||STRATEGY_STORE.layers.some(l=>l.id!==id&&strategyLayerNameKey(l.name)===key)){
+    alert('Введите новое непустое название. Названия слоёв не должны повторяться.');return;
+  }
+  if(target){target.name=name;strategyPersist();strategyRender();return}
+  const layer={id:strategyLayerId(),name};
+  STRATEGY_STORE.layers.push(layer);strategyLayerSwitch(layer.id);
+}
+function strategyLayerDelete(){
+  const x=strategyGetLayer(STRATEGY_STORE.activeLayer);if(!x)return;
+  const members=strategyVisibleProfiles(x.id);
+  if(!confirm(`Удалить слой «${x.name}»? Его наборы сохранятся во вкладке «Без слоя».`))return;
+  for(const p of members)p.layerId=STRATEGY_LAYER_NONE;
+  STRATEGY_STORE.layers=STRATEGY_STORE.layers.filter(layer=>layer.id!==x.id);
+  delete STRATEGY_STORE.selectedByLayer[x.id];delete STRATEGY_STORE.periodByLayer[x.id];
+  strategyLayerSwitch(STRATEGY_LAYER_NONE,members.find(p=>p.id===STRATEGY_STORE.selected)?.id);
+}
+function strategyLayerAssign(profile,id){
+  if(!profile||!strategyLayerExists(id)||id===STRATEGY_LAYER_ALL)return;
+  profile.layerId=id;
+  strategyChooseLayerSet(profile.id);
+  strategyPersist();strategyRender();
+}
+function strategyLayerControls(profiles){
+  const groups=[{id:STRATEGY_LAYER_ALL},{id:STRATEGY_LAYER_NONE},...STRATEGY_STORE.layers];
+  const active=STRATEGY_STORE.activeLayer;
+  $('strategyLayers').innerHTML=groups.map(({id})=>{
+    const checked=id===active,count=checked?profiles.length:strategyVisibleProfiles(id).length;
+    return `<button class="btn strategyLayerTab${checked?' primary':''}" type="button" data-strategy-layer="${id}" aria-pressed="${checked}"><span>${strategyEscape(strategyLayerTitle(id))}</span><small>${count}</small></button>`;
+  }).join('');
+  const editable=!!strategyGetLayer(active);
+  $('strategyLayerRename').disabled=!editable;$('strategyLayerDelete').disabled=!editable;
+  $('strategyRunAll').textContent=active===STRATEGY_LAYER_ALL?'Рассчитать все наборы':'Рассчитать наборы слоя';
+  $('strategyEmpty').textContent=active===STRATEGY_LAYER_ALL
+    ?'Нажмите «Новый набор» или перенесите выбранный набор из «Мульти Ставок».'
+    :'В этом слое пока нет наборов. Создайте новый или выберите существующий во вкладке «Все наборы» и измените его слой.';
+}
+function strategyLoad(saved){
+  STRATEGY_STORE.layers=strategyNormaliseLayers(saved.layers);
+  STRATEGY_STORE.applyPeriodToAll=!!saved.applyPeriodToAll;
+  const used=new Set();
+  STRATEGY_STORE.profiles=saved.profiles.map(strategyNormalise).filter(p=>{
+    if(!p||used.has(p.id))return false;
+    used.add(p.id);return true;
+  });
+  const active=strategyLayerExists(saved.activeLayer)?saved.activeLayer:STRATEGY_LAYER_ALL;
+  STRATEGY_STORE.activeLayer=active;
+  for(const id of [STRATEGY_LAYER_ALL,STRATEGY_LAYER_NONE,...STRATEGY_STORE.layers.map(x=>x.id)]){
+    if(id!==STRATEGY_LAYER_ALL&&saved.periodByLayer?.[id]===true)STRATEGY_STORE.periodByLayer[id]=true;
+    const candidate=saved.selectedByLayer?.[id];
+    if(strategyVisibleProfiles(id).some(p=>p.id===candidate))STRATEGY_STORE.selectedByLayer[id]=candidate;
+  }
+  strategyChooseLayerSet(STRATEGY_STORE.selectedByLayer[active]??saved.selected);
+}
+function strategyImportProfiles(data){
+  if(data?.version!==1||!Array.isArray(data.profiles))throw Error('Нужен файл экспорта наборов стратегий.');
+  const sourceProfiles=data.profiles.filter(x=>x&&typeof x==='object'&&x.config);
+  if(!sourceProfiles.length)throw Error('В файле нет наборов.');
+  const layerIdByName=new Map(STRATEGY_STORE.layers.map(x=>[strategyLayerNameKey(x.name),x.id]));
+  const importedLayers=new Map(),layersToAdd=[];
+  for(const src of strategyNormaliseLayers(data.layers)){
+    const key=strategyLayerNameKey(src.name);
+    let id=layerIdByName.get(key);
+    if(!id){id=strategyLayerId();layerIdByName.set(key,id);layersToAdd.push({id,name:src.name})}
+    importedLayers.set(src.id,id);
+  }
+  const active=STRATEGY_STORE.activeLayer,shared=strategySharedPeriod()?strategyCurrent():null;
+  STRATEGY_STORE.layers.push(...layersToAdd);
+  const added=sourceProfiles.map(src=>{
+    const layerId=src.layerId===undefined?strategyAssignedLayer(active):(importedLayers.get(src.layerId)??STRATEGY_LAYER_NONE);
+    const p=strategyNormalise({...src,id:strategyId(),layerId});
+    p.active=false;
+    if(shared&&(active===STRATEGY_LAYER_ALL||active===layerId)){strategyCopyPeriod(shared,p);p.active=strategyHasGames(p.config)}
+    return p;
+  });
+  STRATEGY_STORE.profiles.push(...added);
+  const first=added[0];
+  strategyLayerSwitch(active===STRATEGY_LAYER_ALL||first.layerId===active?active:first.layerId,first.id);
+}
 function strategyCapture(p){p.config=MULTI_STATE;p.times=MULTI_TIMES;p.bought=MULTI_BOUGHT;p.reenable=MULTI_REENABLE;p.skipped=[...MULTI_SKIPPED];p.scope=MULTI_START_SCOPE}
 function strategyPersist(){
   if(STRATEGY_CONTEXT)strategyCapture(STRATEGY_CONTEXT);
-  try{localStorage.setItem(STRATEGY_STORE_KEY,JSON.stringify(STRATEGY_STORE));$('strategyStorageStatus').textContent='Наборы и отметки сохраняются в этом браузере.';return true}
+  try{localStorage.setItem(STRATEGY_STORE_KEY,JSON.stringify(STRATEGY_STORE));$('strategyStorageStatus').textContent='Слои, наборы и отметки сохраняются в этом браузере.';return true}
   catch(e){$('strategyStorageStatus').textContent='Не удалось сохранить наборы в браузере. Экспортируйте настройки в файл.';return false}
 }
 function strategyWith(p,fn){
@@ -1701,28 +2293,29 @@ function strategyNormalise(p){
   const start=v=>Number.isSafeInteger(Number(v))&&Number(v)>0?String(Number(v)):'';
   const num=(v,d,min,max)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):d;
   const starts={};if(c.itemStarts&&typeof c.itemStarts==='object')for(const [key,v]of Object.entries(c.itemStarts)){if(multiValidItem(multiParseItem(key))&&start(v))starts[key]=Number(v)}
-  return{id:typeof p.id==='string'?p.id:strategyId(),name:String(p.name||'Новый набор').slice(0,100),pinned:!!p.pinned,active:!!p.active,scope:multiValidItem(multiParseItem(p.scope))?String(p.scope):'all',
-    config:{sums:[...new Set(nums)],extras:[...new Set((Array.isArray(c.extras)?c.extras:[]).filter(x=>MULTI_EXTRA_IDS.includes(x)))],itemStarts:starts,price:Math.round(num(c.price,600,1,10000000)),target:num(c.target,20,0,10000),stopPct:num(c.stopPct,0,-100,10000),stopOnAny:!!c.stopOnAny,mode:['today','day','interval','all'].includes(c.mode)?c.mode:'day',day:String(c.day||''),start:String(c.start||''),end:String(c.end||''),skipDate:String(c.skipDate||''),startDraw:start(c.startDraw)},
+  return{id:typeof p.id==='string'?p.id:strategyId(),name:String(p.name||'Новый набор').slice(0,100),layerId:strategyAssignedLayer(p.layerId),pinned:!!p.pinned,active:!!p.active,scope:multiValidItem(multiParseItem(p.scope))?String(p.scope):'all',
+    config:{sums:[...new Set(nums)],extras:[...new Set((Array.isArray(c.extras)?c.extras:[]).filter(x=>MULTI_EXTRA_IDS.includes(x)))],pauses:multiNormalisePauses(c.pauses),itemStarts:starts,itemTargets:multiNormaliseItemTargets(c.itemTargets),...(c.itemLadders?{itemLadders:multiNormaliseLadders(c.itemLadders)}:{}),price:Math.round(num(c.price,600,1,10000000)),target:num(c.target,20,0,10000),stopPct:num(c.stopPct,0,-100,10000),stopOnAny:!!c.stopOnAny,stopOnOneSum:c.stopOnOneSum===true,mode:['today','day','interval','all'].includes(c.mode)?c.mode:'day',day:String(c.day||''),start:String(c.start||''),end:String(c.end||''),skipDate:String(c.skipDate||''),startDraw:start(c.startDraw),dayStartPos:multiNormaliseDayStart(c.dayStartPos)??1},
     times:p.times&&typeof p.times==='object'?p.times:{},bought:p.bought&&typeof p.bought==='object'?p.bought:{},reenable:p.reenable&&typeof p.reenable==='object'?p.reenable:{},skipped:Array.isArray(p.skipped)?p.skipped.map(String):[]};
 }
 function strategyId(){return 'set_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9)}
-function strategyAdd(config,name,marks=null){
-  const shared=STRATEGY_STORE.applyPeriodToAll?strategyCurrent():null;
-  const p=strategyNormalise({id:strategyId(),name,pinned:false,active:false,config:strategyClone(config),...(marks?strategyClone(marks):{})});
-  if(shared){strategyCopyPeriod(shared,p);if(p.config.sums.length||p.config.extras.length)p.active=true}
-  STRATEGY_STORE.profiles.push(p);STRATEGY_STORE.selected=p.id;strategyPersist();strategyRender();return p;
+function strategyHasGames(config){return !!(config.sums.length||config.extras.length||config.pauses.length)}
+function strategyAdd(config,name,marks=null,layer=STRATEGY_STORE.activeLayer){
+  const shared=strategySharedPeriod()?strategyCurrent():null;
+  const p=strategyNormalise({id:strategyId(),name,pinned:false,active:false,config:strategyClone(config),...(marks?strategyClone(marks):{}),layerId:layer});
+  if(shared){strategyCopyPeriod(shared,p);if(strategyHasGames(p.config))p.active=true}
+  STRATEGY_STORE.profiles.push(p);strategyChooseLayerSet(p.id);strategyPersist();strategyRender();return p;
 }
 function strategyTransfer(){
-  if(!multiItems().length){alert('Сначала выберите игры в «Мульти Ставках».');return}
+  if(!multiItems().length){alert('Сначала выберите игры или паузы в «Мульти Ставках».');return}
   const p=strategyAdd(MULTI_STATE,'Набор '+multiItems().map(multiLabel).join(' + '),{times:MULTI_TIMES,bought:MULTI_BOUGHT,reenable:MULTI_REENABLE,skipped:[...MULTI_SKIPPED],scope:MULTI_START_SCOPE});
   showView('multistakes');$('strategyName').focus();return p;
 }
-function strategySelect(id){if(!STRATEGY_STORE.profiles.some(p=>p.id===id))return;STRATEGY_STORE.selected=id;strategyPersist();strategyRender()}
+function strategySelect(id){if(!strategyVisibleProfiles().some(p=>p.id===id))return;strategyChooseLayerSet(id);strategyPersist();strategyRender()}
 function strategyRemove(id){
   const p=STRATEGY_STORE.profiles.find(p=>p.id===id);if(!p)return;
   if(!confirm(`Удалить набор «${p.name}» и его отметки? Остальные стратегии останутся.`))return;
   STRATEGY_STORE.profiles=STRATEGY_STORE.profiles.filter(x=>x.id!==id);
-  if(STRATEGY_STORE.selected===id)STRATEGY_STORE.selected=STRATEGY_STORE.profiles[0]?.id||null;
+  strategyChooseLayerSet(STRATEGY_STORE.selected);
   strategyPersist();strategyRender();
 }
 function strategySyncConfigDates(p){
@@ -1751,7 +2344,7 @@ function strategyTotals(data){
 }
 function strategyRun(ids){
   const chosen=STRATEGY_STORE.profiles.filter(p=>ids.includes(p.id));
-  if(chosen.some(p=>!p.config.sums.length&&!p.config.extras.length)){alert('В каждом запускаемом наборе должна быть хотя бы одна игра.');return}
+  if(chosen.some(p=>!strategyHasGames(p.config))){alert('В каждом запускаемом наборе должна быть хотя бы одна игра или пауза.');return}
   chosen.forEach(p=>p.active=true);strategyPersist();strategyRender();
 }
 function strategyPortfolio(results){
@@ -1769,12 +2362,13 @@ function strategyPortfolioCard(profiles,cache){
   const enabled=profiles.filter(profile=>profile.active);
   const t=strategyPortfolio(enabled.map(profile=>({profile,data:cache.get(profile.id)}))),has=t.included>0||enabled.length===0;
   const money=value=>has?calcMoney(value):'—';
-  return `<article class="strategySet strategyPortfolio" id="strategyPortfolio"><h3>Общая статистика${t.missing.length?' · доступные данные':''}</h3><p class="multiSectionNote">Только включённые наборы, по выбранному периоду каждого. Приостановленные наборы исключены.</p><dl class="strategyPortfolioMetrics"><div><dt>Общая сумма ставок</dt><dd id="strategyTotalStake">${money(t.stake)}</dd></div><div><dt>Общие выплаты</dt><dd id="strategyTotalPayout">${money(t.payout)}</dd></div><div><dt>Общая прибыль</dt><dd id="strategyTotalProfit" class="${has?(t.profit>=0?'good':'bad'):''}">${has?calcMoney(t.profit,true):'—'}</dd></div><div><dt>Общий ROI</dt><dd id="strategyTotalRoi">${has&&t.roi!==null?calcPct(t.roi):'—'}</dd></div><div title="Самый большой банк отдельного набора за выбранный для него период"><dt>Максимальный банк среди наборов</dt><dd id="strategyTotalMaxBank">${money(t.maxBank)}</dd></div><div title="Наибольшее число сыгранных тиражей в одном дневном цикле среди всех наборов"><dt>Макс. тиражей в цикле среди наборов</dt><dd id="strategyTotalMaxDraws">${has?calcNumber(t.maxDraws):'—'}</dd></div><div title="Наибольшее число билетов на один тираж у отдельного набора, суммарно по его играм"><dt>Макс. билетов за тираж среди наборов</dt><dd id="strategyTotalMaxTickets">${has?calcNumber(t.maxTickets):'—'}</dd></div></dl><small>Включено наборов: ${enabled.length} из ${profiles.length}. Рассчитано: ${t.included} из ${t.total}.${enabled.length===0?' Нет включённых наборов.':''}${t.maxDate?' Максимальный банк у набора «'+strategyEscape(t.maxName)+'»: '+t.maxDate+'.':''}${t.missing.length?' Нет данных или не выбраны игры: '+t.missing.map(strategyEscape).join(', ')+'.':''}</small></article>`;
+  return `<article class="strategySet strategyPortfolio" id="strategyPortfolio"><h3>${STRATEGY_STORE.activeLayer===STRATEGY_LAYER_ALL?'Общая статистика':'Статистика слоя · '+strategyEscape(strategyLayerTitle(STRATEGY_STORE.activeLayer))}${t.missing.length?' · доступные данные':''}</h3><p class="multiSectionNote">Включённые наборы текущей вкладки, по выбранному периоду каждого. Приостановленные наборы исключены.</p><dl class="strategyPortfolioMetrics"><div><dt>Общая сумма ставок</dt><dd id="strategyTotalStake">${money(t.stake)}</dd></div><div><dt>Общие выплаты</dt><dd id="strategyTotalPayout">${money(t.payout)}</dd></div><div><dt>Общая прибыль</dt><dd id="strategyTotalProfit" class="${has?(t.profit>=0?'good':'bad'):''}">${has?calcMoney(t.profit,true):'—'}</dd></div><div><dt>Общий ROI</dt><dd id="strategyTotalRoi">${has&&t.roi!==null?calcPct(t.roi):'—'}</dd></div><div title="Самый большой банк отдельного набора за выбранный для него период"><dt>Максимальный банк среди наборов</dt><dd id="strategyTotalMaxBank">${money(t.maxBank)}</dd></div><div title="Наибольшее число сыгранных тиражей в одном дневном цикле среди всех наборов"><dt>Макс. тиражей в цикле среди наборов</dt><dd id="strategyTotalMaxDraws">${has?calcNumber(t.maxDraws):'—'}</dd></div><div title="Наибольшее число билетов на один тираж у отдельного набора, суммарно по его играм"><dt>Макс. билетов за тираж среди наборов</dt><dd id="strategyTotalMaxTickets">${has?calcNumber(t.maxTickets):'—'}</dd></div></dl><small>Включено наборов: ${enabled.length} из ${profiles.length}. Рассчитано: ${t.included} из ${t.total}.${enabled.length===0?' Нет включённых наборов.':''}${t.maxDate?' Максимальный банк у набора «'+strategyEscape(t.maxName)+'»: '+t.maxDate+'.':''}${t.missing.length?' Нет данных или не выбраны игры: '+t.missing.map(strategyEscape).join(', ')+'.':''}</small></article>`;
 }
 
 function strategyRender(){
   if(!$('strategyWorkspace'))return;
-  const profiles=STRATEGY_STORE.profiles,p=strategyCurrent();
+  const profiles=strategyVisibleProfiles(),p=strategyCurrent();
+  strategyLayerControls(profiles);
   $('strategySaved').innerHTML='<option value="">Быстрый выбор сохранённого набора</option>'+profiles.filter(x=>x.pinned).map(x=>`<option value="${strategyEscape(x.id)}">${strategyEscape(x.name)}</option>`).join('');
   if(p?.pinned)$('strategySaved').value=p.id;
   $('strategyEditor').hidden=!p;$('strategyDrawPanel').hidden=!p;$('strategyEmpty').hidden=!!p;
@@ -1785,39 +2379,44 @@ function strategyRender(){
   for(const x of profiles)if(x.active||x.id===p?.id)cache.set(x.id,strategyResult(x));
   $('strategyCards').innerHTML=profiles.map(x=>{
     const data=cache.get(x.id),t=data?strategyTotals(data):null;
-    return `<article class="strategySet ${x.id===p?.id?'selected':''}" data-strategy-card="${strategyEscape(x.id)}" tabindex="0" role="group" aria-label="Выбрать набор ${strategyEscape(x.name)}" aria-current="${x.id===p?.id?'true':'false'}"><div class="strategySetTop"><button class="strategySetName" data-strategy-select="${x.id}">${x.pinned?'★ ':''}${strategyEscape(x.name)}</button><label><input type="checkbox" data-strategy-active="${x.id}" ${x.active?'checked':''}> Расчёт включён</label></div><p>${x.config.sums.map(multiLabel).concat(x.config.extras.map(multiLabel)).map(strategyEscape).join(' · ')||'Игры не выбраны'}</p><small>Лестница +${x.config.target}% · ${x.config.stopOnAny?'стоп при попадании; ':''}${x.config.stopPct?'общий стоп '+(x.config.stopPct>0?'+':'')+x.config.stopPct+'%':'стоп по прибыли выключен'}</small><div class="strategyCardResult">${!x.active?'Не запущена':t?.error?strategyEscape(t.error):t?.stale?'Нет результатов за сегодня — обновите архив':`Ставки: ${calcMoney(t?.stake||0)} · Выплаты: ${calcMoney(t?.payout||0)}<br>Результат: <b class="${(t?.profit||0)>=0?'good':'bad'}">${calcMoney(t?.profit||0,true)}</b> · ROI ${calcPct(t?.roi||0)}<br><span title="Наибольшая сумма накопленных ставок в одном дневном цикле выбранного периода">Макс. банк за период: <b data-strategy-max-bank="${x.id}">${calcMoney(t?.maxBank||0)}</b></span><br><span title="Наибольшее число сыгранных тиражей в одном дневном цикле. Пропуски и строки до старта или после остановки не учитываются.">Макс. тиражей в цикле: <b data-strategy-max-draws="${x.id}">${calcNumber(t?.maxDraws||0)}</b></span><br><span title="Следующее меньшее уникальное число сыгранных тиражей после максимума за выбранный период. Повторения максимума не учитываются. Если второго значения нет — прочерк.">Предмакс. тиражей в цикле: <b data-strategy-second-max-draws="${x.id}">${t?.secondMaxDraws==null?'—':calcNumber(t.secondMaxDraws)}</b></span><br><span title="Максимальное количество билетов на один сыгранный тираж, суммарно по всем играм этого набора">Макс. билетов за тираж: <b data-strategy-max-tickets="${x.id}">${calcNumber(t?.maxTickets||0)}</b></span>`}</div><div class="toolbar"><button class="btn" data-strategy-select="${x.id}">Редактировать</button><button class="btn" data-strategy-delete="${x.id}">Удалить набор</button></div></article>`;
+    return `<article class="strategySet ${x.id===p?.id?'selected':''}" data-strategy-card="${strategyEscape(x.id)}" tabindex="0" role="group" aria-label="Выбрать набор ${strategyEscape(x.name)}" aria-current="${x.id===p?.id?'true':'false'}"><div class="strategySetTop"><button class="strategySetName" data-strategy-select="${strategyEscape(x.id)}">${x.pinned?'★ ':''}${strategyEscape(x.name)}</button><label><input type="checkbox" data-strategy-active="${x.id}" ${x.active?'checked':''}> Расчёт включён</label></div><p>${x.config.sums.map(multiLabel).concat(x.config.extras.map(multiLabel),x.config.pauses.length?[multiPauseLabel(x.config.pauses)]:[]).map(strategyEscape).join(' · ')||'Игры не выбраны'}${STRATEGY_STORE.activeLayer===STRATEGY_LAYER_ALL?'<span class="chip strategyLayerBadge">'+strategyEscape(strategyLayerTitle(x.layerId))+'</span>':''}</p><small>${multiLadderSummary(x.config)}${x.config.dayStartPos>1?` · старт с ${x.config.dayStartPos}-го тиража дня`:''} · ${x.config.stopOnAny?'стоп при попадании; ':''}${x.config.stopOnOneSum?'стоп на одной сумме; ':''}${x.config.stopPct?'общий стоп '+(x.config.stopPct>0?'+':'')+x.config.stopPct+'%':'стоп по прибыли выключен'}</small><div class="strategyCardResult">${!x.active?'Не запущена':t?.error?strategyEscape(t.error):t?.stale?'Нет результатов за сегодня — обновите архив':`Ставки: ${calcMoney(t?.stake||0)} · Выплаты: ${calcMoney(t?.payout||0)}<br>Результат: <b class="${(t?.profit||0)>=0?'good':'bad'}">${calcMoney(t?.profit||0,true)}</b> · ROI ${calcPct(t?.roi||0)}<br><span title="Наибольшая сумма накопленных ставок в одном дневном цикле выбранного периода">Макс. банк за период: <b data-strategy-max-bank="${x.id}">${calcMoney(t?.maxBank||0)}</b></span><br><span title="Наибольшее число сыгранных тиражей в одном дневном цикле. Пропуски и строки до старта или после остановки не учитываются.">Макс. тиражей в цикле: <b data-strategy-max-draws="${x.id}">${calcNumber(t?.maxDraws||0)}</b></span><br><span title="Следующее меньшее уникальное число сыгранных тиражей после максимума за выбранный период. Повторения максимума не учитываются. Если второго значения нет — прочерк.">Предмакс. тиражей в цикле: <b data-strategy-second-max-draws="${x.id}">${t?.secondMaxDraws==null?'—':calcNumber(t.secondMaxDraws)}</b></span><br><span title="Максимальное количество билетов на один сыгранный тираж, суммарно по всем играм этого набора">Макс. билетов за тираж: <b data-strategy-max-tickets="${x.id}">${calcNumber(t?.maxTickets||0)}</b></span>`}</div><div class="toolbar"><button class="btn" data-strategy-select="${x.id}">Редактировать</button><button class="btn" data-strategy-delete="${x.id}">Удалить набор</button></div></article>`;
   }).join('')+strategyPortfolioCard(profiles,cache);
   const activeProfiles=profiles.filter(x=>x.active),tableSet=$('strategyTableSet');
   tableSet.innerHTML=(p&&!p.active?`<option value="${strategyEscape(p.id)}">${strategyEscape(p.name)} · предпросмотр</option>`:'')+activeProfiles.map(x=>`<option value="${strategyEscape(x.id)}">${strategyEscape(x.name)}</option>`).join('');
   if(!p&&!activeProfiles.length)tableSet.innerHTML='<option value="">Нет активных наборов</option>';
   tableSet.disabled=activeProfiles.length===0;if(p)tableSet.value=p.id;
-  if(!p)return;
+  if(!p){MULTI_TABLE_VIEW=null;MULTI_TABLE_ERROR='';return}
   strategyDates(p);const c=p.config;
+  $('strategyLayerAssignment').innerHTML=[{id:STRATEGY_LAYER_NONE},...STRATEGY_STORE.layers].map(({id})=>`<option value="${id}">${strategyEscape(strategyLayerTitle(id))}</option>`).join('');
+  $('strategyLayerAssignment').value=p.layerId;
   $('strategyName').value=p.name;$('strategyPrice').value=c.price;$('strategyTarget').value=c.target;
-  $('strategyMode').value=c.mode;$('strategyStart').value=c.startDraw;
-  $('strategyPeriodAll').checked=!!STRATEGY_STORE.applyPeriodToAll;
-  $('strategyPeriodScope').textContent=STRATEGY_STORE.applyPeriodToAll?'Общий период. Изменение режима или дат сразу пересчитывает все непустые наборы.':'Индивидуальные периоды. Режим и даты меняются только у выбранного набора.';
+  $('strategyMode').value=c.mode;$('strategyStart').value=c.startDraw;$('strategyDayStart').value=c.dayStartPos;
+  $('strategyPeriodAll').checked=strategySharedPeriod();
+  $('strategyPeriodScope').textContent=strategySharedPeriod()?'Общий период. Изменение режима или дат сразу пересчитывает все непустые наборы текущей вкладки.':'Индивидуальные периоды. Режим и даты меняются только у выбранного набора.';
   $('strategyStopMode').value=c.stopPct!==0?(c.stopOnAny?'both':'profit'):(c.stopOnAny?'any':'off');
   $('strategyStopPct').value=c.stopPct;$('strategyStopPct').disabled=c.stopPct===0;
+  $('strategyStopOnOneSum').checked=c.stopOnOneSum;
   $('strategyDayWrap').hidden=c.mode!=='day';$('strategyFromWrap').hidden=c.mode!=='interval';$('strategyToWrap').hidden=c.mode!=='interval';
   $('strategyEditorTitle').textContent=p.name;
   $('strategyPin').textContent=p.pinned?'★ Сохранён · обновить':'☆ Сохранить для быстрого выбора';
   $('strategyPause').disabled=!p.active;
   $('strategySums').innerHTML=Array.from({length:31},(_,i)=>i+6).map(n=>`<label class="strategyGame ${c.sums.includes(n)?'on':''}"><input type="checkbox" data-strategy-game="${n}" ${c.sums.includes(n)?'checked':''}>Σ${n}</label>`).join('');
   $('strategyExtras').innerHTML=MULTI_EXTRA_IDS.map(id=>`<label class="strategyGame ${c.extras.includes(id)?'on':''}"><input type="checkbox" data-strategy-game="${id}" ${c.extras.includes(id)?'checked':''}>${multiLabel(id)}</label>`).join('');
+  $('strategyPauses').innerHTML=multiPauseControls(c.pauses);
   let data=cache.get(p.id)||strategyResult(p),t=strategyTotals(data);
   const status=t.error?t.error:t.stale?'В архиве нет результатов за текущую дату. Суммы прибыли пока не рассчитаны.':`${p.active?'Расчёт включён':'Предварительный расчёт · набор не запущен'}. Ставки: ${calcMoney(t.stake)} · выплаты: ${calcMoney(t.payout)} · результат: ${calcMoney(t.profit,true)} · ROI ${calcPct(t.roi)}.`;
-  $('strategySummary').textContent=status;
-  $('strategyDailyBody').innerHTML=t.days.map(d=>`<tr><td><button class="multiOpenDay" data-strategy-date="${d.date}">${d.date}</button></td><td>${d.history.length}</td><td>${d.archiveStale?'—':calcMoney(d.stake)}</td><td>${d.archiveStale?'—':calcMoney(d.payout)}</td><td>${d.archiveStale?'—':calcMoney(d.profit,true)}</td><td>${d.stopReason==='profit'?'СТОП '+(c.stopPct>0?'+':'')+c.stopPct+'%':d.stopReason==='any'?'СТОП по попаданию':d.stopReason==='all'?'Все игры сработали':'Цикл не закрыт'}</td></tr>`).join('')||'<tr><td colspan="6">Нет дней для расчёта.</td></tr>';
+  $('strategySummary').textContent=status+(c.stopOnOneSum&&(data.interval||data.allArchive)&&!t.error?` Стоп на одной сумме: ${fmt(data.oneSumStops)} дн.`:'');
+  $('strategyDailyBody').innerHTML=t.days.map(d=>`<tr><td><button class="multiOpenDay" data-strategy-date="${d.date}">${d.date}</button></td><td>${d.history.length}</td><td>${d.archiveStale?'—':calcMoney(d.stake)}</td><td>${d.archiveStale?'—':calcMoney(d.payout)}</td><td>${d.archiveStale?'—':calcMoney(d.profit,true)}</td><td>${multiDayStartStatus(d)||(d.waitingForStart?`Ожидание старта: ${multiWaitingStartLabel(d)}`:d.stopReason==='profit'?'СТОП '+(c.stopPct>0?'+':'')+c.stopPct+'%':d.stopReason==='any'?'СТОП по попаданию':d.stopReason==='all'?'Все игры сработали':d.stopReason==='oneSum'?`${multiOneSumStopText(d)} · №${d.stopDraw}`:'Цикл не закрыт')}${multiPauseBlockedText(d)}</td></tr>`).join('')||'<tr><td colspan="6">Нет дней для расчёта.</td></tr>';
   strategyWith(p,()=>{
     const items=multiItems();if(MULTI_START_SCOPE!=='all'&&!items.includes(multiParseItem(MULTI_START_SCOPE)))MULTI_START_SCOPE='all';
     $('multiStartScope').innerHTML='<option value="all">Весь цикл · общий старт</option>'+items.map(item=>`<option value="${item}">${multiLabel(item)}</option>`).join('');$('multiStartScope').value=MULTI_START_SCOPE;
     const start=MULTI_START_SCOPE==='all'?multiStartDrawValue():multiItemStart(multiParseItem(MULTI_START_SCOPE));
-    $('multiStartScopeNote').textContent='Старт: '+(start===null?'с начала периода':'№'+start);
+    $('multiStartScopeNote').textContent='Старт: '+(start===null?(c.dayStartPos>1?`с ${c.dayStartPos}-го тиража дня`:'с начала периода'):'№'+start+(c.dayStartPos>1?` · не раньше ${c.dayStartPos}-го тиража дня`:''));
+    multiRenderLadderEditor('strategyItemLadders');
     $('strategyItemStarts').innerHTML=items.map(item=>`<label class="multiField"><span>${multiLabel(item)} · старт №</span><input type="number" min="1" step="1" data-strategy-start="${item}" value="${MULTI_STATE.itemStarts[item]||''}" placeholder="По общему старту"></label>`).join('');
     multiRenderDrawTable(data);
     const current=data.current;
-    $('strategyReenable').innerHTML=c.mode==='today'&&current&&!current.stopReason?items.filter(item=>current.hits[item]&&!current.next[item]).map(item=>`<button class="btn" data-strategy-reenable="${item}">Вернуть ${multiLabel(item)} с 1-й ступени</button>`).join(''):'';
+    $('strategyReenable').innerHTML=c.mode==='today'&&current&&!current.stopReason?items.filter(item=>current.hits[item]&&(item===MULTI_PAUSE_ITEM?!current.active.has(item):!current.next[item])).map(item=>`<button class="btn" data-strategy-reenable="${item}">Вернуть ${multiLabel(item)} с 1-й ступени</button>`).join(''):'';
   });
 }
 function strategyPeriodSignature(p){return JSON.stringify(['mode','day','start','end'].map(k=>p.config[k]))}
@@ -1828,12 +2427,12 @@ function strategyCopyPeriod(source,target){
 function strategyApplyPeriodToAll(source){
   if(!source)return;
   strategySyncConfigDates(source);
-  for(const p of STRATEGY_STORE.profiles){strategyCopyPeriod(source,p);if(p.config.sums.length||p.config.extras.length)p.active=true}
+  for(const p of strategyVisibleProfiles()){strategyCopyPeriod(source,p);if(strategyHasGames(p.config))p.active=true}
 }
 function strategyChange(fn){
   const p=strategyCurrent();if(!p)return;const before=strategyPeriodSignature(p);
   strategyWith(p,fn);
-  if(STRATEGY_STORE.applyPeriodToAll&&before!==strategyPeriodSignature(p))strategyApplyPeriodToAll(p);
+  if(strategySharedPeriod()&&before!==strategyPeriodSignature(p))strategyApplyPeriodToAll(p);
   strategyPersist();strategyRender();
 }
 function strategyTableChange(e){
@@ -1846,19 +2445,28 @@ function strategyTableChange(e){
   });
 }
 function strategyInit(){
-  try{const saved=JSON.parse(localStorage.getItem(STRATEGY_STORE_KEY)||'null');if(saved&&Array.isArray(saved.profiles)){STRATEGY_STORE.applyPeriodToAll=!!saved.applyPeriodToAll;STRATEGY_STORE.profiles=saved.profiles.map(strategyNormalise).filter(Boolean);STRATEGY_STORE.profiles=STRATEGY_STORE.profiles.filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i);STRATEGY_STORE.selected=STRATEGY_STORE.profiles.some(p=>p.id===saved.selected)?saved.selected:STRATEGY_STORE.profiles[0]?.id||null}}
+  try{const saved=JSON.parse(localStorage.getItem(STRATEGY_STORE_KEY)||'null');if(saved&&Array.isArray(saved.profiles))strategyLoad(saved)}
   catch(e){$('strategyStorageStatus').textContent='Не удалось прочитать сохранённые наборы. Можно импортировать настройки из файла.'}
   $('multiTransferSet').onclick=strategyTransfer;
-  $('strategyNew').onclick=()=>strategyAdd({...strategyClone(MULTI_STATE),sums:[],extras:[],itemStarts:{},startDraw:'',mode:'day',skipDate:'',stopOnAny:false,stopPct:0},'Новый набор');
+  $('strategyLayers').onclick=e=>{
+    const b=e.target.closest('[data-strategy-layer]');if(!b)return;
+    const id=b.dataset.strategyLayer;strategyLayerSwitch(id);
+    $('strategyLayers').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+  };
+  $('strategyLayerNew').onclick=()=>strategyLayerEdit();
+  $('strategyLayerRename').onclick=()=>strategyLayerEdit(STRATEGY_STORE.activeLayer);
+  $('strategyLayerDelete').onclick=strategyLayerDelete;
+  $('strategyLayerAssignment').onchange=e=>strategyLayerAssign(strategyCurrent(),e.target.value);
+  $('strategyNew').onclick=()=>strategyAdd({...strategyClone(MULTI_STATE),sums:[],extras:[],pauses:[],itemStarts:{},itemLadders:{},itemTargets:{},startDraw:'',dayStartPos:1,mode:'day',skipDate:'',stopOnAny:false,stopOnOneSum:false,stopPct:0},'Новый набор');
   $('strategySaved').onchange=e=>{if(e.target.value)strategySelect(e.target.value)};
   $('strategyName').onchange=e=>{const p=strategyCurrent();if(p){p.name=e.target.value.trim().slice(0,100)||'Новый набор';strategyPersist();strategyRender()}};
   $('strategyPin').onclick=()=>{const p=strategyCurrent();if(p){p.name=$('strategyName').value.trim().slice(0,100)||'Новый набор';p.pinned=true;strategyPersist();strategyRender()}};
   $('strategyUnpin').onclick=()=>{const p=strategyCurrent();if(p){p.pinned=false;strategyPersist();strategyRender()}};
-  $('strategyDuplicate').onclick=()=>{const p=strategyCurrent();if(p)strategyAdd(p.config,p.name+' · копия',{times:p.times,bought:p.bought,reenable:p.reenable,skipped:p.skipped,scope:p.scope})};
+  $('strategyDuplicate').onclick=()=>{const p=strategyCurrent();if(p)strategyAdd(p.config,p.name+' · копия',{times:p.times,bought:p.bought,reenable:p.reenable,skipped:p.skipped,scope:p.scope},p.layerId)};
   $('strategyDelete').onclick=()=>{const p=strategyCurrent();if(p)strategyRemove(p.id)};
   $('strategyRun').onclick=()=>{const p=strategyCurrent();if(p)strategyRun([p.id])};
   $('strategyPause').onclick=()=>{const p=strategyCurrent();if(p){p.active=false;strategyPersist();strategyRender()}};
-  $('strategyRunAll').onclick=()=>strategyRun(STRATEGY_STORE.profiles.map(p=>p.id));
+  $('strategyRunAll').onclick=()=>strategyRun(strategyVisibleProfiles().map(p=>p.id));
   $('strategyCards').onclick=e=>{
     const select=e.target.closest('[data-strategy-select]'),del=e.target.closest('[data-strategy-delete]');
     if(del){strategyRemove(del.dataset.strategyDelete);return}
@@ -1879,25 +2487,29 @@ function strategyInit(){
     strategyChange(()=>{MULTI_STATE[key]=value});
   };
   $('strategyStopMode').onchange=e=>{const mode=e.target.value;strategyChange(()=>{MULTI_STATE.stopOnAny=mode==='any'||mode==='both';MULTI_STATE.stopPct=mode==='profit'||mode==='both'?(Number($('strategyStopPct').value)||1):0})};
+  $('strategyStopOnOneSum').onchange=e=>strategyChange(()=>{MULTI_STATE.stopOnOneSum=e.target.checked});
   $('strategyPeriodAll').onchange=e=>{
-    STRATEGY_STORE.applyPeriodToAll=e.target.checked;
+    strategySetSharedPeriod(e.target.checked);
     if(e.target.checked)strategyApplyPeriodToAll(strategyCurrent());
     strategyPersist();strategyRender();
   };
   $('strategyMode').onchange=e=>strategyChange(()=>{MULTI_STATE.mode=e.target.value;MULTI_STATE.skipDate=MULTI_STATE.mode==='today'?multiTodayDate():MULTI_STATE.day});
   for(const [id,key]of [['strategyDay','day'],['strategyFrom','start'],['strategyTo','end'],['strategyTableDate','skipDate']])$(id).onchange=e=>strategyChange(()=>{MULTI_STATE[key]=e.target.value;if(key==='day')MULTI_STATE.skipDate=e.target.value});
   $('strategyStart').onchange=e=>strategyChange(()=>{if(!multiSetStart('all',e.target.value))alert('Введите целый положительный номер тиража.')});
+  $('strategyDayStart').onchange=e=>strategyChange(()=>multiSetDayStart(e.target.value));
   $('strategyGames').onchange=e=>{const t=e.target.closest('[data-strategy-game]');if(!t)return;strategyChange(()=>{const item=multiParseItem(t.dataset.strategyGame),key=typeof item==='number'?'sums':'extras';MULTI_STATE[key]=MULTI_STATE[key].filter(x=>x!==item);if(t.checked)MULTI_STATE[key].push(item);if(!t.checked)delete MULTI_STATE.itemStarts[item]})};
+  $('strategyPauses').onchange=e=>{const t=e.target.closest('[data-multi-pause]');if(t)strategyChange(()=>multiTogglePause(t))};
+  multiBindLadderEditor('strategyItemLadders',(item,target)=>strategyChange(()=>multiSetItemTarget(item,target)));
   $('strategyItemStarts').onchange=e=>{const t=e.target.closest('[data-strategy-start]');if(t)strategyChange(()=>{if(!multiSetStart(t.dataset.strategyStart,t.value))alert('Введите целый положительный номер тиража.')})};
   $('multiStartScope').onchange=e=>strategyChange(()=>MULTI_START_SCOPE=e.target.value);
-  $('multiClearMarks').onclick=()=>{if(!confirm('Очистить старты, покупки, пропуски и повторные включения только этого набора?'))return;strategyChange(()=>{MULTI_STATE.startDraw='';MULTI_STATE.itemStarts={};MULTI_BOUGHT={};MULTI_SKIPPED=new Set();MULTI_REENABLE={}})};
+  $('multiClearMarks').onclick=()=>{if(!confirm('Очистить старты по номеру тиража, покупки, пропуски и повторные включения только этого набора? Старт внутри дня сохранится.'))return;strategyChange(()=>{MULTI_STATE.startDraw='';MULTI_STATE.itemStarts={};MULTI_BOUGHT={};MULTI_SKIPPED=new Set();MULTI_REENABLE={}})};
   $('multiDrawTable').addEventListener('change',strategyTableChange);
   $('multiDrawTable').addEventListener('keydown',e=>{if(e.target.classList.contains('multiTimeInput')&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
   $('strategyDailyBody').onclick=e=>{const t=e.target.closest('[data-strategy-date]');if(t)strategyChange(()=>{MULTI_STATE.mode='day';MULTI_STATE.day=t.dataset.strategyDate;MULTI_STATE.skipDate=t.dataset.strategyDate})};
   $('strategyReenable').onclick=e=>{const t=e.target.closest('[data-strategy-reenable]');if(!t)return;strategyChange(()=>{const date=multiTodayDate(),last=multiDayEntries(date).at(-1)?.id||S.entries.at(-1)?.id||0,item=multiParseItem(t.dataset.strategyReenable);MULTI_REENABLE[date]??=[];if(!MULTI_REENABLE[date].some(x=>x.item===item&&x.afterDrawId===last))MULTI_REENABLE[date].push({item,afterDrawId:last})})};
   $('strategyRefresh').onclick=()=>refreshBoundDraws();
   $('strategyExport').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(STRATEGY_STORE,null,2)],{type:'application/json'}));a.download='СФ_Наборы_стратегий.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),0)};
-  $('strategyImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.version!==1||!Array.isArray(data.profiles))throw Error('Нужен файл экспорта наборов стратегий.');const additions=data.profiles.map(strategyNormalise).filter(Boolean);if(!additions.length)throw Error('В файле нет наборов.');const shared=STRATEGY_STORE.applyPeriodToAll?strategyCurrent():null;for(const p of additions){p.id=strategyId();p.active=false;if(shared){strategyCopyPeriod(shared,p);p.active=!!(p.config.sums.length||p.config.extras.length)}STRATEGY_STORE.profiles.push(p)}STRATEGY_STORE.selected=additions[0].id;strategyPersist();strategyRender()}catch(err){alert('Импорт не выполнен: '+err.message)}finally{e.target.value=''}};
+  $('strategyImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{strategyImportProfiles(JSON.parse(await f.text()))}catch(err){alert('Импорт не выполнен: '+err.message)}finally{e.target.value=''}};
   strategyRender();
 }
 
@@ -1910,7 +2522,7 @@ let MULTI_TABLE_VIEW=null;
 let MULTI_TABLE_ERROR='';
 function multiColumnDefs(items){return[
   ['time',86],['draw',100],['drawCount',112],['start',142],['sum',130],
-  ...items.map(item=>['game:'+item,132]),
+  ...items.map(item=>['game:'+item,item===MULTI_PAUSE_ITEM?245:132]),
   ['tickets',116],['stake',134],['cumulative',152],['payout',138],['profit',138],['roi',102],['event',260],['skip',130],['bought',116]
 ]}
 function multiWidth(value){return Math.max(52,Math.min(1400,Math.round(Number(value)||100)))}
@@ -1952,9 +2564,9 @@ function multiRenderInspection(){
     $('multiInspectProfit').className='';$('multiInspectMissing').hidden=true;return;
   }
   const r=view.result,missing=!!(r.archiveStale&&!r.history.length),lastDraw=r.stopDraw||r.history.at(-1)?.draw;
-  const reason=r.stopReason==='profit'?'Условие по прибыли выполнено':r.stopReason==='any'?'Условие по попаданию выполнено':r.stopReason==='all'?'Цикл завершён: все игры сработали':'';
+  const reason=r.stopReason==='profit'?'Условие по прибыли выполнено':r.stopReason==='any'?'Условие по попаданию выполнено':r.stopReason==='all'?'Цикл завершён: все игры сработали':r.stopReason==='oneSum'?multiOneSumStopText(r):'';
   const waiting=!r.history.length&&r.startDraw!==null&&Number(r.day.at(-1)?.id??r.nextDraw)<Number(r.startDraw);
-  $('multiInspectTitle').textContent=missing?'Нет результатов за выбранную дату':reason?reason+(lastDraw?' · №'+lastDraw:''):waiting?'Ожидание старта №'+r.startDraw:'Условие пока не выполнено'+(lastDraw?' · последний №'+lastDraw:'');
+  $('multiInspectTitle').textContent=missing?'Нет результатов за выбранную дату':reason?reason+(lastDraw?' · №'+lastDraw:''):multiDayStartStatus(r)||(waiting?'Ожидание старта №'+r.startDraw:'Условие пока не выполнено'+(lastDraw?' · последний №'+lastDraw:''));
   $('multiInspectDraws').textContent=missing?'—':fmt(r.history.length);
   $('multiInspectStake').textContent=missing?'—':calcMoney(r.stake);
   $('multiInspectPayout').textContent=missing?'—':calcMoney(r.payout);
@@ -1966,11 +2578,13 @@ function initMultiTableTools(){
   $('multiResetWidths').onclick=()=>{MULTI_WIDTHS={};multiSaveWidths();if(MULTI_TABLE_VIEW)multiApplyWidths(MULTI_TABLE_VIEW.defs)};
 }
 
-// v6.28 · Общая частота завершённых пауз и рейтинг следующего тиража.
-let PAUSE_FREQ_CACHE=null;
+// Общая частота завершённых пауз, текущие интервалы и статистика по датам.
+let PAUSE_FREQ_CACHE=null,PAUSE_FREQ_SELECTED=null;
 function computePauseFrequency(entries){
-  const counts=new Map(),last=new Map(),lastCompletion=new Map(),maxIntervals=new Map();let total=0;
+  const counts=new Map(),last=new Map(),lastCompletion=new Map(),maxIntervals=new Map(),days=new Map();let total=0;
   entries.forEach((e,i)=>{
+    if(!days.has(e.date))days.set(e.date,{draws:0,gaps:new Map()});
+    const day=days.get(e.date);day.draws++;
     const sum=Number(e.sum??e.dice?.reduce((a,b)=>a+b,0));
     if(!Number.isInteger(sum)||sum<6||sum>36)return;
     if(last.has(sum)){
@@ -1978,6 +2592,8 @@ function computePauseFrequency(entries){
       counts.set(gap,(counts.get(gap)||0)+1);total++;
       if(lastCompletion.has(gap))maxIntervals.set(gap,Math.max(maxIntervals.get(gap)||0,i-lastCompletion.get(gap)));
       lastCompletion.set(gap,i);
+      if(!day.gaps.has(gap))day.gaps.set(gap,{count:0,sums:new Map()});
+      const stat=day.gaps.get(gap);stat.count++;stat.sums.set(sum,(stat.sums.get(sum)||0)+1);
     }
     last.set(sum,i);
   });
@@ -1987,11 +2603,29 @@ function computePauseFrequency(entries){
   }).sort((a,b)=>Number(b.known)-Number(a.known)||(b.count??-1)-(a.count??-1)||a.sum-b.sum);
   let rank=0,previous=null;
   candidates.forEach((c,i)=>{if(c.known){if(c.count!==previous){rank=i+1;previous=c.count}c.rank=rank}else c.rank=null});
-  return{counts,maxIntervals,total,candidates,lastDraw:entries.at(-1)||null,firstDraw:entries[0]||null};
+  const currentIntervals=new Map([...lastCompletion].map(([gap,i])=>[gap,entries.length-1-i]));
+  return{counts,maxIntervals,currentIntervals,days,dates:[...days.keys()].reverse(),total,candidates,lastDraw:entries.at(-1)||null,firstDraw:entries[0]||null};
+}
+function renderPauseFrequencyDays(d,gap,date){
+  const title=gap===null?'Выпадения по дням':`Выпадения по дням · пауза ${fmt(gap)}`;
+  if($('pauseFreqDaysTitle').textContent!==title)$('pauseFreqDaysTitle').textContent=title;
+  $('pauseFreqDays').querySelector('tbody').innerHTML=gap===null?'<tr><td colspan="4">Нет длины паузы для просмотра</td></tr>':d.dates.length?d.dates.map(dayDate=>{
+    const day=d.days.get(dayDate),stat=day.gaps.get(gap),sums=stat?[...stat.sums].sort((a,b)=>a[0]-b[0]).map(([sum,n])=>`Σ${sum}${n>1?' ×'+fmt(n):''}`).join(', '):'—';
+    return`<tr class="${dayDate===date?'pauseFreqTop':''}"><td>${dayDate}</td><td class="num">${fmt(day.draws)}</td><td class="num">${fmt(stat?.count??0)}</td><td>${sums}</td></tr>`;
+  }).join(''):'<tr><td colspan="4">Архив не загружен</td></tr>';
 }
 function renderPauseFrequency(){
-  if(!PAUSE_FREQ_CACHE||PAUSE_FREQ_CACHE.entries!==S.entries)PAUSE_FREQ_CACHE={entries:S.entries,data:computePauseFrequency(S.entries)};
+  const daySelect=$('pauseFreqDate');
+  if(!PAUSE_FREQ_CACHE||PAUSE_FREQ_CACHE.entries!==S.entries){
+    const savedDate=daySelect.value,data=computePauseFrequency(S.entries);
+    PAUSE_FREQ_CACHE={entries:S.entries,data};
+    daySelect.replaceChildren(new Option('Последний день архива',''),...data.dates.map(date=>new Option(date,date)));
+    daySelect.value=data.days.has(savedDate)?savedDate:'';
+    daySelect.disabled=!data.dates.length;
+  }
   const d=PAUSE_FREQ_CACHE.data,pct=n=>d.total?fmt(100*n/d.total,2)+'%':'—';
+  const date=daySelect.value||d.lastDraw?.date,day=d.days.get(date);
+  $('pauseFreqDayColumn').textContent=date?`За день · ${date}`:'За день';
   $('pauseFreqMeta').innerHTML=`<span class="chip">Тиражей: <b>${fmt(S.entries.length)}</b></span><span class="chip">Завершённых пауз: <b>${fmt(d.total)}</b></span><span class="chip">Разных длин: <b>${fmt(d.counts.size)}</b></span><span class="chip">Период: <b>${d.firstDraw?d.firstDraw.date+' — '+d.lastDraw.date:'—'}</b></span>`;
   const leaders=[...d.counts].sort((a,b)=>b[1]-a[1]||a[0]-b[0]).slice(0,5);
   $('pauseFreqLeaders').innerHTML=leaders.length?leaders.map(([gap,count])=>`<span class="chip">Пауза <b>${fmt(gap)}</b>: ${fmt(count)} раз · ${pct(count)}</span>`).join(''):'Нет завершённых пауз для расчёта частот.';
@@ -2001,12 +2635,22 @@ function renderPauseFrequency(){
   let histogram=[...d.counts];
   if(filter!==null)histogram=Number.isInteger(filter)&&filter>=0?[[filter,d.counts.get(filter)||0]]:[];
   histogram.sort($('pauseFreqSort').value==='frequency'?((a,b)=>b[1]-a[1]||a[0]-b[0]):((a,b)=>a[0]-b[0]));
+  const selected=filter!==null?(histogram[0]?.[0]??null):d.counts.has(PAUSE_FREQ_SELECTED)?PAUSE_FREQ_SELECTED:(leaders[0]?.[0]??null);
   const max=Math.max(1,...d.counts.values());
-  $('pauseFreqDistribution').querySelector('tbody').innerHTML=histogram.length?histogram.map(([gap,count])=>`<tr><td class="num">${fmt(gap)}</td><td class="num">${fmt(count)}<span class="pauseFreqBar" style="width:${100*count/max}%"></span></td><td class="num">${pct(count)}</td><td class="num">${d.maxIntervals.has(gap)?fmt(d.maxIntervals.get(gap)):'—'}</td></tr>`).join(''):'<tr><td colspan="4">Нет завершённых пауз</td></tr>';
+  $('pauseFreqDistribution').querySelector('tbody').innerHTML=histogram.length?histogram.map(([gap,count])=>`<tr><td class="num"><button type="button" class="btn pauseFreqLength" data-pause-freq-gap="${gap}" aria-label="Выпадения по дням: пауза ${fmt(gap)}" aria-pressed="${gap===selected}">${fmt(gap)}</button></td><td class="num">${fmt(count)}<span class="pauseFreqBar" style="width:${100*count/max}%"></span></td><td class="num">${pct(count)}</td><td class="num">${fmt(d.maxIntervals.get(gap))}</td><td class="num">${fmt(d.currentIntervals.get(gap))}</td><td class="num">${day?fmt(day.gaps.get(gap)?.count??0):'—'}</td></tr>`).join(''):'<tr><td colspan="6">Нет завершённых пауз</td></tr>';
+  renderPauseFrequencyDays(d,selected,date);
 }
 function initPauseFrequency(){
   $('pauseFreqSort').onchange=renderPauseFrequency;
   $('pauseFreqFilter').oninput=renderPauseFrequency;
+  $('pauseFreqDate').onchange=renderPauseFrequency;
+  $('pauseFreqDistribution').onclick=e=>{
+    const b=e.target.closest('[data-pause-freq-gap]');if(!b)return;
+    const gap=Number(b.dataset.pauseFreqGap),d=PAUSE_FREQ_CACHE.data;
+    PAUSE_FREQ_SELECTED=gap;
+    for(const button of $('pauseFreqDistribution').querySelectorAll('[data-pause-freq-gap]'))button.setAttribute('aria-pressed',String(button===b));
+    renderPauseFrequencyDays(d,gap,$('pauseFreqDate').value||d.lastDraw?.date);
+  };
   $('pauseFreqCandidates').onclick=e=>{const b=e.target.closest('[data-pause-freq-sum]');if(!b)return;selectEvent('sum_'+b.dataset.pauseFreqSum);showView('games')};
 }
 
@@ -2110,6 +2754,7 @@ function initHelpTooltips(){
 initPauseFrequency();
 initHelpTooltips();
 initFilters();
+initDayPauseComparison();
 initCalculator();
 initIntervalsModule();
 initTicketCalculator();
