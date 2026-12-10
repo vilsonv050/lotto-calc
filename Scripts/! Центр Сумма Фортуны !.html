@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>СФ Центр v6.61 — Динамическая лестница</title>
+<title>СФ Центр v6.64 — Готовые ставки</title>
 <style>
 :root{--bg:#07101e;--bg2:#0a1428;--panel:#0f1b34;--panel2:#142442;--line:#243a61;--text:#eff5ff;--muted:#8fa4ca;--blue:#5da8ff;--violet:#9879ff;--cyan:#31d3c4;--green:#4bd39b;--amber:#f2c45c;--red:#ff738f;--shadow:0 18px 55px rgba(0,0,0,.30)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:radial-gradient(circle at 8% -5%,rgba(93,168,255,.18),transparent 30rem),radial-gradient(circle at 94% 0%,rgba(152,121,255,.15),transparent 29rem),linear-gradient(180deg,#06101e,#09142a 48%,#07101e)}button,input,select{font:inherit}.app{max-width:2000px;margin:auto;padding:16px}.top{position:sticky;top:0;z-index:20;margin-bottom:14px;padding:13px 15px;border:1px solid rgba(95,129,187,.24);border-radius:17px;background:rgba(8,18,36,.88);backdrop-filter:blur(18px);box-shadow:var(--shadow);display:flex;justify-content:space-between;gap:14px;align-items:center}.brand{display:flex;align-items:center;gap:12px}.logo{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#5da8ff,#8d68ff);font-weight:900;box-shadow:0 9px 28px rgba(93,168,255,.24)}.brand h1{font-size:19px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:11px}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.btn,.field,.select{border:1px solid var(--line);background:#101e39;color:var(--text);border-radius:10px;padding:8px 11px}.btn{cursor:pointer;transition:.16s}.btn:hover{border-color:#456aab;transform:translateY(-1px)}.btn.primary{border:0;background:linear-gradient(135deg,#3d91ff,#7958ef);font-weight:750}.file{display:none}.status{font-size:11px;color:#bbf7df;border:1px solid rgba(75,211,155,.25);background:rgba(75,211,155,.08);padding:6px 9px;border-radius:999px}.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px}.sidebar,.panel{border:1px solid rgba(95,129,187,.22);background:linear-gradient(180deg,rgba(15,27,52,.96),rgba(10,21,42,.96));border-radius:17px;box-shadow:var(--shadow)}.sidebar{height:max-content;position:sticky;top:88px;padding:10px}.nav{display:grid;gap:5px}.nav button{border:0;background:transparent;color:var(--muted);padding:11px 12px;border-radius:10px;text-align:left;cursor:pointer;font-weight:680}.nav button:hover,.nav button.active{color:white;background:linear-gradient(90deg,rgba(93,168,255,.16),rgba(152,121,255,.07))}.nav button.active{box-shadow:inset 3px 0 0 var(--blue)}.sidebox{margin-top:12px;padding:12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);line-height:1.55}.main{min-width:0}.view{display:none}.view.active{display:block}.kpis{display:grid;grid-template-columns:repeat(6,minmax(120px,1fr));gap:9px;margin-bottom:12px}.kpi{border:1px solid rgba(95,129,187,.21);background:linear-gradient(145deg,rgba(20,36,66,.97),rgba(9,21,43,.97));border-radius:14px;padding:12px;min-height:86px}.kpi small{display:flex;gap:5px;align-items:center;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.075em}.kpi strong{display:block;font-size:24px;margin-top:7px;letter-spacing:-.03em}.kpi span{display:block;color:var(--muted);font-size:10px;margin-top:3px}.panel{padding:13px;margin-bottom:12px}.panelTitle{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:11px}.panelTitle h2,.panelTitle h3{margin:0;font-size:16px}.toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(93,168,255,.07);color:#d7e7ff;font-size:11px}.hint{position:relative;display:inline-grid;place-items:center;width:17px;height:17px;flex:0 0 17px;border-radius:50%;background:rgba(93,168,255,.13);color:#cfe2ff;font-size:10px;line-height:1;cursor:help;border:1px solid rgba(93,168,255,.32);user-select:none;outline:none;vertical-align:middle}.hint:hover,.hint:focus-visible{background:rgba(93,168,255,.24);border-color:rgba(93,168,255,.65);color:#fff;box-shadow:0 0 0 3px rgba(93,168,255,.09)}.helpTooltip{position:fixed;z-index:2147483647;display:none;width:max-content;max-width:min(380px,calc(100vw - 24px));padding:11px 12px 12px;border-radius:11px;background:rgba(5,13,28,.98);color:#edf4ff;border:1px solid #3d5f96;box-shadow:0 18px 48px rgba(0,0,0,.52);font-size:12px;line-height:1.5;text-transform:none;letter-spacing:0;font-weight:500;white-space:normal;overflow-wrap:anywhere;pointer-events:none}.helpTooltip.show{display:block}.helpTooltipTitle{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#8fbfff;margin-bottom:5px}.helpTooltipText{color:#e7efff}.helpTooltipPinned{margin-top:7px;padding-top:6px;border-top:1px solid rgba(95,129,187,.18);font-size:10px;color:#8fa4ca}.tableWrap{overflow:auto;max-height:69vh;border:1px solid rgba(95,129,187,.17);border-radius:12px;background:rgba(4,12,27,.32)}table{border-collapse:collapse;width:100%;min-width:1500px}th,td{padding:8px 9px;border-bottom:1px solid rgba(95,129,187,.11);font-size:11px;vertical-align:middle}th{position:sticky;top:0;z-index:2;background:#142443;color:#d3e2ff;text-align:left;white-space:nowrap;cursor:pointer}tbody tr{cursor:pointer}tbody tr:hover td{background:rgba(93,168,255,.045)}tbody tr.selected td{background:rgba(93,168,255,.105)}td.num{text-align:right;font-variant-numeric:tabular-nums}.coef{font-weight:800;color:#f7d27f}.eventName{font-weight:750}.cat{color:var(--muted);font-size:10px}.open{display:inline-flex;align-items:center;padding:4px 7px;border-radius:999px;background:rgba(255,115,143,.11);border:1px solid rgba(255,115,143,.3);color:#ffc2ce;font-weight:750}.ok{color:var(--muted)}.grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(340px,.68fr);gap:12px}.card{border:1px solid rgba(95,129,187,.18);background:rgba(5,14,30,.34);border-radius:13px;padding:12px}.hero{background:radial-gradient(circle at 92% 5%,rgba(152,121,255,.13),transparent 18rem),linear-gradient(145deg,rgba(18,35,66,.95),rgba(9,20,40,.96))}.heroTop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.hero h2{font-size:22px;margin:0}.rule{color:var(--muted);font-size:11px;line-height:1.55;margin-top:5px;max-width:720px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.metric{padding:10px;border:1px solid rgba(95,129,187,.17);border-radius:11px;background:rgba(5,14,30,.28)}.metric small{display:block;color:var(--muted);font-size:10px}.metric b{display:block;font-size:18px;margin-top:4px}.progress{height:8px;border-radius:999px;background:#08152b;overflow:hidden;margin-top:7px}.progress>i{display:block;height:100%;background:linear-gradient(90deg,#31d3c4,#5da8ff,#9879ff);border-radius:999px}.mono{font-family:"SFMono-Regular",Consolas,monospace}.ladder{font-size:11px;line-height:1.55}.rankLine{display:flex;justify-content:space-between;gap:9px;padding:6px 0;border-bottom:1px solid rgba(95,129,187,.09);font-size:11px}.rankLine:last-child{border-bottom:0}.chart{min-height:280px;overflow:auto;border:1px solid rgba(95,129,187,.17);border-radius:12px;background:rgba(4,12,27,.3);padding:9px}.chart svg{display:block;min-width:800px;width:100%;height:300px}.cardsGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}.eventCard{border:1px solid rgba(95,129,187,.18);background:rgba(8,20,42,.72);border-radius:12px;padding:11px;cursor:pointer}.eventCard:hover,.eventCard.active{border-color:#4d75b8;background:rgba(93,168,255,.09)}.eventCard small{display:block;color:var(--muted);font-size:10px}.eventCard strong{display:block;font-size:20px;margin-top:3px}.eventCard em{font-style:normal;color:#f7d27f;font-size:11px}.heatWrap{overflow:auto;max-height:56vh;border:1px solid rgba(95,129,187,.17);border-radius:12px;background:rgba(4,12,27,.3)}.heat{border-collapse:collapse;width:max-content;min-width:100%}.heat th,.heat td{font-size:10px;text-align:center;padding:6px 7px;border-right:1px solid rgba(95,129,187,.07)}.heat th:first-child,.heat td:first-child{position:sticky;left:0;z-index:2;background:#13223f;text-align:left}.heat thead th{position:sticky;top:0;z-index:3;background:#142443}.helpGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.helpCard{border:1px solid rgba(95,129,187,.17);border-radius:12px;background:rgba(4,12,27,.3);padding:12px}.helpCard h3{font-size:13px;margin:0 0 7px}.helpCard p,.helpCard li{color:var(--muted);font-size:11px;line-height:1.55}.notice{padding:10px 11px;border-radius:11px;border:1px solid rgba(242,196,92,.24);background:rgba(242,196,92,.06);color:#f7dfa4;font-size:11px;line-height:1.5}.search{min-width:220px}.empty{padding:24px;text-align:center;color:var(--muted)}
@@ -184,10 +184,17 @@ table th,table td,td.num{
 .multiBanner.multiWait{border-color:rgba(242,196,92,.3);background:rgba(242,196,92,.045)}
 .strategyLayerBar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 8px}
 .strategyLayerTabs,.strategyLayerActions{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+#strategyDeleteAll:not(:disabled){color:var(--red);border-color:rgba(255,115,143,.55)}
+#strategyDeleteAll:not(:disabled):hover{background:rgba(255,115,143,.12)}
 .strategyLayerTab{display:inline-flex;align-items:center;gap:7px;max-width:100%}
 .strategyLayerTab span{overflow-wrap:anywhere}
 .strategyLayerTab small{border-radius:999px;background:#08203b90;padding:1px 5px;color:inherit;font-size:10px}
 .strategyLayerBadge{display:inline-block;margin-left:5px;max-width:100%;overflow-wrap:anywhere}
+#strategyWorkspace .strategyLayerBudgetControls{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px;margin:10px 0}
+#strategyWorkspace .strategyLayerBudgetControls .multiField{min-width:min(100%,185px);max-width:100%;flex:0 1 232px}
+#strategyWorkspace .strategyLayerBudgetControls input{width:100%;min-width:0}
+#strategyWorkspace .strategyLayerBudgetControls .multiSectionNote{margin:0;flex:1 1 260px;line-height:1.55}
+#strategyWorkspace .multiTable tr.multiLayerBudgetRow td{background:rgba(222,83,83,.12)!important}
 .multiLadderGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:8px;margin:8px 0}
 .multiLadderRow{border:1px solid var(--line);border-radius:9px;padding:8px;min-width:0}
 .multiLadderRow label{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}
@@ -284,6 +291,24 @@ table th,table td,td.num{
 .strategyPortfolio{cursor:default;border-color:#31d3c4;background:linear-gradient(145deg,#123133,#102034)}.strategyPortfolio:hover{border-color:#31d3c4}.strategyPortfolio h3{margin:0 0 10px}.strategyPortfolioMetrics{margin:12px 0}.strategyPortfolioMetrics>div{padding:7px 0;border-bottom:1px solid #29444e}.strategyPortfolioMetrics dt{font-size:12px;color:#a9bdd0}.strategyPortfolioMetrics dd{margin:4px 0 0;font-size:16px;font-weight:750;overflow-wrap:anywhere}.strategyPortfolio small{display:block;line-height:1.5}
 #multiDrawTable th,#multiDrawTable td{overflow:hidden;overflow-wrap:anywhere;max-width:none}#multiDrawTable .multiResizableHead{position:sticky;padding-right:14px}#multiDrawTable .multiColResizer{position:absolute;right:0;top:0;width:9px;height:100%;cursor:col-resize;touch-action:none;background:rgba(93,168,255,.08);border-right:2px solid rgba(93,168,255,.3)}#multiDrawTable .multiColResizer:hover,#multiDrawTable .multiColResizer:focus-visible{background:rgba(49,211,196,.35);outline:1px solid #31d3c4}body.multiColDragging,body.multiColDragging *{cursor:col-resize!important;user-select:none!important}#multiDrawTable tr.multiInspectRow td{background:rgba(93,168,255,.15)!important}#multiDrawTable td.multiInspectCell{box-shadow:inset 0 0 0 2px #31d3c4}.multiInspection{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:9px 12px;border:1px solid #416892;border-radius:10px;background:#122d42;flex:1 1 480px;font-size:12px}.multiInspection>strong{flex-basis:100%;color:#b8d6ff}.multiInspection>span{white-space:nowrap}.multiInspection .btn{padding:1px 7px;margin-left:auto}#multiResetWidths{margin-left:0}.multiDrawCount{font-variant-numeric:tabular-nums;font-weight:700}
 
+
+#strategyReadyPresets{margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+#strategyReadyPresets>summary{cursor:pointer;font-weight:750}
+#strategyReadyPresets .strategyReadyBar{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px;margin:12px 0 8px}
+#strategyReadyPresets .strategyReadyBar .multiField{min-width:min(100%,180px);max-width:100%}
+#strategyReadyPresets .strategyReadyGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:8px;margin:8px 0}
+#strategyReadyPresets .strategyReadyCard{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);overflow-wrap:anywhere;min-width:0}
+#strategyReadyPresets .strategyReadyCard[data-presence="complete"]{border-color:var(--cyan)}
+#strategyReadyPresets .strategyReadyCheck{display:flex;align-items:flex-start;gap:8px;font-weight:700;line-height:1.4;margin-bottom:5px}
+#strategyReadyPresets .strategyReadyCheck input{flex:0 0 auto;margin:3px 0 0;accent-color:var(--cyan)}
+#strategyReadyPresets .strategyReadyPart{margin:6px 0;color:var(--text);line-height:1.5}
+#strategyReadyPresets .strategyReadyPart small{display:block;color:var(--muted)}
+#strategyReadyPresets .strategyReadyMetrics{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;margin:8px 0 0}
+#strategyReadyPresets .strategyReadyMetrics dt{font-size:11px;color:var(--muted);line-height:1.35}
+#strategyReadyPresets .strategyReadyMetrics dd{font-weight:700;margin:3px 0}
+#strategyReadyPresets .strategyReadyBadge{display:inline-block;margin:0 0 3px;color:var(--cyan);font-size:12px}
+#strategyReadyPresets .strategyReadyNotice{margin:5px 0 0;line-height:1.45}
+
 /* Интервалы сумм */
 .siSimpleGrid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))!important}.siWide{grid-column:1/-1}.siSimpleNote{color:var(--muted);line-height:1.6}.siBestCard{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--panel2)}.siBestCard h3{margin-top:0}.siBestCard p{line-height:1.6}.siBestMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.siBestMetrics div{color:var(--muted)}.siBestMetrics b{display:block;color:var(--text);font-size:19px;margin-top:6px}#siReturnNote{color:var(--muted);line-height:1.6}.siGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px;margin:18px 0}.siGrid .multiField{min-width:0}.siGrid input:not([type=checkbox]),.siGrid select{width:100%;min-width:0}.siChecks{display:flex;flex-wrap:wrap;gap:12px;padding:8px 0}.siAdvanced{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}.siAdvanced summary{cursor:pointer;color:var(--blue)}.siActions{margin:16px 0}.siAdvice{border:1px solid var(--line);border-radius:12px;padding:15px;margin-top:15px;background:var(--panel2)}.siAdvice p{color:var(--muted);line-height:1.6}.siTable{min-width:1050px;width:100%;border-collapse:collapse}.siTable th,.siTable td{padding:12px 10px;vertical-align:top;white-space:normal;line-height:1.5}.siTable td:first-child{min-width:210px}.siTable .hint{flex-shrink:0}#siDetail li{margin:8px 0;line-height:1.6}#sumintervals progress{accent-color:var(--cyan)}#siStatus{margin:12px 0}#siArchive{line-height:1.6}#sumintervals [hidden]{display:none!important}
 /* Паузы по дням · сравнение сумм */
@@ -301,7 +326,7 @@ table th,table td,td.num{
 </head>
 <body>
 <div class="app">
-<header class="top"><div class="brand"><div class="logo">Σ</div><div><h1>СФ Центр v6.61</h1><p>Аналитика всех игр + калькуляторы стратегий + единый локальный архив</p></div></div><div class="actions"><span class="status" id="status">Архив загружен</span><label class="btn" for="fileInput">Загрузить TXT / INI</label><input id="fileInput" class="file" type="file" accept=".txt,.csv,.ini,text/plain"><button class="btn" id="exportBtn">Экспорт CSV</button></div></header>
+<header class="top"><div class="brand"><div class="logo">Σ</div><div><h1>СФ Центр <span data-sf-version>v6.64</span></h1><p>Аналитика всех игр + калькуляторы стратегий + единый локальный архив</p></div></div><div class="actions"><span class="status" id="status">Архив загружен</span><label class="btn" for="fileInput">Загрузить TXT / INI</label><input id="fileInput" class="file" type="file" accept=".txt,.csv,.ini,text/plain"><button class="btn" id="exportBtn">Экспорт CSV</button></div></header>
 <div class="sourceBar" id="sourceBar">
   <div class="sourceTitle"><div class="sourceIcon">↻</div><div><strong>Источник тиражей</strong><span id="sourceSub">Встроенный архив</span></div></div>
   <div class="sourceFacts">
@@ -514,7 +539,7 @@ table th,table td,td.num{
         <h2>Мульти Ставки</h2>
         <p class="multiIntro">Суммы и дополнительные игры в одном тираже. У каждой игры независимая лестница и свой старт. Все совпавшие игры получают выплату, затем отключаются. В режиме «Сегодня» доступно повторное включение.</p>
       </div>
-      <span class="chip">v6.61</span>
+      <span class="chip" data-sf-version>v6.64</span>
     </div>
     <div class="multiControls">
       <label class="multiField"><span>Цена билета, ₽</span><input id="multiPrice" type="number" min="1" step="1" value="600"></label>
@@ -570,11 +595,27 @@ table th,table td,td.num{
 
 
 <div id="strategyWorkspace">
-<div class="panel"><div class="panelTitle"><div><h2>Стратегия ставок · мои наборы</h2><p class="multiIntro">Составляйте наборы или переносите их из блока подбора выше. Каждый набор рассчитывается независимо: своя лестница, общий стоп, старты и отметки.</p></div><span class="chip">v6.61</span></div>
-<div class="strategyLayerBar"><div id="strategyLayers" class="strategyLayerTabs" role="group" aria-label="Слои наборов"></div><div class="strategyLayerActions"><button class="btn" type="button" id="strategyLayerNew">+ Новый слой</button><button class="btn" type="button" id="strategyLayerRename" disabled>Переименовать</button><button class="btn" type="button" id="strategyLayerDelete" disabled>Удалить слой</button><span class="hint" tabindex="0" role="button" aria-label="Как работают слои наборов" data-tip="Слой показывает только назначенные ему наборы. Таблица тиражей и общая статистика пересчитываются при переключении. Удаление слоя не удаляет его наборы.">?</span></div></div>
-<p class="multiSectionNote">Чтобы переместить набор, откройте его и измените поле «Слой набора».</p>
-<div class="toolbar"><button class="btn primary" id="strategyNew">+ Новый набор</button><select class="select" id="strategySaved" aria-label="Сохранённые наборы"></select><button class="btn" id="strategyRunAll">Рассчитать все наборы</button><button class="btn" id="strategyRefresh">Обновить архив</button><button class="btn" id="strategyExport">Экспорт наборов</button><label class="btn" for="strategyImport">Импорт наборов</label><input type="file" id="strategyImport" class="file" accept=".json,application/json"></div>
-<p class="multiSectionNote" id="strategyStorageStatus">Слои, наборы и отметки сохраняются в этом браузере.</p>
+<div class="panel"><div class="panelTitle"><div><h2>Стратегия ставок · мои наборы</h2><p class="multiIntro">Составляйте наборы или переносите их из блока подбора выше. У каждого набора свои лестницы, стопы, старты и отметки. Для именованного слоя можно задать дневной банк на все включённые наборы.</p></div><span class="chip" data-sf-version>v6.64</span></div>
+<div class="strategyLayerBar"><div id="strategyLayers" class="strategyLayerTabs" role="group" aria-label="Слои наборов"></div><div class="strategyLayerActions"><button class="btn" type="button" id="strategyLayerNew">+ Новый слой</button><button class="btn" type="button" id="strategyLayerRename" disabled>Переименовать</button><button class="btn" type="button" id="strategyLayerDelete" disabled>Удалить слой</button><span class="hint" tabindex="0" role="button" aria-label="Как работают слои наборов" data-tip="Слой показывает назначенные ему наборы. Для именованного слоя можно задать общий дневной банк. Таблица тиражей и статистика пересчитываются при переключении. Удаление слоя не удаляет его наборы.">?</span></div></div>
+<form class="strategyLayerBudgetControls" id="strategyLayerBudgetForm" hidden>
+<label class="multiField" for="strategyLayerBudgetInput"><span>Дневной банк слоя, ₽ <span class="hint" tabindex="0" role="button" aria-label="Как работает дневной банк слоя" data-tip="За одну дату суммируются рассчитанные ставки включённых наборов слоя. «Куплен» — отметка для себя: она не меняет банк и выплаты. Перед тиражом проверяется вся запланированная сумма; если денег не хватает, новые покупки до конца дня блокируются. Выплаты не увеличивают остаток. Пустое поле или 0 отключает лимит. При расчёте на сегодня участвуют все включённые наборы слоя, даже когда у них выбран другой период.">?</span></span><input id="strategyLayerBudgetInput" type="number" min="0" step="1" inputmode="numeric" placeholder="Пусто или 0 — без ограничения" aria-describedby="strategyLayerBudgetNote"></label>
+<button class="btn" type="submit">Применить</button>
+<p class="multiSectionNote" id="strategyLayerBudgetNote" aria-live="polite"></p>
+</form>
+<p class="multiSectionNote">Обычные наборы можно перемещать между слоями. У каждой готовой тактики отдельный слой со своим банком.</p>
+<div class="toolbar"><button class="btn primary" id="strategyNew">+ Новый набор</button><select class="select" id="strategySaved" aria-label="Сохранённые наборы"></select><button class="btn" id="strategyRunAll">Рассчитать все наборы</button><button class="btn" id="strategyRefresh">Обновить архив</button><button class="btn" id="strategyExport">Экспорт наборов</button><button class="btn" type="button" id="strategyDeleteAll" disabled>Удалить все наборы и слои</button><label class="btn" for="strategyImport">Импорт наборов</label><input type="file" id="strategyImport" class="file" accept=".json,application/json"></div>
+<p class="multiSectionNote" id="strategyStorageStatus" role="status">Слои, наборы и отметки сохраняются в этом браузере.</p>
+<details id="strategyReadyPresets">
+<summary>Готовые ставки</summary>
+<p class="multiSectionNote">Выберите дневной бюджет и отметьте варианты для переноса в «Мои наборы».</p>
+<div class="strategyReadyBar">
+<label class="multiField" for="strategyReadyBudget"><span>Дневной бюджет, ₽ <span class="hint" tabindex="0" role="button" aria-label="Как работает выбор бюджета" data-tip="Показываются тактики с таким дневным лимитом в Excel. У каждой выбранной тактики свой банк; у 500-О две карточки делят один банк. После переноса включите нужную тактику вручную.">?</span></span><select id="strategyReadyBudget" class="select"><option value="">Выберите бюджет</option></select></label>
+<button class="btn primary" type="button" id="strategyReadyAdd" disabled>Добавить отмеченные</button>
+</div>
+<p class="multiSectionNote">Показатели из Excel: 130 полных дней с 02.08 по 09.12.2026, билет 600 ₽. Последние 3 дня в карточках — 07–09.12.2026. После добавления «Мои наборы» считают показатели по вашему архиву.</p>
+<p class="multiSectionNote strategyReadyNotice" id="strategyReadyStatus" role="status" aria-live="polite" aria-atomic="true"></p>
+<div class="strategyReadyGrid" id="strategyReadyOptions" role="group" aria-label="Готовые варианты для выбранного бюджета"></div>
+</details>
 <div id="strategyCards" class="strategyCards"></div><div id="strategyEmpty" class="notice">Нажмите «Новый набор» или перенесите выбранный набор из «Мульти Ставок».</div></div>
 <div class="panel" id="strategyEditor" hidden><div class="panelTitle"><h3 id="strategyEditorTitle">Набор</h3><span class="chip">Редактор набора</span></div>
 <div class="multiControls">
@@ -1154,9 +1195,13 @@ function openCalcFor(id){
   if(id&&S.stats[id]){S.selected=id;CALC.selected=id;renderAll()}
   showView('calculator');renderCalculator();const legacy=document.querySelector('#calculator .strategyLegacy');if(legacy){legacy.open=true;legacy.scrollIntoView({block:'start'})}
 }
+const SF_RELEASE=document.title.match(/\bv(\d+\.\d+)\b/)?.[1];
+function refreshSfReleaseLabels(){
+  if(SF_RELEASE)for(const e of document.querySelectorAll('[data-sf-version]'))e.textContent='v'+SF_RELEASE;
+}
 function exportCalcSettings(){
   const blob=new Blob([JSON.stringify({version:'6.17',price:CALC.price,showRows:CALC.showRows,perGame:CALC.perGame,timeAnchors:CALC.timeAnchors},null,2)],{type:'application/json;charset=utf-8'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='СФ_Центр_v6.24_настройки.json';a.click();URL.revokeObjectURL(a.href);
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='СФ_Центр_'+(SF_RELEASE?'v'+SF_RELEASE+'_':'')+'настройки.json';a.click();URL.revokeObjectURL(a.href);
 }
 async function importCalcSettings(file){
   try{
@@ -1843,7 +1888,7 @@ function multiApplyReenable(date,drawId,active,cum,steps,applied,reenabledAt){
     const item=multiParseItem(ev.item);active.add(item);cum[item]=0;steps[item]=0;applied.add(idx);reenabledAt[item]={afterDrawId:Number(ev.afterDrawId),drawId:Number(drawId)};
   });
 }
-function multiRunDay(date,day,price,live=false,nextDrawFallback=null){
+function multiRunDay(date,day,price,live=false,nextDrawFallback=null,layerCutoff=null){
   const items=multiItems(),active=new Set(items),cum=Object.fromEntries(items.map(x=>[x,0])),steps=Object.fromEntries(items.map(x=>[x,0])),itemStake=Object.fromEntries(items.map(x=>[x,0])),itemPayout=Object.fromEntries(items.map(x=>[x,0])),maxQty=Object.fromEntries(items.map(x=>[x,0])),hits={},hitEvents=[],history=[],applied=new Set(),reenabledAt={},displayByDraw=new Map();
   const unhitSums=new Set(items.filter(item=>typeof item==='number')),stopOnOneSum=MULTI_STATE.stopOnOneSum&&unhitSums.size>1;
   const pauseTimeline=active.has(MULTI_PAUSE_ITEM)?multiPauseTimeline().byDraw:null;
@@ -1854,6 +1899,11 @@ function multiRunDay(date,day,price,live=false,nextDrawFallback=null){
   const display=(e,extra={})=>({pos:posByDraw.get(Number(e.id)),draw:e.id,date,sum:e.sum,bought:{},hitItems:[],thisStakeTickets:0,stakeTickets,payoutTickets,profitTickets:payoutTickets-stakeTickets,roi:stakeTickets>0?(payoutTickets-stakeTickets)/stakeTickets:0,...extra});
   for(const e of originalRows){
     const pos=posByDraw.get(Number(e.id));
+    if(layerCutoff?.stopDraw!=null&&Number(e.id)>=layerCutoff.stopDraw){
+      stopReason='layerBudget';stopPos=pos;stopDraw=e.id;
+      displayByDraw.set(Number(e.id),display(e,{stopReason,layerBudget:layerCutoff}));
+      break;
+    }
     if(pos<dayStartPos){displayByDraw.set(Number(e.id),display(e,{beforeStart:true,beforeDayStart:true,waitingItems:[...active],skipped:multiIsSkipped(date,e.id)}));continue}
     if(live)multiApplyReenable(date,e.id,active,cum,steps,applied,reenabledAt);
     if(!active.size)break;
@@ -1912,19 +1962,20 @@ function multiRunDay(date,day,price,live=false,nextDrawFallback=null){
   return{date,day:originalRows,items,active:remaining,nextActive,cum,nextCum,steps,nextSteps,hits,hitEvents,history,displayHistory,itemStats,maxQty,stakeTickets,payoutTickets,stake,payout,profit,roi,stopReason,stopPos,stopDraw,remainingSum,nextDraw,next,nextPausePlan,dynamicActive,dynamicIssue,nextDynamicIssue:nextPlan?.issue||'',nextDynamicLadder:!!nextPlan?.dynamic,pauseBlocked,maxDrawStake,reenabledAt,nextReenabled,live,stopPct:Math.max(-100,Number(MULTI_STATE.stopPct)||0),startDraw:waitingStart,dayStartPos,dayStartNotReached,waitingForDayStart,waitingForStart,nextSkipped,skipCount};
 }
 
-function multiCompute(){
+function multiCompute(dayFor=null){
   const price=Math.max(1,Math.round(Number(MULTI_STATE.price)||600)),items=multiItems(),mode=MULTI_STATE.mode;
   if(!S.entries.length)return{mode,items,price,days:[],current:null,allArchive:mode==='all',interval:mode==='interval',error:'Архив не загружен'};
   if(!items.length)return{mode,items,price,days:[],current:null,allArchive:mode==='all',interval:mode==='interval',error:'Выберите хотя бы одну сумму, паузу или дополнительную игру'};
+  const run=(date,live=false,fallback=null)=>dayFor?dayFor(date,price,live,fallback):multiRunDay(date,multiDayEntries(date),price,live,fallback);
   if(mode==='today'){
-    const date=multiTodayDate(),day=multiDayEntries(date),last=S.entries.at(-1);
-    const r=multiRunDay(date,day,price,true,(last?.id||0)+1);
+    const date=multiTodayDate(),last=S.entries.at(-1);
+    const r=run(date,true,(last?.id||0)+1),day=r.day;
     r.today=true;r.archiveHasToday=day.length>0;r.archiveStale=!day.length;r.lastArchiveDate=last?.date||'';r.lastArchiveDraw=last?.id||null;
     return{mode,items,price,days:[r],current:r,allArchive:false,interval:false};
   }
   if(mode==='day'){
-    const date=MULTI_STATE.day||S.dates.at(-1),day=multiDayEntries(date);
-    const r=multiRunDay(date,day,price,false);
+    const date=MULTI_STATE.day||S.dates.at(-1);
+    const r=run(date);
     return{mode,items,price,days:[r],current:r,allArchive:false,interval:false};
   }
   let dates=[];const startDraw=multiEarliestStart();
@@ -1934,7 +1985,7 @@ function multiCompute(){
     const start=liveDateValue(MULTI_STATE.start),end=liveDateValue(MULTI_STATE.end);
     dates=(S.dates||[]).filter(d=>{const v=liveDateValue(d);return Number.isFinite(v)&&Number.isFinite(start)&&Number.isFinite(end)&&v>=Math.min(start,end)&&v<=Math.max(start,end)&&multiFullDay(d)&&reachesStart(d)});
   }
-  const days=dates.map(date=>multiRunDay(date,multiDayEntries(date),price,false));
+  const days=dates.map(date=>run(date));
   const stake=days.reduce((a,d)=>calcSafeAdd(a,d.stakeTickets),0),payout=days.reduce((a,d)=>calcSafeAdd(a,d.payoutTickets),0);
   const stakeMoney=stake*price,payoutMoney=payout*price,profit=payoutMoney-stakeMoney,roi=stakeMoney>0?profit/stakeMoney:0;
   const draws=days.reduce((a,d)=>a+d.history.length,0),closed=days.filter(d=>!!d.stopReason).length,profitable=days.filter(d=>d.profit>0).length,maxBank=days.length?Math.max(...days.map(d=>d.stake)):0,maxDrawStake=days.length?Math.max(...days.map(d=>d.maxDrawStake)):0;
@@ -1979,7 +2030,17 @@ function multiRenderSums(){
 }
 function multiSetStat(idLabel,idValue,label,value){const l=$(idLabel),v=$(idValue);if(l)l.textContent=label;if(v)v.textContent=value}
 function multiOneSumStopText(r){return`Стоп: осталась сумма ${r.remainingSum}`}
+function multiLayerBudgetText(b,blocked=false){
+  if(!(b?.limit>0))return blocked?'СТОП: лимит банка слоя.':'';
+  if(blocked){
+    const draw=Number.isSafeInteger(b.stopDraw)&&b.stopDraw>0?` · тираж №${b.stopDraw}`:'';
+    return `СТОП: лимит банка слоя${draw}. Общая ставка ${calcMoney(b.cost||0)} не помещается в остаток ${calcMoney(b.remaining||0)}. Использовано ${calcMoney(b.used||0)} из ${calcMoney(b.limit)}.`;
+  }
+  const next=Number.isFinite(b.nextCost)&&b.nextCost>0?` Следующая ставка слоя: ${calcMoney(b.nextCost)}.`:'';
+  return `Банк слоя: использовано ${calcMoney(b.used||0)} из ${calcMoney(b.limit)}, осталось ${calcMoney(b.remaining||0)}.`+next;
+}
 function multiStatusText(r){
+  if(r.stopReason==='layerBudget')return multiLayerBudgetText(r.layerBudget,true);
   if(r.stopReason==='dynamic')return r.dynamicIssue;
   if(r.stopReason==='any')return`Цикл остановлен: выпала выбранная игра на тираже №${r.stopDraw}.`;
   if(r.stopReason==='all')return`Все выбранные игры сработали. Цикл завершён на тираже №${r.stopDraw}.`;
@@ -1997,7 +2058,7 @@ function multiRenderBanner(data){
     drawEl.textContent='ГОТОВО';return;
   }
   const r=data.current;if(!r){banner.classList.add('multiWait');title.textContent='Нет данных';textEl.textContent='Выберите режим расчёта.';drawEl.textContent='—';return}
-  if(r.stopReason){banner.classList.add('multiStop');title.textContent='ЦИКЛ ОСТАНОВЛЕН';textEl.textContent=multiStatusText(r);drawEl.textContent=`СТОП №${r.stopDraw}`;return}
+  if(r.stopReason){banner.classList.add('multiStop');title.textContent='ЦИКЛ ОСТАНОВЛЕН';textEl.textContent=multiStatusText(r);const draw=(r.stopReason==='layerBudget'?r.layerBudget?.stopDraw:null)||r.stopDraw;drawEl.textContent=draw?`СТОП №${draw}`:'СТОП';return}
   if(r.live&&r.waitingForStart){banner.classList.add('multiWait');title.textContent='ОЖИДАНИЕ НАЧАЛЬНОГО ТИРАЖА';textEl.textContent=r.waitingForDayStart?`Старт — ${multiWaitingStartLabel(r)}. Сейчас в архиве за день: ${fmt(r.day.length)}.`:`Ставки не рассчитываются до тиража №${r.startDraw}. Текущий следующий номер — №${r.nextDraw}.`;drawEl.textContent=multiWaitingStartLabel(r);return}
   if(r.live&&r.nextSkipped){banner.classList.add('multiWait');title.textContent='СЛЕДУЮЩИЙ ТИРАЖ ПРОПУСКАЕТСЯ';textEl.textContent=`На тираже №${r.nextDraw} ставка не ставится. После появления результата лестница не изменится, и расчёт продолжится со следующего не пропущенного тиража.`;drawEl.textContent=`№${r.nextDraw} · ПРОПУСК`;return}
   if(r.live&&r.nextDynamicIssue){banner.classList.add('multiWait');title.textContent='СТАВКА НЕ РАССЧИТАНА';textEl.textContent=r.nextDynamicIssue;drawEl.textContent=`№${r.nextDraw}`;return}
@@ -2050,7 +2111,7 @@ function multiRenderDailyTable(data){
   const days=data.days||[];
   body.innerHTML=days.length?days.map(d=>{
     const noTodayResults=data.mode==='today'&&((d.archiveStale&&!d.history.length)||(d.waitingForStart&&!d.history.length));
-    const status=multiDayStartStatus(d)||(d.waitingForStart?`Ожидание старта: ${multiWaitingStartLabel(d)}`:noTodayResults?'Нет результатов за сегодня; обновите архив':d.stopReason==='any'?'Стоп: попадание':d.stopReason==='all'?'Все игры сработали':d.stopReason==='profit'?'Стоп: % прибыли':d.stopReason==='dynamic'?d.dynamicIssue:d.stopReason==='oneSum'?multiOneSumStopText(d):(data.mode==='today'?'Текущий день':'Цикл не остановлен'));
+    const status=(d.stopReason==='layerBudget'?multiStatusText(d):'')||multiDayStartStatus(d)||(d.waitingForStart?`Ожидание старта: ${multiWaitingStartLabel(d)}`:noTodayResults?'Нет результатов за сегодня; обновите архив':d.stopReason==='any'?'Стоп: попадание':d.stopReason==='all'?'Все игры сработали':d.stopReason==='profit'?'Стоп: % прибыли':d.stopReason==='dynamic'?d.dynamicIssue:d.stopReason==='oneSum'?multiOneSumStopText(d):(data.mode==='today'?'Текущий день':'Цикл не остановлен'));
     const dateCell=(S.dates||[]).includes(d.date)?`<button type="button" class="multiOpenDay" data-multi-open-day="${d.date}">${d.date}</button>`:`<span>${d.date}</span>`;
     return`<tr><td>${dateCell}</td><td>${noTodayResults?'—':fmt(d.history.length)}</td><td>${fmt(d.day.length)}</td><td>${noTodayResults?'—':(d.stopDraw?'№'+d.stopDraw:'—')}</td><td>${noTodayResults?'—':calcMoney(d.stake)}</td><td>${noTodayResults?'—':calcMoney(d.payout)}</td><td class="${noTodayResults?'':(d.profit>=0?'good':'bad')}">${noTodayResults?'—':calcMoney(d.profit,true)}</td><td>${noTodayResults?'—':calcPct(d.roi)}</td><td>${status}${multiPauseBlockedText(d)}</td></tr>`;
   }).join(''):'<tr><td colspan="9" class="multiEmpty">Нет дней для расчёта. Проверьте архив, диапазон дат и выбранные игры.</td></tr>';
@@ -2068,39 +2129,49 @@ function multiRenderDrawTable(data){
   table.style.minWidth=(1300+items.length*140)+'px';
   const date=MULTI_STATE.skipDate||data.current?.date||(S.dates||[]).at(-1)||multiTodayDate();
   let r=(data.current&&data.current.date===date)?data.current:(data.days||[]).find(d=>d.date===date);
-  if(!r&&date)r=multiRunDay(date,multiDayEntries(date),data.price||MULTI_STATE.price,false);
+  if(!r&&date&&!data.error)r=data.resolveTableDay?data.resolveTableDay(date):multiRunDay(date,multiDayEntries(date),data.price||MULTI_STATE.price,false);
   const cols=14+items.length;
   head.innerHTML=`<tr><th>Время</th><th>№ тиража</th><th title="Количество сыгранных тиражей с начала текущего дневного цикла до этой строки">Количество тиражей</th><th>Старт</th><th>Выпало</th>${items.map(item=>`<th>${multiLabel(item)}, бил.</th>`).join('')}<th>Билетов в тираже</th><th>Ставка за тираж</th><th>Накопленные ставки</th><th>Выплаты</th><th>Прибыль</th><th>ROI</th><th>Событие</th><th>Пропустить</th><th>Куплен</th></tr>`;
   if(data.error||!r){body.innerHTML=`<tr><td colspan="${cols}" class="multiEmpty">${data.error||'Нет данных для таблицы.'}</td></tr>`;$('multiDrawInfo').textContent='—';multiEnhanceDrawTable(data,null);return}
   const rows=[],entries=new Map(r.day.map(e=>[Number(e.id),e]));
   const ticketCell=(item,qty,plan)=>`<td>${qty?calcNumber(qty):'—'}${item===MULTI_PAUSE_ITEM&&plan?`<small class="multiPausePick">${multiPausePlanText(plan)}</small>`:''}</td>`;
   const timeCell=(pos)=>`<td><input class="multiTimeInput" data-multi-time-date="${r.date}" data-multi-time-pos="${pos}" type="text" inputmode="numeric" maxlength="5" value="${multiTimeFor(r.date,pos)}" placeholder="00:07" title="Время ЧЧ:ММ; следующие тиражи сдвигаются на 15 минут"></td>`;
-  const markCells=(draw,disabled)=>{
-    const skipped=multiIsSkipped(r.date,draw),bought=multiIsBought(r.date,draw);
-    return `<td class="multiSkipCell"><label class="multiSkipLabel"><input type="checkbox" class="multiSkip" data-multi-skip-date="${r.date}" data-multi-skip-draw="${draw}" ${skipped?'checked':''}>Пропустить</label></td><td class="multiBoughtCell"><label class="multiBoughtLabel"><input type="checkbox" class="multiBought" data-multi-bought-date="${r.date}" data-multi-bought-draw="${draw}" ${bought?'checked':''} ${disabled||skipped?'disabled':''}>Куплен</label></td>`;
+  const markCells=(draw,disabled,budgetBlocked=false)=>{
+    const skipped=multiIsSkipped(r.date,draw),bought=multiIsBought(r.date,draw),preview=!!r.layerPreview;
+    const locked=(disabled||skipped||budgetBlocked||preview)&&!((budgetBlocked||preview)&&bought);
+    const lockNote=budgetBlocked?(bought?'Отметку можно снять. Повторная покупка заблокирована дневным банком слоя.':'Покупка заблокирована дневным банком слоя.'):preview?(bought?'Отметку можно снять. Чтобы отмечать новые, запустите набор.':'Предпросмотр. Чтобы отметить покупку, запустите набор.'):'';
+    const lockAttr=(budgetBlocked?' data-layer-budget-blocked="true"':'')+(preview?' data-layer-preview="true"':'')+(lockNote?' title="'+lockNote+'"':'');
+    return `<td class="multiSkipCell"><label class="multiSkipLabel"><input type="checkbox" class="multiSkip" data-multi-skip-date="${r.date}" data-multi-skip-draw="${draw}" ${skipped?'checked':''}>Пропустить</label></td><td class="multiBoughtCell"><label class="multiBoughtLabel"><input type="checkbox" class="multiBought" data-multi-bought-date="${r.date}" data-multi-bought-draw="${draw}" ${bought?'checked':''} ${locked?'disabled':''}${lockAttr}>Куплен</label></td>`;
   };
   const cycleCounts=new Map(),played=new Set(r.history.map(x=>Number(x.draw)));let count=0;
   for(const x of r.displayHistory){if(played.has(Number(x.draw)))count++;cycleCounts.set(Number(x.draw),count);
     const skipped=multiIsSkipped(r.date,x.draw),bought=multiIsBought(r.date,x.draw),before=!!x.beforeStart,after=!!x.afterStop;
-    const qty=Object.values(x.bought||{}).reduce((a,v)=>calcSafeAdd(a,Number(v)||0),0);
+    const budget=x.layerBudget||r.layerBudget,budgetStop=Number(budget?.stopDraw||r.stopDraw||0);
+    const budgetRow=x.stopReason==='layerBudget'||r.stopReason==='layerBudget'&&!budget?.pending&&budgetStop>0&&Number(x.draw)===budgetStop;
+    const budgetLocked=budgetRow||r.stopReason==='layerBudget'&&budgetStop>0&&Number(x.draw)>budgetStop;
+    const qty=Object.values(budgetRow?{}:x.bought||{}).reduce((a,v)=>calcSafeAdd(a,Number(v)||0),0);
     let event=before?(x.beforeDayStart?`До ${r.dayStartPos}-го тиража дня`:'Ожидание старта игр'):after?'Цикл уже остановлен':skipped?'Пропущен: лестницы не меняются':x.stopReason==='any'?'СТОП: попадание':x.stopReason==='all'?'Все игры сработали':x.stopReason==='profit'?'СТОП: достигнут % прибыли':x.stopReason==='dynamic'?x.dynamicIssue:x.stopReason==='oneSum'?multiOneSumStopText(x):x.dynamicLadder?'Динамическая лестница':'—';
     if(x.pauseWaiting&&!after&&!skipped)event='Нет ставки по паузам';
-    const hitText=(x.hitItems||[]).map(item=>item===MULTI_PAUSE_ITEM?`Σ${x.pauseHit.sum}, пауза ${x.pauseHit.gap} — лестница закрыта`:`${multiLabel(item)} — попадание, отключена`).join(' · ');
+    if(budgetRow)event=multiLayerBudgetText(budget,true);
+    const hitText=(budgetRow?[]:x.hitItems||[]).map(item=>item===MULTI_PAUSE_ITEM?`Σ${x.pauseHit.sum}, пауза ${x.pauseHit.gap} — лестница закрыта`:`${multiLabel(item)} — попадание, отключена`).join(' · ');
     if(hitText)event=event==='—'?hitText:event+' · '+hitText;
-    const cls=(bought?'multiBoughtRow ':'')+(x.hitItems?.length?'multiHitRow ':'')+(x.stopReason?'multiStopRow ':'')+(skipped?'multiSkippedRow ':'')+(before?'multiBeforeStartRow ':'')+(after?'multiAfterStopRow':'');
-    const cells=items.map(item=>ticketCell(item,x.bought?.[item],x.pausePlan)).join('');
-    const money=(before||after)?'<td>—</td>'.repeat(6):`<td>${calcNumber(qty)}</td><td>${calcMoney((x.thisStakeTickets||0)*data.price)}</td><td>${calcMoney((x.stakeTickets||0)*data.price)}</td><td>${calcMoney((x.payoutTickets||0)*data.price)}</td><td class="${x.profitTickets>=0?'good':'bad'}">${calcMoney(x.profitTickets*data.price,true)}</td><td>${calcPct(x.roi)}</td>`;
+    const cls=(bought?'multiBoughtRow ':'')+(!budgetRow&&x.hitItems?.length?'multiHitRow ':'')+(x.stopReason||budgetRow?'multiStopRow ':'')+(budgetRow?'multiLayerBudgetRow ':'')+(skipped?'multiSkippedRow ':'')+(before?'multiBeforeStartRow ':'')+(after?'multiAfterStopRow':'');
+    const cells=items.map(item=>ticketCell(item,budgetRow?null:x.bought?.[item],budgetRow?null:x.pausePlan)).join('');
+    const money=(before||after||budgetRow)?'<td>—</td>'.repeat(6):`<td>${calcNumber(qty)}</td><td>${calcMoney((x.thisStakeTickets||0)*data.price)}</td><td>${calcMoney((x.stakeTickets||0)*data.price)}</td><td>${calcMoney((x.payoutTickets||0)*data.price)}</td><td class="${x.profitTickets>=0?'good':'bad'}">${calcMoney(x.profitTickets*data.price,true)}</td><td>${calcPct(x.roi)}</td>`;
     const dice=entries.get(Number(x.draw))?.dice;
-    rows.push(`<tr class="${cls}" data-multi-draw="${x.draw}">${timeCell(x.pos)}<td title="${x.pos}-й тираж дня"><b>№${x.draw}</b>${r.dayStartPos>1&&x.pos===r.dayStartPos?`<small class="multiStartTag">${x.pos}-й тираж дня</small>`:''}</td><td class="multiDrawCount">${fmt(cycleCounts.get(Number(x.draw))||0)}</td>${multiStartCell(x.draw)}<td>Σ${x.sum}${dice?`<small class="multiStartTag">${dice.join(' · ')}</small>`:''}</td>${cells}${money}<td>${event}</td>${markCells(x.draw,before||after||x.pauseWaiting||!!x.dynamicIssue)}</tr>`);
+    rows.push(`<tr class="${cls}" data-multi-draw="${x.draw}">${timeCell(x.pos)}<td title="${x.pos}-й тираж дня"><b>№${x.draw}</b>${r.dayStartPos>1&&x.pos===r.dayStartPos?`<small class="multiStartTag">${x.pos}-й тираж дня</small>`:''}</td><td class="multiDrawCount">${fmt(cycleCounts.get(Number(x.draw))||0)}</td>${multiStartCell(x.draw)}<td>Σ${x.sum}${dice?`<small class="multiStartTag">${dice.join(' · ')}</small>`:''}</td>${cells}${money}<td>${event}</td>${markCells(x.draw,before||after||x.pauseWaiting||!!x.dynamicIssue,budgetLocked)}</tr>`);
   }
   if(r.live){
     const draw=r.nextDraw,pos=r.day.length+1,skipped=multiIsSkipped(r.date,draw),waiting=r.waitingForStart,stopped=!!r.stopReason;
-    const nextValues=Object.values(r.next),qty=nextValues.reduce((a,v)=>calcSafeAdd(a,v.qty),0),stake=nextValues.reduce((a,v)=>calcSafeAdd(a,v.amount),0),noResults=r.archiveStale&&!r.history.length;
-    const event=stopped?'Цикл остановлен':waiting?`Ожидание старта: ${multiWaitingStartLabel(r)}`:skipped?'Пропуск':r.nextDynamicIssue?r.nextDynamicIssue:multiIsBought(r.date,draw)?'Куплен · ждём результат':!nextValues.length?'Нет ставки':noResults?'Предварительная ставка · обновите архив':r.nextDynamicLadder?'Следующая ставка · динамическая лестница':'Следующая ставка';
-    rows.push(`<tr class="multiPendingRow ${multiIsBought(r.date,draw)?'multiBoughtRow':''} ${skipped||waiting?'multiSkippedRow':''}" data-multi-draw="${draw}">${timeCell(pos)}<td title="${pos}-й тираж дня"><b>№${draw}</b>${r.dayStartPos>1&&pos===r.dayStartPos?`<small class="multiStartTag">${pos}-й тираж дня</small>`:''}</td><td class="multiDrawCount">${fmt(r.history.length)}</td>${multiStartCell(draw)}<td>Ожидает</td>${items.map(item=>ticketCell(item,r.next[item]?.qty,r.nextPausePlan)).join('')}<td>${nextValues.length?calcNumber(qty):'—'}</td><td>${nextValues.length?calcMoney(stake):'—'}</td><td>${noResults?'—':calcMoney(r.stake)}</td><td>${noResults?'—':calcMoney(r.payout)}</td><td>${noResults?'—':calcMoney(r.profit,true)}</td><td>${noResults?'—':calcPct(r.roi)}</td><td>${event}</td>${markCells(draw,waiting||stopped||!nextValues.length)}</tr>`);
+    const budget=r.layerBudget,budgetLocked=r.stopReason==='layerBudget';
+    const budgetPending=budgetLocked&&(budget?.pending||Number(budget?.stopDraw||r.stopDraw||0)===Number(draw));
+    const nextValues=budgetLocked?[]:Object.values(r.next),qty=nextValues.reduce((a,v)=>calcSafeAdd(a,v.qty),0),stake=nextValues.reduce((a,v)=>calcSafeAdd(a,v.amount),0),noResults=r.archiveStale&&!r.history.length;
+    let event=budgetPending?multiLayerBudgetText(budget,true):budgetLocked?'Цикл остановлен по лимиту банка слоя':stopped?'Цикл остановлен':waiting?`Ожидание старта: ${multiWaitingStartLabel(r)}`:skipped?'Пропуск':r.nextDynamicIssue?r.nextDynamicIssue:multiIsBought(r.date,draw)?'Куплен · ждём результат':!nextValues.length?'Нет ставки':noResults?'Предварительная ставка · обновите архив':r.nextDynamicLadder?'Следующая ставка · динамическая лестница':'Следующая ставка';
+    if(r.layerPreview)event='Предпросмотр · '+event;
+    rows.push(`<tr class="multiPendingRow ${multiIsBought(r.date,draw)?'multiBoughtRow':''} ${skipped||waiting?'multiSkippedRow':''}${budgetPending?' multiLayerBudgetRow':''}" data-multi-draw="${draw}">${timeCell(pos)}<td title="${pos}-й тираж дня"><b>№${draw}</b>${r.dayStartPos>1&&pos===r.dayStartPos?`<small class="multiStartTag">${pos}-й тираж дня</small>`:''}</td><td class="multiDrawCount">${fmt(r.history.length)}</td>${multiStartCell(draw)}<td>Ожидает</td>${items.map(item=>ticketCell(item,budgetLocked?null:r.next[item]?.qty,budgetLocked?null:r.nextPausePlan)).join('')}<td>${nextValues.length?calcNumber(qty):'—'}</td><td>${nextValues.length?calcMoney(stake):'—'}</td><td>${noResults?'—':calcMoney(r.stake)}</td><td>${noResults?'—':calcMoney(r.payout)}</td><td>${noResults?'—':calcMoney(r.profit,true)}</td><td>${noResults?'—':calcPct(r.roi)}</td><td>${event}</td>${markCells(draw,waiting||stopped||!nextValues.length,budgetLocked)}</tr>`);
   }
   body.innerHTML=rows.length?rows.join(''):`<tr><td colspan="${cols}" class="multiEmpty">Нет тиражей за выбранную дату.</td></tr>`;
-  $('multiDrawInfo').textContent=`${r.date} · тиражей: ${fmt(r.day.length)} · пропусков: ${fmt(r.skipCount)}${r.live?' · следующий №'+r.nextDraw:''}`;
+  $('multiDrawInfo').textContent=`${r.date} · тиражей: ${fmt(r.day.length)} · пропусков: ${fmt(r.skipCount)}${r.live?' · следующий №'+r.nextDraw:''}${r.layerPreview?' · предпросмотр':''}${r.layerBudget?.limit>0?' · банк слоя '+calcMoney(r.layerBudget.used||0)+' из '+calcMoney(r.layerBudget.limit):''}`;
   multiEnhanceDrawTable(data,r);
 }
 
@@ -2186,19 +2257,166 @@ function multiInit(){
 // v6.30 — independent strategy sets, sharing the established calculation engine.
 const STRATEGY_STORE_KEY='sf_center_v6_30_strategy_sets';
 let STRATEGY_CONTEXT=null;
-let STRATEGY_STORE={version:1,selected:null,profiles:[],applyPeriodToAll:false,layers:[],activeLayer:'all',selectedByLayer:{},periodByLayer:{}};
+function strategyEmptyStore(){
+  return {version:1,selected:null,profiles:[],applyPeriodToAll:false,layers:[],activeLayer:'all',selectedByLayer:{},periodByLayer:{}};
+}
+let STRATEGY_STORE=strategyEmptyStore();
 const strategyClone=x=>JSON.parse(JSON.stringify(x));
 const strategyEscape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STRATEGY_LAYER_ALL='all',STRATEGY_LAYER_NONE='unassigned';
+// The embedded catalog contains settings and frozen results from the reviewed Excel.
+const STRATEGY_READY_CATALOG=[{"code":"50-С","budget":50000,"kind":"Суммы","parts":[{"items":[18,21,22],"targets":[100,60,20],"start":13,"stop":-50}],"stats":{"profit":48600,"roi":0.055823569951757405,"bank":43800,"recentProfit":-1200}},{"code":"50-Р","budget":50000,"kind":"Суммы","parts":[{"items":[18,21],"targets":[100,20],"start":12,"stop":-40}],"stats":{"profit":197400,"roi":0.20024345709068778,"bank":46800,"recentProfit":1200}},{"code":"50-Д","budget":50000,"kind":"Смешанный","parts":[{"items":[18,21,"only_even"],"targets":[70,25,25],"start":13,"stop":-70}],"stats":{"profit":40200,"roi":0.03906705539358601,"bank":49800,"recentProfit":600}},{"code":"100-С","budget":100000,"kind":"Суммы","parts":[{"items":[18,24],"targets":[20,90],"start":1,"stop":-50}],"stats":{"profit":89400,"roi":0.043175891046073604,"bank":99600,"recentProfit":-66600}},{"code":"100-Д","budget":100000,"kind":"Смешанный","parts":[{"items":[18,21,"only_even"],"targets":[60,90,60],"start":13,"stop":-70}],"stats":{"profit":172800,"roi":0.13642823306489815,"bank":89400,"recentProfit":3000}},{"code":"200-С","budget":200000,"kind":"Суммы","parts":[{"items":[17,27],"targets":[50,70],"start":24,"stop":-70}],"stats":{"profit":426000,"roi":0.1410409217322209,"bank":181800,"recentProfit":9000}},{"code":"200-Д","budget":200000,"kind":"Смешанный","parts":[{"items":[13,18,"four_equal"],"targets":[20,100,60],"start":30,"stop":-50}],"stats":{"profit":624600,"roi":0.1632941176470588,"bank":185400,"recentProfit":-165000}},{"code":"200-Н","budget":200000,"kind":"Ниже банк в архиве","parts":[{"items":[18,21],"targets":[100,50],"start":10,"stop":-70}],"stats":{"profit":152400,"roi":0.1111111111111111,"bank":106800,"recentProfit":-1800}},{"code":"300-С","budget":300000,"kind":"Суммы","parts":[{"items":[15,17],"targets":[0,30],"start":24,"stop":-20}],"stats":{"profit":1007400,"roi":0.22276767944805625,"bank":280800,"recentProfit":85800}},{"code":"300-Д","budget":300000,"kind":"Смешанный","parts":[{"items":[14,25,"two_by_three"],"targets":[0,90,20],"start":65,"stop":-70}],"stats":{"profit":885600,"roi":0.3526039178213091,"bank":273000,"recentProfit":25800}},{"code":"300-П","budget":300000,"kind":"Без превышения","parts":[{"items":[25,28],"targets":[50,5],"start":68,"stop":-50}],"stats":{"profit":361200,"roi":0.09573791348600509,"bank":250800,"recentProfit":14400}},{"code":"400-С","budget":400000,"kind":"Суммы","parts":[{"items":[17,27],"targets":[70,60],"start":23,"stop":-70}],"stats":{"profit":1596000,"roi":0.35984848484848486,"bank":316200,"recentProfit":12600}},{"code":"400-Д","budget":400000,"kind":"Смешанный","parts":[{"items":[17,"only_123"],"targets":[50,0],"start":48,"stop":-50}],"stats":{"profit":1751400,"roi":0.2787699360137523,"bank":394800,"recentProfit":13800}},{"code":"400-П","budget":400000,"kind":"Без превышения","parts":[{"items":[25,28],"targets":[30,80],"start":63,"stop":-20}],"stats":{"profit":538800,"roi":0.17552775605942142,"bank":327600,"recentProfit":15600}},{"code":"500-01","budget":500000,"kind":"Зафиксирован","parts":[{"items":[17,27],"targets":[100,100],"start":24,"stop":-70}],"stats":{"profit":2895600,"roi":0.5255935526029187,"bank":483000,"recentProfit":26400}},{"code":"500-02","budget":500000,"kind":"Зафиксирован","parts":[{"items":[25,28],"targets":[60,20],"start":68,"stop":-50}],"stats":{"profit":643800,"roi":0.14688569472963722,"bank":317400,"recentProfit":14400}},{"code":"500-03","budget":500000,"kind":"Зафиксирован","parts":[{"items":[15,17],"targets":[0,50],"start":24,"stop":-5}],"stats":{"profit":2076000,"roi":0.30706425275115373,"bank":473400,"recentProfit":-417000}},{"code":"500-О","budget":500000,"kind":"Один банк на два","parts":[{"items":[25,28],"targets":[60,20],"start":68,"stop":-50},{"items":[15,17],"targets":[0,50],"start":24,"stop":-5}],"stats":{"profit":2716200,"roi":0.24379341913942593,"bank":482400,"recentProfit":-406200}},{"code":"500-Д","budget":500000,"kind":"Смешанный","parts":[{"items":[17,"four_equal"],"targets":[20,100],"start":1,"stop":-50}],"stats":{"profit":2127000,"roi":0.40630372492836675,"bank":490800,"recentProfit":4800}},{"code":"500-П","budget":500000,"kind":"Смешанный","parts":[{"items":[14,25,"two_by_three"],"targets":[0,60,10],"start":67,"stop":-50}],"stats":{"profit":816000,"roi":0.21437578814627994,"bank":394200,"recentProfit":10200}},{"code":"500-Р","budget":500000,"kind":"Расширенный поиск","parts":[{"items":[18,"four_equal"],"targets":[175,60],"start":32,"stop":-50}],"stats":{"profit":3146400,"roi":0.25563030125767766,"bank":459000,"recentProfit":-450600}},{"code":"600-С","budget":600000,"kind":"Суммы","parts":[{"items":[17,27],"targets":[100,70],"start":21,"stop":-50}],"stats":{"profit":4716000,"roi":0.6006419073819349,"bank":579600,"recentProfit":46800}},{"code":"600-Д","budget":600000,"kind":"Смешанный","parts":[{"items":[17,"only_123"],"targets":[50,5],"start":45,"stop":-70}],"stats":{"profit":2462400,"roi":0.28808086480415557,"bank":543000,"recentProfit":9000}},{"code":"600-П","budget":600000,"kind":"Без превышения","parts":[{"items":[25,28],"targets":[100,0],"start":70,"stop":-40}],"stats":{"profit":2610000,"roi":0.2931661949049737,"bank":550800,"recentProfit":27600}},{"code":"700-С","budget":700000,"kind":"Суммы","parts":[{"items":[17,27],"targets":[100,60],"start":21,"stop":-50}],"stats":{"profit":4773600,"roi":0.6150278293135436,"bank":573000,"recentProfit":37800}},{"code":"700-Д","budget":700000,"kind":"Смешанный","parts":[{"items":[17,"only_123"],"targets":[70,0],"start":48,"stop":-70}],"stats":{"profit":4355400,"roi":0.4673878050350911,"bank":603000,"recentProfit":13200}},{"code":"700-П","budget":700000,"kind":"Без превышения","parts":[{"items":[14,25,"two_by_three"],"targets":[70,80,0],"start":67,"stop":-50}],"stats":{"profit":1763400,"roi":0.3360009145992912,"bank":667200,"recentProfit":10200}},{"code":"800-С","budget":800000,"kind":"Суммы","parts":[{"items":[14,15,17,30],"targets":[20,30,70,10],"start":25,"stop":-20}],"stats":{"profit":4608600,"roi":0.44189391324358535,"bank":788400,"recentProfit":12600}},{"code":"800-Д","budget":800000,"kind":"Смешанный","parts":[{"items":[17,"only_123"],"targets":[80,10],"start":48,"stop":-70}],"stats":{"profit":6213000,"roi":0.5565708142972319,"bank":767400,"recentProfit":13200}},{"code":"800-П","budget":800000,"kind":"Без превышения","parts":[{"items":[25,27,28],"targets":[70,25,25],"start":65,"stop":-5}],"stats":{"profit":2342400,"roi":0.40073906795319236,"bank":742800,"recentProfit":13800}},{"code":"900-С","budget":900000,"kind":"Суммы","parts":[{"items":[15,17],"targets":[0,50],"start":20,"stop":-15}],"stats":{"profit":3030600,"roi":0.26963113222655205,"bank":888000,"recentProfit":-777000}},{"code":"900-Д","budget":900000,"kind":"Смешанный","parts":[{"items":[17,"only_123"],"targets":[80,0],"start":48,"stop":-70}],"stats":{"profit":6226800,"roi":0.5584974706705413,"bank":765600,"recentProfit":13200}},{"code":"900-П","budget":900000,"kind":"Без превышения","parts":[{"items":[14,17,25],"targets":[20,5,100],"start":69,"stop":5}],"stats":{"profit":3935400,"roi":0.4350334947270677,"bank":697800,"recentProfit":12600}},{"code":"1000-С","budget":1000000,"kind":"Суммы","parts":[{"items":[15,17],"targets":[40,70],"start":24,"stop":-20}],"stats":{"profit":4945800,"roi":0.46452521837137223,"bank":906600,"recentProfit":-774600}},{"code":"1000-Д","budget":1000000,"kind":"Смешанный","parts":[{"items":[14,23,25,"three_by_two"],"targets":[60,60,100,20],"start":68,"stop":-30}],"stats":{"profit":3709800,"roi":0.36105109489051096,"bank":926400,"recentProfit":8400}},{"code":"1000-Н","budget":1000000,"kind":"Смешанный","parts":[{"items":[13,17,"only_123"],"targets":[60,70,60],"start":48,"stop":-50}],"stats":{"profit":4610400,"roi":0.4558614143331751,"bank":890400,"recentProfit":5400}},{"code":"1000-П","budget":1000000,"kind":"Без превышения","parts":[{"items":[16,25,28],"targets":[5,90,30],"start":67,"stop":-50}],"stats":{"profit":3943800,"roi":0.6476500147797812,"bank":906600,"recentProfit":3000}},{"code":"1000-Р","budget":1000000,"kind":"Расширенный поиск","parts":[{"items":[18,"four_equal"],"targets":[200,40],"start":31,"stop":-60}],"stats":{"profit":12076200,"roi":0.5643980819382519,"bank":981600,"recentProfit":-976200}},{"code":"1100-С","budget":1100000,"kind":"Суммы","parts":[{"items":[15,17],"targets":[10,70],"start":23,"stop":-5}],"stats":{"profit":6642600,"roi":0.5045344756870073,"bank":1063200,"recentProfit":-928200}},{"code":"1100-Д","budget":1100000,"kind":"Смешанный","parts":[{"items":[14,25,"two_by_three"],"targets":[100,90,60],"start":67,"stop":-50}],"stats":{"profit":3620400,"roi":0.6088799192734612,"bank":946200,"recentProfit":10200}},{"code":"1100-П","budget":1100000,"kind":"Без превышения","parts":[{"items":[25,28],"targets":[70,60],"start":63,"stop":-70}],"stats":{"profit":2880600,"roi":0.5275244478628722,"bank":1067400,"recentProfit":5400}},{"code":"1200-С","budget":1200000,"kind":"Суммы","parts":[{"items":[15,17],"targets":[30,80],"start":24,"stop":-5}],"stats":{"profit":7401000,"roi":0.5685117758215421,"bank":1161000,"recentProfit":-1003800}},{"code":"1200-Д","budget":1200000,"kind":"Смешанный","parts":[{"items":[17,"only_123"],"targets":[80,0],"start":47,"stop":-70}],"stats":{"profit":7899600,"roi":0.5674021720393035,"bank":1132800,"recentProfit":14400}},{"code":"1200-П","budget":1200000,"kind":"Без превышения","parts":[{"items":[25,27,"only_123"],"targets":[70,0,90],"start":63,"stop":-70}],"stats":{"profit":2458200,"roi":0.41238047307498743,"bank":921000,"recentProfit":7800}},{"code":"1300-С","budget":1300000,"kind":"Суммы","parts":[{"items":[10,17],"targets":[30,80],"start":24,"stop":-70}],"stats":{"profit":6648600,"roi":0.43662082824382364,"bank":1131000,"recentProfit":-1025400}},{"code":"1300-Д","budget":1300000,"kind":"Смешанный","parts":[{"items":[14,17,24,"only_456"],"targets":[80,30,80,70],"start":6,"stop":-5}],"stats":{"profit":5028000,"roi":0.33482499600447496,"bank":1230600,"recentProfit":-1054200}},{"code":"1300-П","budget":1300000,"kind":"Без превышения","parts":[{"items":[25,27,33],"targets":[70,5,0],"start":62,"stop":-50}],"stats":{"profit":3762000,"roi":0.38390889052167526,"bank":1264800,"recentProfit":-4200}},{"code":"1400-С","budget":1400000,"kind":"Суммы","parts":[{"items":[17,21],"targets":[90,20],"start":25,"stop":20}],"stats":{"profit":8853000,"roi":0.5252198056455345,"bank":1388400,"recentProfit":-1161600}},{"code":"1400-Д","budget":1400000,"kind":"Смешанный","parts":[{"items":[17,"only_123"],"targets":[100,0],"start":48,"stop":-70}],"stats":{"profit":13834200,"roi":0.7684898176848982,"bank":1320600,"recentProfit":13200}},{"code":"1400-П","budget":1400000,"kind":"Без превышения","parts":[{"items":[25,27,28],"targets":[90,5,40],"start":65,"stop":5}],"stats":{"profit":5284800,"roi":0.6468860164512339,"bank":1355400,"recentProfit":30000}},{"code":"1500-С","budget":1500000,"kind":"Суммы","parts":[{"items":[15,17],"targets":[10,80],"start":23,"stop":-5}],"stats":{"profit":9580200,"roi":0.589470963931037,"bank":1396200,"recentProfit":-1224600}},{"code":"1500-Д","budget":1500000,"kind":"Смешанный","parts":[{"items":[22,25,"only_even"],"targets":[5,80,60],"start":65,"stop":-50}],"stats":{"profit":2978400,"roi":0.518108756914727,"bank":1042200,"recentProfit":1200}},{"code":"1500-П","budget":1500000,"kind":"Без превышения","parts":[{"items":[25,27,28],"targets":[90,100,10],"start":65,"stop":-10}],"stats":{"profit":5349000,"roi":0.6173395194238626,"bank":1353000,"recentProfit":13800}},{"code":"1600-С","budget":1600000,"kind":"Суммы","parts":[{"items":[15,17],"targets":[10,80],"start":23,"stop":-5}],"stats":{"profit":9580200,"roi":0.589470963931037,"bank":1396200,"recentProfit":-1224600}},{"code":"1600-Д","budget":1600000,"kind":"Смешанный","parts":[{"items":[20,"two_by_three"],"targets":[70,40],"start":35,"stop":-70}],"stats":{"profit":6081000,"roi":0.43503455380521094,"bank":1513800,"recentProfit":7800}},{"code":"1600-П","budget":1600000,"kind":"Без превышения","parts":[{"items":[25,27,28],"targets":[90,100,10],"start":65,"stop":-10}],"stats":{"profit":5349000,"roi":0.6173395194238626,"bank":1353000,"recentProfit":13800}},{"code":"1700-С","budget":1700000,"kind":"Суммы","parts":[{"items":[15,17],"targets":[20,90],"start":24,"stop":15}],"stats":{"profit":11946000,"roi":0.6162178891983906,"bank":1663800,"recentProfit":-1464600}},{"code":"1700-Д","budget":1700000,"kind":"Смешанный","parts":[{"items":[14,17,24,"only_456"],"targets":[100,0,80,60],"start":6,"stop":-20}],"stats":{"profit":6217200,"roi":0.43335703232821715,"bank":1393200,"recentProfit":-1189800}},{"code":"1700-П","budget":1700000,"kind":"Без превышения","parts":[{"items":[25,27,28],"targets":[100,5,40],"start":65,"stop":5}],"stats":{"profit":6831000,"roi":0.7475868408956596,"bank":1669200,"recentProfit":30000}},{"code":"1800-С","budget":1800000,"kind":"Суммы","parts":[{"items":[15,17],"targets":[20,90],"start":24,"stop":25}],"stats":{"profit":11946000,"roi":0.6162178891983906,"bank":1663800,"recentProfit":-1464600}},{"code":"1800-Д","budget":1800000,"kind":"Смешанный","parts":[{"items":[25,27,28,"five_equal"],"targets":[100,0,60,60],"start":65,"stop":-50}],"stats":{"profit":6190200,"roi":0.728036130124903,"bank":1694400,"recentProfit":-6000}},{"code":"1800-П","budget":1800000,"kind":"Без превышения","parts":[{"items":[25,27],"targets":[80,40],"start":62,"stop":-30}],"stats":{"profit":6010800,"roi":0.537677114641477,"bank":1667400,"recentProfit":9600}},{"code":"1900-С","budget":1900000,"kind":"Суммы","parts":[{"items":[15,17],"targets":[30,90],"start":24,"stop":15}],"stats":{"profit":11569800,"roi":0.5822689253253616,"bank":1671600,"recentProfit":-1468800}},{"code":"1900-Д","budget":1900000,"kind":"Смешанный","parts":[{"items":[15,17,"only_even"],"targets":[100,80,10],"start":23,"stop":-10}],"stats":{"profit":12406800,"roi":0.6330904414916416,"bank":1680000,"recentProfit":1429800}},{"code":"1900-П","budget":1900000,"kind":"Без превышения","parts":[{"items":[25,27],"targets":[80,40],"start":62,"stop":-30}],"stats":{"profit":6010800,"roi":0.537677114641477,"bank":1667400,"recentProfit":9600}},{"code":"2000-С","budget":2000000,"kind":"Суммы","parts":[{"items":[15,17],"targets":[20,90],"start":24,"stop":15}],"stats":{"profit":11946000,"roi":0.6162178891983906,"bank":1663800,"recentProfit":-1464600}},{"code":"2000-Д","budget":2000000,"kind":"Смешанный","parts":[{"items":[25,27,28,"five_equal"],"targets":[100,0,60,60],"start":65,"stop":-50}],"stats":{"profit":6190200,"roi":0.728036130124903,"bank":1694400,"recentProfit":-6000}},{"code":"2000-П","budget":2000000,"kind":"Без превышения","parts":[{"items":[25,27,28],"targets":[100,100,10],"start":65,"stop":-15}],"stats":{"profit":6925800,"roi":0.7294154818325435,"bank":1666800,"recentProfit":13800}},{"code":"2000-Т","budget":2000000,"kind":"Только допигры","parts":[{"items":["all_six","four_equal","two_by_three"],"targets":[70,5,90],"start":41,"stop":-20}],"stats":{"profit":7892400,"roi":0.3267100491778849,"bank":1948800,"recentProfit":360000}}];
+const STRATEGY_READY_INDEX=new Map(STRATEGY_READY_CATALOG.map(x=>[x.code,x]));
+function strategyReadyCode(value){return STRATEGY_READY_INDEX.has(value)?value:''}
+function strategyReadyTag(p){
+  const tag=p?.readyPreset,source=STRATEGY_READY_INDEX.get(tag?.code);
+  return source&&Number.isInteger(tag.index)&&tag.index>=0&&tag.index<source.parts.length?{code:tag.code,index:tag.index}:null;
+}
+function strategyReadyMembers(code){return STRATEGY_STORE.profiles.filter(p=>p.readyPreset?.code===code)}
+function strategyReadyLayer(code){return STRATEGY_STORE.layers.find(l=>l.presetCode===code)||null}
+function strategyReadyPresence(code){
+  const source=STRATEGY_READY_INDEX.get(code),list=strategyReadyMembers(code),layer=strategyReadyLayer(code);
+  if(!source||!list.length)return 'none';
+  return layer&&list.length===source.parts.length&&new Set(list.map(p=>p.readyPreset.index)).size===source.parts.length&&list.every(p=>p.layerId===layer.id)?'complete':'partial';
+}
+function strategyReadyUniqueName(base,extra=[]){
+  const used=new Set([...STRATEGY_STORE.layers,...extra].map(l=>strategyLayerNameKey(l.name)));
+  if(!used.has(strategyLayerNameKey(base)))return base;
+  for(let n=2;;n++){
+    const suffix=' ('+n+')',name=base.slice(0,60-suffix.length)+suffix;
+    if(!used.has(strategyLayerNameKey(name)))return name;
+  }
+}
+function strategyReadyNewLayer(source,extra=[],name='Готовые · '+source.code,limit=source.budget){
+  let id;
+  do{id=strategyLayerId()}while(extra.some(l=>l.id===id));
+  return {id,name:strategyReadyUniqueName(strategyLayerName(name)||'Готовые · '+source.code,extra),dailyBudget:limit,presetCode:source.code};
+}
+function strategyReadyReconcile(){
+  const layers=new Map(STRATEGY_STORE.layers.filter(l=>l.presetCode).map(l=>[l.id,l]));
+  for(const p of STRATEGY_STORE.profiles){
+    const layer=layers.get(p.layerId);
+    if(layer&&p.readyPreset?.code!==layer.presetCode){p.layerId=STRATEGY_LAYER_NONE;p.active=false}
+    if(p.readyPreset&&p.readyPreset.code!==layer?.presetCode)p.active=false;
+  }
+  for(const code of new Set(STRATEGY_STORE.profiles.map(p=>p.readyPreset?.code).filter(Boolean))){
+    const group=strategyReadyMembers(code);
+    if(strategyReadyPresence(code)!=='complete'||group.some(p=>!p.active||!strategyHasGames(p.config))){
+      for(const p of group)p.active=false;
+    }
+    if(group.length>1&&strategyReadyPresence(code)==='complete'){
+      const reference=group.find(p=>p.readyPreset.index===0)||group[0];
+      for(const p of group)if(p!==reference&&strategyPeriodSignature(p)!==strategyPeriodSignature(reference))strategyCopyPeriod(reference,p);
+    }
+  }
+}
+function strategyReadyConfig(part){
+  if(!Array.isArray(part.items)||!Array.isArray(part.targets)||!part.items.length||part.items.length!==part.targets.length||
+     new Set(part.items).size!==part.items.length||!Number.isInteger(part.start)||multiNormaliseDayStart(part.start)!==part.start||
+     !Number.isFinite(part.stop)||part.stop< -100||part.stop>10000||part.items.some((x,i)=>!multiLadderItem(x)||!multiValidItemTarget(x,part.targets[i])))return null;
+  const sums=part.items.filter(x=>typeof x==='number'),extras=part.items.filter(x=>typeof x==='string');
+  const itemTargets=Object.fromEntries(part.items.map((x,i)=>[x,part.targets[i]]));
+  return {sums,extras,itemTargets,price:600,target:0,dayStartPos:part.start,stopPct:part.stop,mode:'today',skipDate:multiTodayDate()};
+}
+function strategyReadyFreshProfile(source,i,config,layer){
+  const part=source.parts[i],join=part.items.map(multiLabel).join(' + '),suffix=source.parts.length>1?' · набор '+(i+1):'';
+  return strategyNormalise({name:source.code+suffix+' · '+join,pinned:true,active:false,layerId:layer.id,readyPreset:{code:source.code,index:i},config},layer.id);
+}
+function strategyAddReadyPresets(codes){
+  const result={added:[],skipped:[],errors:[]};
+  if(!Array.isArray(codes))return result;
+  let first=null;
+  for(const code of new Set(codes)){
+    const source=STRATEGY_READY_INDEX.get(code);
+    if(!source){result.errors.push('Выбранной тактики нет в каталоге.');continue}
+    if(strategyReadyPresence(code)==='complete'){result.skipped.push(code);continue}
+    const originals=strategyReadyMembers(code);
+    let layer=strategyReadyLayer(code);
+    if(originals.some(p=>p.layerId!==layer?.id)||new Set(originals.map(p=>p.readyPreset.index)).size!==originals.length||
+       layer&&strategyVisibleProfiles(layer.id).some(p=>p.readyPreset?.code!==code)){
+      result.errors.push(code+': проверьте существующие карточки тактики и её слой.');continue;
+    }
+    const configs=source.parts.map(strategyReadyConfig);
+    if(configs.some(c=>!c)){result.errors.push(code+': настройки не прошли проверку.');continue}
+    const fresh=!layer;
+    if(fresh)layer=strategyReadyNewLayer(source);
+    const occupied=new Set(originals.map(p=>p.readyPreset.index)),created=[];
+    for(let i=0;i<configs.length;i++)if(!occupied.has(i)){
+      const p=strategyReadyFreshProfile(source,i,configs[i],layer);
+      if(originals.length)strategyCopyPeriod(originals[0],p);
+      created.push(p);
+    }
+    if(!created.length)continue;
+    if(fresh)STRATEGY_STORE.layers.push(layer);
+    for(const p of originals)p.active=false;
+    STRATEGY_STORE.profiles.push(...created);
+    first??=created[0];
+    result.added.push(code);
+  }
+  if(first)strategyLayerSwitch(result.added.length===1?first.layerId:STRATEGY_LAYER_ALL,first.id);
+  return result;
+}
+function strategyImportReadyBackup(ready,layers){
+  const newProfiles=[],sourceById=new Map(layers.map(l=>[l.id,l]));
+  const codes=new Set(ready.map(p=>strategyReadyTag(p)?.code).filter(Boolean));
+  for(const code of codes){
+    const source=STRATEGY_READY_INDEX.get(code),origin=ready.filter(p=>strategyReadyTag(p)?.code===code);
+    const sourceLayer=sourceById.get(origin[0].layerId);
+    if(sourceLayer?.presetCode!==code||origin.some(p=>p.layerId!==sourceLayer.id))continue;
+    const existing=strategyReadyMembers(code);
+    let layer=strategyReadyLayer(code);
+    if(existing.some(p=>p.layerId!==layer?.id))continue;
+    const indices=new Set(existing.map(p=>p.readyPreset.index)),created=[];
+    for(const src of origin){
+      const {index}=strategyReadyTag(src);
+      if(indices.has(index))continue;
+      if(!layer){
+        layer=strategyReadyNewLayer(source,[],sourceLayer.name,sourceLayer.dailyBudget);
+        STRATEGY_STORE.layers.push(layer);
+      }
+      const p=strategyNormalise({...src,id:strategyId(),layerId:layer.id,active:false});
+      if(existing.length)strategyCopyPeriod(existing[0],p);
+      created.push(p);indices.add(index);
+    }
+    if(created.length){
+      existing.forEach(p=>p.active=false);
+      newProfiles.push(...created);
+    }
+  }
+  return newProfiles;
+}
+function strategyReadyRunScope(p){
+  const code=p?.readyPreset?.code;
+  return !code?[p]:strategyReadyPresence(code)==='complete'?strategyReadyMembers(code):[];
+}
+function strategyPauseProfile(p){
+  if(!p)return;
+  const code=p.readyPreset?.code;
+  for(const x of code?strategyReadyMembers(code):[p])x.active=false;
+  strategyPersist();strategyRender();
+}
+
 function strategyLayerName(value){return typeof value==='string'?value.trim().replace(/\s+/g,' ').slice(0,60):''}
 function strategyLayerNameKey(name){return name.toLocaleLowerCase('ru')}
 function strategyLayerNameReserved(name){return ['все наборы','без слоя'].includes(strategyLayerNameKey(name))}
+function strategyLayerBudgetValue(raw){
+  if(raw==null)return 0;
+  if(typeof raw!=='string'&&typeof raw!=='number')return null;
+  const value=String(raw).trim().replace(/\s+/g,'');
+  if(value==='')return 0;
+  if(!/^\d+$/.test(value))return null;
+  const limit=Number(value);
+  return Number.isSafeInteger(limit)?limit:null;
+}
 function strategyNormaliseLayers(values){
-  const layers=[],ids=new Set(),names=new Set();
+  const layers=[],ids=new Set(),names=new Set(),presetCodes=new Set();
   for(const x of Array.isArray(values)?values:[]){
     const id=x?.id,name=strategyLayerName(x?.name),key=strategyLayerNameKey(name);
     if(typeof id!=='string'||!/^layer_[a-z0-9_]{1,80}$/.test(id)||!name||strategyLayerNameReserved(name)||ids.has(id)||names.has(key))continue;
-    layers.push({id,name});ids.add(id);names.add(key);
+    const presetCode=strategyReadyCode(x.presetCode);
+    if(presetCode&&presetCodes.has(presetCode))continue;
+    layers.push({id,name,dailyBudget:strategyLayerBudgetValue(x.dailyBudget)??0,...(presetCode?{presetCode}:{})});
+    ids.add(id);names.add(key);if(presetCode)presetCodes.add(presetCode);
   }
   return layers;
 }
@@ -2245,12 +2463,13 @@ function strategyLayerEdit(id){
     alert('Введите новое непустое название. Названия слоёв не должны повторяться.');return;
   }
   if(target){target.name=name;strategyPersist();strategyRender();return}
-  const layer={id:strategyLayerId(),name};
+  const layer={id:strategyLayerId(),name,dailyBudget:0};
   STRATEGY_STORE.layers.push(layer);strategyLayerSwitch(layer.id);
 }
 function strategyLayerDelete(){
   const x=strategyGetLayer(STRATEGY_STORE.activeLayer);if(!x)return;
   const members=strategyVisibleProfiles(x.id);
+  if(x.presetCode&&members.length){alert('Сначала удалите карточки готовой тактики из слоя.');return}
   if(!confirm(`Удалить слой «${x.name}»? Его наборы сохранятся во вкладке «Без слоя».`))return;
   for(const p of members)p.layerId=STRATEGY_LAYER_NONE;
   STRATEGY_STORE.layers=STRATEGY_STORE.layers.filter(layer=>layer.id!==x.id);
@@ -2259,6 +2478,7 @@ function strategyLayerDelete(){
 }
 function strategyLayerAssign(profile,id){
   if(!profile||!strategyLayerExists(id)||id===STRATEGY_LAYER_ALL)return;
+  if(profile.readyPreset||strategyGetLayer(id)?.presetCode){strategyRender();return}
   profile.layerId=id;
   strategyChooseLayerSet(profile.id);
   strategyPersist();strategyRender();
@@ -2270,8 +2490,17 @@ function strategyLayerControls(profiles){
     const checked=id===active,count=checked?profiles.length:strategyVisibleProfiles(id).length;
     return `<button class="btn strategyLayerTab${checked?' primary':''}" type="button" data-strategy-layer="${id}" aria-pressed="${checked}"><span>${strategyEscape(strategyLayerTitle(id))}</span><small>${count}</small></button>`;
   }).join('');
-  const editable=!!strategyGetLayer(active);
-  $('strategyLayerRename').disabled=!editable;$('strategyLayerDelete').disabled=!editable;
+  const layer=strategyGetLayer(active),editable=!!layer;
+  const budgetForm=$('strategyLayerBudgetForm'),budgetInput=$('strategyLayerBudgetInput');
+  budgetForm.hidden=!editable;budgetInput.disabled=!editable;
+  budgetInput.setCustomValidity('');budgetInput.value=layer?.dailyBudget>0?String(layer.dailyBudget):'';
+  $('strategyLayerBudgetNote').textContent=layer?.dailyBudget>0
+    ?`Лимит слоя: ${calcMoney(layer.dailyBudget)} за день. Пусто или 0 — без ограничения.`
+    :'Пусто или 0 — без ограничения. Чтобы задать лимит, введите сумму в рублях и нажмите «Применить».';
+  $('strategyDeleteAll').disabled=!STRATEGY_STORE.profiles.length&&!STRATEGY_STORE.layers.length;
+  $('strategyLayerRename').disabled=!editable;
+  $('strategyLayerDelete').disabled=!editable||!!(layer?.presetCode&&profiles.length);
+  $('strategyLayerDelete').title=layer?.presetCode&&profiles.length?'Сначала удалите карточки готовой тактики.':'';
   $('strategyRunAll').textContent=active===STRATEGY_LAYER_ALL?'Рассчитать все наборы':'Рассчитать наборы слоя';
   $('strategyEmpty').textContent=active===STRATEGY_LAYER_ALL
     ?'Нажмите «Новый набор» или перенесите выбранный набор из «Мульти Ставок».'
@@ -2280,11 +2509,13 @@ function strategyLayerControls(profiles){
 function strategyLoad(saved){
   STRATEGY_STORE.layers=strategyNormaliseLayers(saved.layers);
   STRATEGY_STORE.applyPeriodToAll=!!saved.applyPeriodToAll;
+  STRATEGY_STORE.periodByLayer={};STRATEGY_STORE.selectedByLayer={};
   const used=new Set();
   STRATEGY_STORE.profiles=saved.profiles.map(strategyNormalise).filter(p=>{
     if(!p||used.has(p.id))return false;
     used.add(p.id);return true;
   });
+  strategyReadyReconcile();
   const active=strategyLayerExists(saved.activeLayer)?saved.activeLayer:STRATEGY_LAYER_ALL;
   STRATEGY_STORE.activeLayer=active;
   for(const id of [STRATEGY_LAYER_ALL,STRATEGY_LAYER_NONE,...STRATEGY_STORE.layers.map(x=>x.id)]){
@@ -2298,24 +2529,34 @@ function strategyImportProfiles(data){
   if(data?.version!==1||!Array.isArray(data.profiles))throw Error('Нужен файл экспорта наборов стратегий.');
   const sourceProfiles=data.profiles.filter(x=>x&&typeof x==='object'&&x.config);
   if(!sourceProfiles.length)throw Error('В файле нет наборов.');
-  const layerIdByName=new Map(STRATEGY_STORE.layers.map(x=>[strategyLayerNameKey(x.name),x.id]));
+  const layers=strategyNormaliseLayers(data.layers);
+  const regular=sourceProfiles.filter(p=>!strategyReadyTag(p)),ready=sourceProfiles.filter(strategyReadyTag);
+  const active=STRATEGY_STORE.activeLayer,shared=strategySharedPeriod()?strategyCurrent():null;
+  const layerIdByName=new Map(STRATEGY_STORE.layers.filter(x=>!x.presetCode).map(x=>[strategyLayerNameKey(x.name),x.id]));
   const importedLayers=new Map(),layersToAdd=[];
-  for(const src of strategyNormaliseLayers(data.layers)){
+  for(const src of layers.filter(x=>!x.presetCode)){
     const key=strategyLayerNameKey(src.name);
     let id=layerIdByName.get(key);
-    if(!id){id=strategyLayerId();layerIdByName.set(key,id);layersToAdd.push({id,name:src.name})}
+    if(!id){
+      id=strategyLayerId();
+      layerIdByName.set(key,id);
+      layersToAdd.push({id,name:strategyReadyUniqueName(src.name,layersToAdd),dailyBudget:src.dailyBudget});
+    }
     importedLayers.set(src.id,id);
   }
-  const active=STRATEGY_STORE.activeLayer,shared=strategySharedPeriod()?strategyCurrent():null;
   STRATEGY_STORE.layers.push(...layersToAdd);
-  const added=sourceProfiles.map(src=>{
-    const layerId=src.layerId===undefined?strategyAssignedLayer(active):(importedLayers.get(src.layerId)??STRATEGY_LAYER_NONE);
+  const added=regular.map(src=>{
+    const defaultLayer=strategyGetLayer(active)?.presetCode?STRATEGY_LAYER_NONE:strategyAssignedLayer(active);
+    const layerId=src.layerId===undefined?defaultLayer:(importedLayers.get(src.layerId)??STRATEGY_LAYER_NONE);
     const p=strategyNormalise({...src,id:strategyId(),layerId});
     p.active=false;
     if(shared&&(active===STRATEGY_LAYER_ALL||active===layerId)){strategyCopyPeriod(shared,p);p.active=strategyHasGames(p.config)}
     return p;
   });
+  added.push(...strategyImportReadyBackup(ready,layers));
+  if(!added.length){alert('Все доступные готовые тактики из файла уже добавлены.');return}
   STRATEGY_STORE.profiles.push(...added);
+  strategyReadyReconcile();
   const first=added[0];
   strategyLayerSwitch(active===STRATEGY_LAYER_ALL||first.layerId===active?active:first.layerId,first.id);
 }
@@ -2330,23 +2571,28 @@ function strategyWith(p,fn){
   MULTI_STATE=p.config;MULTI_TIMES=p.times;MULTI_BOUGHT=p.bought;MULTI_REENABLE=p.reenable;MULTI_SKIPPED=new Set(p.skipped);MULTI_START_SCOPE=p.scope||'all';STRATEGY_CONTEXT=p;
   try{return fn()}finally{strategyCapture(p);[MULTI_STATE,MULTI_TIMES,MULTI_BOUGHT,MULTI_REENABLE,MULTI_SKIPPED,MULTI_START_SCOPE,STRATEGY_CONTEXT]=prev}
 }
-function strategyNormalise(p){
+function strategyNormalise(p,layerOverride){
   if(!p||typeof p!=='object'||!p.config)return null;
   const c=p.config,nums=(Array.isArray(c.sums)?c.sums:[]).map(Number).filter(x=>Number.isInteger(x)&&x>=6&&x<=36);
   const start=v=>Number.isSafeInteger(Number(v))&&Number(v)>0?String(Number(v)):'';
   const num=(v,d,min,max)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):d;
   const starts={};if(c.itemStarts&&typeof c.itemStarts==='object')for(const [key,v]of Object.entries(c.itemStarts)){if(multiValidItem(multiParseItem(key))&&start(v))starts[key]=Number(v)}
-  return{id:typeof p.id==='string'?p.id:strategyId(),name:String(p.name||'Новый набор').slice(0,100),layerId:strategyAssignedLayer(p.layerId),pinned:!!p.pinned,active:!!p.active,scope:multiValidItem(multiParseItem(p.scope))?String(p.scope):'all',
+  const readyPreset=strategyReadyTag(p);
+  return{id:typeof p.id==='string'?p.id:strategyId(),name:String(p.name||'Новый набор').slice(0,100),layerId:typeof layerOverride==='string'?layerOverride:strategyAssignedLayer(p.layerId),...(readyPreset?{readyPreset}:{}),pinned:!!p.pinned,active:!!p.active,scope:multiValidItem(multiParseItem(p.scope))?String(p.scope):'all',
     config:{sums:[...new Set(nums)],extras:[...new Set((Array.isArray(c.extras)?c.extras:[]).filter(x=>MULTI_EXTRA_IDS.includes(x)))],pauses:multiNormalisePauses(c.pauses),itemStarts:starts,itemTargets:multiNormaliseItemTargets(c.itemTargets),...(c.itemLadders?{itemLadders:multiNormaliseLadders(c.itemLadders)}:{}),price:Math.round(num(c.price,600,1,10000000)),target:num(c.target,20,0,10000),stopPct:num(c.stopPct,0,-100,10000),stopOnAny:!!c.stopOnAny,stopOnOneSum:c.stopOnOneSum===true,dynamicLadder:c.dynamicLadder===true,mode:['today','day','interval','all'].includes(c.mode)?c.mode:'day',day:String(c.day||''),start:String(c.start||''),end:String(c.end||''),skipDate:String(c.skipDate||''),startDraw:start(c.startDraw),dayStartPos:multiNormaliseDayStart(c.dayStartPos)??1},
     times:p.times&&typeof p.times==='object'?p.times:{},bought:p.bought&&typeof p.bought==='object'?p.bought:{},reenable:p.reenable&&typeof p.reenable==='object'?p.reenable:{},skipped:Array.isArray(p.skipped)?p.skipped.map(String):[]};
 }
 function strategyId(){return 'set_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9)}
 function strategyHasGames(config){return !!(config.sums.length||config.extras.length||config.pauses.length)}
 function strategyAdd(config,name,marks=null,layer=STRATEGY_STORE.activeLayer){
-  const shared=strategySharedPeriod()?strategyCurrent():null;
-  const p=strategyNormalise({id:strategyId(),name,pinned:false,active:false,config:strategyClone(config),...(marks?strategyClone(marks):{}),layerId:layer});
+  const reserved=!!strategyGetLayer(layer)?.presetCode;
+  const shared=!reserved&&strategySharedPeriod()?strategyCurrent():null;
+  const p=strategyNormalise({id:strategyId(),name,pinned:false,active:false,config:strategyClone(config),...(marks?strategyClone(marks):{}),layerId:reserved?STRATEGY_LAYER_NONE:layer});
   if(shared){strategyCopyPeriod(shared,p);if(strategyHasGames(p.config))p.active=true}
-  STRATEGY_STORE.profiles.push(p);strategyChooseLayerSet(p.id);strategyPersist();strategyRender();return p;
+  STRATEGY_STORE.profiles.push(p);
+  if(reserved&&!strategyVisibleProfiles().includes(p))strategyLayerSwitch(p.layerId,p.id);
+  else{strategyChooseLayerSet(p.id);strategyPersist();strategyRender()}
+  return p;
 }
 function strategyTransfer(){
   if(!multiItems().length){alert('Сначала выберите игры или паузы в «Мульти Ставках».');return}
@@ -2357,9 +2603,28 @@ function strategySelect(id){if(!strategyVisibleProfiles().some(p=>p.id===id))ret
 function strategyRemove(id){
   const p=STRATEGY_STORE.profiles.find(p=>p.id===id);if(!p)return;
   if(!confirm(`Удалить набор «${p.name}» и его отметки? Остальные стратегии останутся.`))return;
+  if(p.readyPreset)for(const peer of strategyReadyMembers(p.readyPreset.code))peer.active=false;
   STRATEGY_STORE.profiles=STRATEGY_STORE.profiles.filter(x=>x.id!==id);
   strategyChooseLayerSet(STRATEGY_STORE.selected);
   strategyPersist();strategyRender();
+}
+function strategyDeleteAll(){
+  const previous=STRATEGY_STORE,profiles=previous.profiles.length,layers=previous.layers.length;
+  if(!profiles&&!layers)return false;
+  const counts=`Наборов: ${fmt(profiles)}. Слоёв: ${fmt(layers)}.`;
+  if(!confirm(`Удалить все наборы и слои? ${counts}\n\nБудут удалены их отметки и лимиты. Архив тиражей и каталог «Готовые ставки» сохранятся.\n\nЕсли хотите оставить копию, отмените удаление и нажмите «Экспорт наборов».`))return false;
+  STRATEGY_STORE=strategyEmptyStore();
+  if(!strategyPersist()){
+    STRATEGY_STORE=previous;
+    $('strategyStorageStatus').textContent='Не удалось сохранить удаление. Наборы и слои сохранены.';
+    return false;
+  }
+  STRATEGY_READY_UI.checked.clear();
+  STRATEGY_READY_UI.message='';
+  strategyRender();
+  $('strategyStorageStatus').textContent=`Удаление завершено. ${counts}`;
+  if(document.activeElement===$('strategyDeleteAll'))$('strategyNew').focus({preventScroll:true});
+  return true;
 }
 function strategySyncConfigDates(p){
   const dates=[...(S.dates||[])].sort((a,b)=>liveDateValue(a)-liveDateValue(b)),c=p.config;
@@ -2376,6 +2641,116 @@ function strategyDates(p){
   }
 }
 function strategyResult(p){return strategyWith(p,()=>multiCompute())}
+function strategyLayerPrice(profile){return Math.max(1,Math.round(Number(profile.config.price)||600))}
+function strategyLayerLimit(profile){return strategyGetLayer(profile.layerId)?.dailyBudget||0}
+function strategyLayerDay(profiles,date,limit,live=false,proposed=new Map()){
+  const out=new Map(),rows=multiDayEntries(date),fallback=(S.entries.at(-1)?.id||0)+1;
+  const run=(p,cut)=>strategyWith(p,()=>multiRunDay(date,rows,strategyLayerPrice(p),live,fallback,cut));
+  const baskets=new Map();
+  let nextCost=0,nextDraw=null;
+  for(const p of profiles){
+    const pre=proposed.get(p.id),d=pre&&pre.date===date&&pre.live===live?pre:run(p);
+    out.set(p.id,d);
+    if(!limit)continue;
+    const price=strategyLayerPrice(p);
+    for(const row of d.history){
+      const draw=Number(row.draw),cost=row.thisStakeTickets*price;
+      if(cost>0)baskets.set(draw,(baskets.get(draw)||0)+cost);
+    }
+    if(live){
+      nextDraw=d.nextDraw;
+      for(const ticket of Object.values(d.next))nextCost+=ticket.amount;
+    }
+  }
+  if(!limit)return out;
+  let used=0,stopDraw=null,cost=0,pending=false;
+  // Each proposed stake depends only on the prefix of this set's history.
+  // Therefore the first unaffordable draw is found without using any of its outcomes.
+  for(const [draw,stake] of [...baskets].sort((a,b)=>a[0]-b[0])){
+    if(stake>limit-used){stopDraw=draw;cost=stake;break}
+    used+=stake;
+  }
+  if(stopDraw===null&&live&&nextCost>limit-used){
+    stopDraw=nextDraw;cost=nextCost;pending=true;
+  }
+  const layerBudget={limit,used,remaining:limit-used,stopDraw,cost,pending,nextDraw,nextCost:stopDraw===null?nextCost:0};
+  for(const p of profiles){
+    let d=out.get(p.id);
+    // Keep an earlier stop caused by the set's own strategy.
+    if(stopDraw!==null&&(!d.stopReason||Number(d.stopDraw)>=stopDraw)){
+      if(pending&&!d.stopReason){
+        d={...d,stopReason:'layerBudget',stopDraw,stopPos:rows.length+1,next:{},nextActive:new Set(),
+          nextPausePlan:null,nextDynamicLadder:false,nextDynamicIssue:'',waitingForStart:false,waitingForDayStart:false};
+      }else if(!pending){
+        d=run(p,layerBudget);
+      }
+    }
+    out.set(p.id,{...d,layerBudget});
+  }
+  return out;
+}
+function strategyBuildResults(profiles,focus=null){
+  const pool=profiles.filter(p=>p.active||p===focus),raw=new Map(),results=new Map();
+  for(const p of pool){const data=strategyResult(p);raw.set(p.id,data);results.set(p.id,data)}
+  const layerGroups=new Map(),today=multiTodayDate();
+  const groupFor=p=>{
+    const limit=strategyLayerLimit(p);
+    if(!limit)return null;
+    if(!layerGroups.has(p.layerId))layerGroups.set(p.layerId,{limit,liveProfiles:[],dates:new Map()});
+    return layerGroups.get(p.layerId);
+  };
+  for(const p of pool){
+    const data=raw.get(p.id),group=groupFor(p);
+    if(!group||!p.active||data.error)continue;
+    group.liveProfiles.push(p);
+    for(const d of data.days){
+      if(!group.dates.has(d.date))group.dates.set(d.date,new Map());
+      group.dates.get(d.date).set(p.id,d);
+    }
+  }
+  const replays=new Map();
+  const remember=(id,date,day)=>{
+    if(!replays.has(id))replays.set(id,new Map());
+    replays.get(id).set(date,day);
+  };
+  for(const group of layerGroups.values()){
+    const byId=new Map(group.liveProfiles.map(p=>[p.id,p]));
+    for(const [date,proposed] of group.dates){
+      // Report periods may differ. On the live day, every enabled set in
+      // the layer shares the remaining money even if its card views another period.
+      const live=date===today&&[...proposed.values()].some(d=>d.live);
+      const participants=live?group.liveProfiles:[...proposed.keys()].map(id=>byId.get(id));
+      const settled=strategyLayerDay(participants,date,group.limit,live,proposed);
+      for(const id of proposed.keys())remember(id,date,settled.get(id));
+    }
+  }
+  function preview(p,date,live,own){
+    const group=layerGroups.get(p.layerId),limit=strategyLayerLimit(p);
+    if(!limit)return strategyWith(p,()=>multiRunDay(date,multiDayEntries(date),strategyLayerPrice(p),live));
+    const proposed=new Map(group?.dates.get(date)||[]);
+    if(own)proposed.set(p.id,own);
+    const peers=(group?.liveProfiles||[]).filter(x=>x.id!==p.id&&(live||proposed.has(x.id)));
+    if(!p.active&&p.readyPreset&&strategyReadyPresence(p.readyPreset.code)==='complete'){
+      for(const x of strategyReadyMembers(p.readyPreset.code))if(x!==p&&!peers.includes(x))peers.push(x);
+    }
+    const day=strategyLayerDay([...peers,p],date,limit,live,proposed).get(p.id);
+    return p.active?day:{...day,layerPreview:true};
+  }
+  if(focus&&!focus.active&&strategyLayerLimit(focus)){
+    for(const d of raw.get(focus.id)?.days||[])remember(focus.id,d.date,preview(focus,d.date,d.live,d));
+  }
+  for(const p of pool){
+    const days=replays.get(p.id),original=raw.get(p.id);
+    if(days)results.set(p.id,strategyWith(p,()=>multiCompute((date,price,live,fallback)=>days.get(date)||multiRunDay(date,multiDayEntries(date),price,live,fallback))));
+    if(strategyLayerLimit(p)&&!original.error){
+      // The table may be opened on a date outside the report period. Its
+      // preview must obey the same cap without changing the saved results.
+      results.set(p.id,{...results.get(p.id),resolveTableDay:date=>preview(p,date,false)});
+    }
+  }
+  return results;
+}
+
 function strategyTotals(data){
   const r=data.current||data,days=data.days||[];let maxDraws=0,maxTickets=0;const drawCounts=new Set();
   for(const day of days){
@@ -2386,40 +2761,155 @@ function strategyTotals(data){
   return{stake:r.stake||0,payout:r.payout||0,profit:r.profit||0,roi:r.roi||0,secondMaxDraws,maxBank:Math.max(0,...days.map(d=>Number(d.stake)||0)),maxDraws,maxTickets,days,stale:!!(data.current?.archiveStale&&!data.current?.history.length),error:data.error||''};
 }
 function strategyRun(ids){
-  const chosen=STRATEGY_STORE.profiles.filter(p=>ids.includes(p.id));
-  if(chosen.some(p=>!strategyHasGames(p.config))){alert('В каждом запускаемом наборе должна быть хотя бы одна игра или пауза.');return}
+  const requested=STRATEGY_STORE.profiles.filter(p=>ids.includes(p.id));
+  const chosen=[...new Set(requested.flatMap(strategyReadyRunScope))];
+  const missing=requested.find(p=>p.readyPreset&&!strategyReadyRunScope(p).length);
+  if(missing)alert('Тактика '+missing.readyPreset.code+' неполная. Восстановите её в «Готовых ставках».');
+  if(chosen.some(p=>!strategyHasGames(p.config))){alert('В каждом запускаемом наборе должна быть хотя бы одна игра или пауза.');strategyRender();return}
   chosen.forEach(p=>p.active=true);strategyPersist();strategyRender();
 }
 function strategyPortfolio(results){
-  let stake=0,payout=0,included=0,maxBank=0,maxDraws=0,maxTickets=0,maxDate='',maxName='';const missing=[];
+  let stake=0,payout=0,included=0,maxBank=0,maxDraws=0,maxTickets=0,maxDate='',maxName='';const missing=[],layerSpends=new Map(),layerStops=new Set();
   for(const {profile,data} of results){
     const t=strategyTotals(data);
     if(t.error||t.stale||!t.days.length){missing.push(profile.name);continue}
     included++;stake+=t.stake;payout+=t.payout;maxDraws=Math.max(maxDraws,t.maxDraws);maxTickets=Math.max(maxTickets,t.maxTickets);
-    for(const day of t.days)if((Number(day.stake)||0)>maxBank){maxBank=Number(day.stake);maxDate=day.date;maxName=profile.name}
+    for(const day of t.days){
+      const spent=Number(day.stake)||0,key=profile.layerId+'|'+day.date;
+      if(spent>maxBank){maxBank=spent;maxDate=day.date;maxName=profile.name}
+      const previous=layerSpends.get(key)||0;
+      layerSpends.set(key,day.layerBudget?Math.max(previous,day.layerBudget.used):previous+spent);
+      if(day.layerBudget?.stopDraw!=null)layerStops.add(key);
+    }
   }
-  const profit=payout-stake;return{stake,payout,profit,roi:stake>0?profit/stake:null,maxBank,maxDraws,maxTickets,maxDate,maxName,included,missing,total:results.length};
+  const profit=payout-stake,maxLayerSpend=Math.max(0,...layerSpends.values());
+  return{stake,payout,profit,roi:stake>0?profit/stake:null,maxBank,maxDraws,maxTickets,maxDate,maxName,maxLayerSpend,layerStops:layerStops.size,included,missing,total:results.length};
 }
 function strategyPortfolioCard(profiles,cache){
   if(!profiles.length)return '';
   const enabled=profiles.filter(profile=>profile.active);
   const t=strategyPortfolio(enabled.map(profile=>({profile,data:cache.get(profile.id)}))),has=t.included>0||enabled.length===0;
   const money=value=>has?calcMoney(value):'—';
-  return `<article class="strategySet strategyPortfolio" id="strategyPortfolio"><h3>${STRATEGY_STORE.activeLayer===STRATEGY_LAYER_ALL?'Общая статистика':'Статистика слоя · '+strategyEscape(strategyLayerTitle(STRATEGY_STORE.activeLayer))}${t.missing.length?' · доступные данные':''}</h3><p class="multiSectionNote">Включённые наборы текущей вкладки, по выбранному периоду каждого. Приостановленные наборы исключены.</p><dl class="strategyPortfolioMetrics"><div><dt>Общая сумма ставок</dt><dd id="strategyTotalStake">${money(t.stake)}</dd></div><div><dt>Общие выплаты</dt><dd id="strategyTotalPayout">${money(t.payout)}</dd></div><div><dt>Общая прибыль</dt><dd id="strategyTotalProfit" class="${has?(t.profit>=0?'good':'bad'):''}">${has?calcMoney(t.profit,true):'—'}</dd></div><div><dt>Общий ROI</dt><dd id="strategyTotalRoi">${has&&t.roi!==null?calcPct(t.roi):'—'}</dd></div><div title="Самый большой банк отдельного набора за выбранный для него период"><dt>Максимальный банк среди наборов</dt><dd id="strategyTotalMaxBank">${money(t.maxBank)}</dd></div><div title="Наибольшее число сыгранных тиражей в одном дневном цикле среди всех наборов"><dt>Макс. тиражей в цикле среди наборов</dt><dd id="strategyTotalMaxDraws">${has?calcNumber(t.maxDraws):'—'}</dd></div><div title="Наибольшее число билетов на один тираж у отдельного набора, суммарно по его играм"><dt>Макс. билетов за тираж среди наборов</dt><dd id="strategyTotalMaxTickets">${has?calcNumber(t.maxTickets):'—'}</dd></div></dl><small>Включено наборов: ${enabled.length} из ${profiles.length}. Рассчитано: ${t.included} из ${t.total}.${enabled.length===0?' Нет включённых наборов.':''}${t.maxDate?' Максимальный банк у набора «'+strategyEscape(t.maxName)+'»: '+t.maxDate+'.':''}${t.missing.length?' Нет данных или не выбраны игры: '+t.missing.map(strategyEscape).join(', ')+'.':''}</small></article>`;
+  const layer=strategyGetLayer(STRATEGY_STORE.activeLayer);
+  const layerMetrics=layer?`<div title="Наибольшая сумма ставок всех включённых наборов слоя за одну дату"><dt>Максимум ставок слоя за день</dt><dd id="strategyTotalMaxLayerSpend">${Number.isFinite(t.maxLayerSpend)?money(t.maxLayerSpend):'—'}</dd></div>${layer.dailyBudget>0?`<div title="Количество дат, когда следующая общая ставка слоя превысила лимит"><dt>Дней со стопом по банку слоя</dt><dd id="strategyTotalLayerStops">${has&&Number.isFinite(t.layerStops)?calcNumber(t.layerStops):'—'}</dd></div>`:''}`:'';
+  return `<article class="strategySet strategyPortfolio" id="strategyPortfolio"><h3>${STRATEGY_STORE.activeLayer===STRATEGY_LAYER_ALL?'Общая статистика':'Статистика слоя · '+strategyEscape(strategyLayerTitle(STRATEGY_STORE.activeLayer))}${t.missing.length?' · доступные данные':''}</h3><p class="multiSectionNote">Включённые наборы текущей вкладки, по выбранному периоду каждого. Приостановленные наборы исключены.</p><dl class="strategyPortfolioMetrics"><div><dt>Общая сумма ставок</dt><dd id="strategyTotalStake">${money(t.stake)}</dd></div><div><dt>Общие выплаты</dt><dd id="strategyTotalPayout">${money(t.payout)}</dd></div><div><dt>Общая прибыль</dt><dd id="strategyTotalProfit" class="${has?(t.profit>=0?'good':'bad'):''}">${has?calcMoney(t.profit,true):'—'}</dd></div><div><dt>Общий ROI</dt><dd id="strategyTotalRoi">${has&&t.roi!==null?calcPct(t.roi):'—'}</dd></div><div title="Самый большой банк отдельного набора за выбранный для него период"><dt>Максимальный банк среди наборов</dt><dd id="strategyTotalMaxBank">${money(t.maxBank)}</dd></div>${layerMetrics}<div title="Наибольшее число сыгранных тиражей в одном дневном цикле среди всех наборов"><dt>Макс. тиражей в цикле среди наборов</dt><dd id="strategyTotalMaxDraws">${has?calcNumber(t.maxDraws):'—'}</dd></div><div title="Наибольшее число билетов на один тираж у отдельного набора, суммарно по его играм"><dt>Макс. билетов за тираж среди наборов</dt><dd id="strategyTotalMaxTickets">${has?calcNumber(t.maxTickets):'—'}</dd></div></dl><small>Включено наборов: ${enabled.length} из ${profiles.length}. Рассчитано: ${t.included} из ${t.total}.${enabled.length===0?' Нет включённых наборов.':''}${t.maxDate?' Максимальный банк у набора «'+strategyEscape(t.maxName)+'»: '+t.maxDate+'.':''}${t.missing.length?' Нет данных или не выбраны игры: '+t.missing.map(strategyEscape).join(', ')+'.':''}</small></article>`;
+}
+
+const STRATEGY_READY_UI={budget:0,checked:new Set(),message:''};
+
+function strategyReadyRows(){
+  const rows=typeof STRATEGY_READY_CATALOG==='undefined'?[]:STRATEGY_READY_CATALOG;
+  return Array.isArray(rows)?rows.filter(row=>row&&typeof row.code==='string'&&row.code&&Number.isSafeInteger(row.budget)&&row.budget>0&&Array.isArray(row.parts)&&row.parts.length):[];
+}
+function strategyReadyState(code){
+  const state=typeof strategyReadyPresence==='function'?strategyReadyPresence(code):'none';
+  return state==='complete'||state==='partial'?state:'none';
+}
+function strategyReadyItemLabel(item){
+  const raw=typeof item==='string'?(/^sum_(\d{1,2})$/.exec(item)?.[1]??item):item;
+  const parsed=multiParseItem(raw);
+  return strategyEscape(multiValidItem(parsed)?multiLabel(parsed):String(raw??'—'));
+}
+function strategyReadyPct(x,signed=false){
+  return Number.isFinite(x)?(signed&&x>0?'+':'')+fmt(x,1)+'%':'—';
+}
+function strategyReadyMetric(name,value){
+  return '<div><dt>'+strategyEscape(name)+'</dt><dd>'+strategyEscape(value)+'</dd></div>';
+}
+function strategyReadyCard(row,state){
+  const {code,parts}=row,s=row.stats||{};
+  const gameParts=parts.map((p,j)=>{
+    const entries=(p?.items||[]).map((item,i)=>strategyReadyItemLabel(item)+' · '+strategyReadyPct(p.targets?.[i]));
+    const title=parts.length>1?'Набор '+(j+1)+': ':'';
+    const start=Number.isInteger(p.start)&&p.start>1?'Старт с '+p.start+'-го тиража дня':'Старт с 1-го тиража дня';
+    const stop=p.stop===0?'Порог выключен':'Общий порог '+strategyReadyPct(p.stop,true);
+    return '<p class="strategyReadyPart">'+title+(entries.join(' / ')||'—')+'<small>'+start+' · '+stop+'</small></p>';
+  }).join('');
+  const addition=state==='complete'?'Добавлено':state==='partial'?'Часть уже добавлена; можно восстановить остальное':'';
+  const attrs=state==='complete'?' disabled':STRATEGY_READY_UI.checked.has(code)?' checked':'';
+  const metric=strategyReadyMetric;
+  return '<div class="strategyReadyCard" data-presence="'+state+'">'+
+    '<label class="strategyReadyCheck"><input type="checkbox" data-strategy-ready-code="'+strategyEscape(code)+'"'+attrs+'>'+strategyEscape(row.kind||'Вариант')+' · '+strategyEscape(code)+'</label>'+
+    (addition?'<span class="strategyReadyBadge">'+addition+'</span>':'')+gameParts+
+    '<dl class="strategyReadyMetrics">'+metric('Прибыль по архиву',Number.isFinite(s.profit)?calcMoney(s.profit,true):'—')+
+    metric('ROI по архиву',Number.isFinite(s.roi)?calcPct(s.roi):'—')+
+    metric('Макс. ставки за день',Number.isFinite(s.bank)?calcMoney(s.bank):'—')+
+    metric('Прибыль · 7–9 декабря',Number.isFinite(s.recentProfit)?calcMoney(s.recentProfit,true):'—')+'</dl></div>';
+}
+function strategyReadyUpdateButton(){
+  const add=$('strategyReadyAdd');
+  if(!add)return;
+  const n=STRATEGY_READY_UI.checked.size;
+  add.disabled=!n||typeof strategyAddReadyPresets!=='function';
+  add.textContent='Добавить отмеченные'+(n?' ('+fmt(n)+')':'');
+}
+function strategyReadyRender(){
+  const budget=$('strategyReadyBudget'), grid=$('strategyReadyOptions'), status=$('strategyReadyStatus');
+  if(!budget||!grid||!status)return;
+  const all=strategyReadyRows(),budgets=[...new Set(all.map(row=>row.budget))].sort((a,b)=>a-b);
+  if(!budgets.includes(STRATEGY_READY_UI.budget)){STRATEGY_READY_UI.budget=0;STRATEGY_READY_UI.checked.clear()}
+  const key=budgets.join(',');
+  if(budget.dataset.strategyReadyBudgetKey!==key){
+    budget.dataset.strategyReadyBudgetKey=key;
+    budget.innerHTML='<option value="">Выберите бюджет</option>'+budgets.map(x=>'<option value="'+x+'">'+strategyEscape(calcMoney(x))+'</option>').join('');
+  }
+  budget.value=STRATEGY_READY_UI.budget?String(STRATEGY_READY_UI.budget):'';
+  budget.disabled=!budgets.length;
+  const rows=all.filter(row=>row.budget===STRATEGY_READY_UI.budget).map(row=>({row,state:strategyReadyState(row.code)}));
+  const available=new Set(rows.filter(x=>x.state!=='complete').map(x=>x.row.code));
+  for(const code of STRATEGY_READY_UI.checked)if(!available.has(code))STRATEGY_READY_UI.checked.delete(code);
+  const oldCode=document.activeElement?.dataset?.strategyReadyCode;
+  grid.innerHTML=rows.map(({row,state})=>strategyReadyCard(row,state)).join('');
+  if(oldCode){
+    const same=[...grid.querySelectorAll('input[data-strategy-ready-code]')].find(x=>x.dataset.strategyReadyCode===oldCode);
+    if(same&&!same.disabled)same.focus({preventScroll:true});
+  }
+  const fallback=!budgets.length?'Каталог пока пуст.':!STRATEGY_READY_UI.budget?'Выберите точный дневной бюджет.':!available.size?'Все варианты для этого бюджета уже добавлены.':'Вариантов для бюджета: '+fmt(rows.length)+'.';
+  status.textContent=STRATEGY_READY_UI.message||fallback;
+  strategyReadyUpdateButton();
+}
+function strategyReadyBind(){
+  const budget=$('strategyReadyBudget'), grid=$('strategyReadyOptions'), add=$('strategyReadyAdd');
+  if(!budget||!grid||!add)return;
+  budget.onchange=()=>{
+    STRATEGY_READY_UI.budget=Number(budget.value)||0;STRATEGY_READY_UI.checked.clear();STRATEGY_READY_UI.message='';
+    strategyReadyRender();
+  };
+  grid.onchange=e=>{
+    const t=e.target.closest('input[data-strategy-ready-code]');
+    if(!t||t.disabled)return;
+    const code=t.dataset.strategyReadyCode;
+    if(!strategyReadyRows().some(row=>row.code===code&&row.budget===STRATEGY_READY_UI.budget)||strategyReadyState(code)==='complete'){strategyReadyRender();return}
+    if(t.checked)STRATEGY_READY_UI.checked.add(code);else STRATEGY_READY_UI.checked.delete(code);
+    strategyReadyUpdateButton();
+  };
+  add.onclick=()=>{
+    const codes=[...new Set(strategyReadyRows().filter(row=>row.budget===STRATEGY_READY_UI.budget&&STRATEGY_READY_UI.checked.has(row.code)&&strategyReadyState(row.code)!=='complete').map(row=>row.code))];
+    if(!codes.length||typeof strategyAddReadyPresets!=='function'){strategyReadyRender();return}
+    try{
+      const result=strategyAddReadyPresets(codes)||{};
+      const added=Array.isArray(result.added)?result.added:[];
+      const skipped=Array.isArray(result.skipped)?result.skipped:[];
+      const errors=Array.isArray(result.errors)?result.errors:[];
+      for(const code of [...added,...skipped])STRATEGY_READY_UI.checked.delete(code);
+      const message=[added.length?'Добавлено вариантов: '+fmt(added.length)+'.':'',skipped.length?'Пропущено вариантов: '+fmt(skipped.length)+'.':'',...errors.map(x=>String(x))].filter(Boolean).join(' ');
+      STRATEGY_READY_UI.message=message||'Варианты не добавлены.';
+    }catch(error){STRATEGY_READY_UI.message='Не удалось добавить варианты: '+String(error?.message||error)}
+    strategyReadyRender();
+  };
 }
 
 function strategyRender(){
   if(!$('strategyWorkspace'))return;
   const profiles=strategyVisibleProfiles(),p=strategyCurrent();
   strategyLayerControls(profiles);
+  strategyReadyRender();
   $('strategySaved').innerHTML='<option value="">Быстрый выбор сохранённого набора</option>'+profiles.filter(x=>x.pinned).map(x=>`<option value="${strategyEscape(x.id)}">${strategyEscape(x.name)}</option>`).join('');
   if(p?.pinned)$('strategySaved').value=p.id;
   $('strategyEditor').hidden=!p;$('strategyDrawPanel').hidden=!p;$('strategyEmpty').hidden=!!p;
   $('strategyRunAll').disabled=!profiles.length;
-  const cache=new Map();
   profiles.forEach(strategySyncConfigDates);
-  // Each calculation runs in an isolated context; profile flags never touch Multistakes.
-  for(const x of profiles)if(x.active||x.id===p?.id)cache.set(x.id,strategyResult(x));
+  const cache=strategyBuildResults(profiles,p);
   $('strategyCards').innerHTML=profiles.map(x=>{
     const data=cache.get(x.id),t=data?strategyTotals(data):null;
     return `<article class="strategySet ${x.id===p?.id?'selected':''}" data-strategy-card="${strategyEscape(x.id)}" tabindex="0" role="group" aria-label="Выбрать набор ${strategyEscape(x.name)}" aria-current="${x.id===p?.id?'true':'false'}"><div class="strategySetTop"><button class="strategySetName" data-strategy-select="${strategyEscape(x.id)}">${x.pinned?'★ ':''}${strategyEscape(x.name)}</button><label><input type="checkbox" data-strategy-active="${x.id}" ${x.active?'checked':''}> Расчёт включён</label></div><p>${x.config.sums.map(multiLabel).concat(x.config.extras.map(multiLabel),x.config.pauses.length?[multiPauseLabel(x.config.pauses)]:[]).map(strategyEscape).join(' · ')||'Игры не выбраны'}${STRATEGY_STORE.activeLayer===STRATEGY_LAYER_ALL?'<span class="chip strategyLayerBadge">'+strategyEscape(strategyLayerTitle(x.layerId))+'</span>':''}</p><small>${multiLadderSummary(x.config)}${x.config.dayStartPos>1?` · старт с ${x.config.dayStartPos}-го тиража дня`:''} · ${x.config.stopOnAny?'стоп при попадании; ':''}${x.config.stopOnOneSum?'стоп на одной сумме; ':''}${x.config.stopPct?'общий стоп '+(x.config.stopPct>0?'+':'')+x.config.stopPct+'%':'стоп по прибыли выключен'}</small><div class="strategyCardResult">${!x.active?'Не запущена':t?.error?strategyEscape(t.error):t?.stale?'Нет результатов за сегодня — обновите архив':`Ставки: ${calcMoney(t?.stake||0)} · Выплаты: ${calcMoney(t?.payout||0)}<br>Результат: <b class="${(t?.profit||0)>=0?'good':'bad'}">${calcMoney(t?.profit||0,true)}</b> · ROI ${calcPct(t?.roi||0)}<br><span title="Наибольшая сумма накопленных ставок в одном дневном цикле выбранного периода">Макс. банк за период: <b data-strategy-max-bank="${x.id}">${calcMoney(t?.maxBank||0)}</b></span><br><span title="Наибольшее число сыгранных тиражей в одном дневном цикле. Пропуски и строки до старта или после остановки не учитываются.">Макс. тиражей в цикле: <b data-strategy-max-draws="${x.id}">${calcNumber(t?.maxDraws||0)}</b></span><br><span title="Следующее меньшее уникальное число сыгранных тиражей после максимума за выбранный период. Повторения максимума не учитываются. Если второго значения нет — прочерк.">Предмакс. тиражей в цикле: <b data-strategy-second-max-draws="${x.id}">${t?.secondMaxDraws==null?'—':calcNumber(t.secondMaxDraws)}</b></span><br><span title="Максимальное количество билетов на один сыгранный тираж, суммарно по всем играм этого набора">Макс. билетов за тираж: <b data-strategy-max-tickets="${x.id}">${calcNumber(t?.maxTickets||0)}</b></span>`}</div><div class="toolbar"><button class="btn" data-strategy-select="${x.id}">Редактировать</button><button class="btn" data-strategy-delete="${x.id}">Удалить набор</button></div></article>`;
@@ -2430,12 +2920,17 @@ function strategyRender(){
   tableSet.disabled=activeProfiles.length===0;if(p)tableSet.value=p.id;
   if(!p){MULTI_TABLE_VIEW=null;MULTI_TABLE_ERROR='';return}
   strategyDates(p);const c=p.config;
-  $('strategyLayerAssignment').innerHTML=[{id:STRATEGY_LAYER_NONE},...STRATEGY_STORE.layers].map(({id})=>`<option value="${id}">${strategyEscape(strategyLayerTitle(id))}</option>`).join('');
+  const layerChoices=p.readyPreset?[{id:p.layerId}]:[{id:STRATEGY_LAYER_NONE},...STRATEGY_STORE.layers.filter(l=>!l.presetCode)];
+  $('strategyLayerAssignment').innerHTML=layerChoices.map(({id})=>`<option value="${id}">${strategyEscape(strategyLayerTitle(id))}</option>`).join('');
   $('strategyLayerAssignment').value=p.layerId;
+  $('strategyLayerAssignment').disabled=!!p.readyPreset;
+  $('strategyLayerAssignment').title=p.readyPreset?'У готовой тактики свой слой и дневной банк.':'';
+  $('strategyDuplicate').disabled=!!p.readyPreset;
+  $('strategyDuplicate').title=p.readyPreset?'Готовая тактика хранится один раз.':'';
   $('strategyName').value=p.name;$('strategyPrice').value=c.price;$('strategyTarget').value=c.target;
   $('strategyMode').value=c.mode;$('strategyStart').value=c.startDraw;$('strategyDayStart').value=c.dayStartPos;
   $('strategyPeriodAll').checked=strategySharedPeriod();
-  $('strategyPeriodScope').textContent=strategySharedPeriod()?'Общий период. Изменение режима или дат сразу пересчитывает все непустые наборы текущей вкладки.':'Индивидуальные периоды. Режим и даты меняются только у выбранного набора.';
+  $('strategyPeriodScope').textContent=strategySharedPeriod()?'Общий период для наборов текущей вкладки. Готовые тактики включаются вручную.':p.readyPreset&&strategyReadyMembers(p.readyPreset.code).length>1?'У обеих карточек этой тактики один период.':'Индивидуальные периоды. Режим и даты меняются только у выбранного набора.';
   $('strategyStopMode').value=c.stopPct!==0?(c.stopOnAny?'both':'profit'):(c.stopOnAny?'any':'off');
   $('strategyStopPct').value=c.stopPct;$('strategyStopPct').disabled=c.stopPct===0;
   $('strategyStopOnOneSum').checked=c.stopOnOneSum;
@@ -2449,8 +2944,10 @@ function strategyRender(){
   $('strategyPauses').innerHTML=multiPauseControls(c.pauses);
   let data=cache.get(p.id)||strategyResult(p),t=strategyTotals(data);
   const status=t.error?t.error:t.stale?'В архиве нет результатов за текущую дату. Суммы прибыли пока не рассчитаны.':`${p.active?'Расчёт включён':'Предварительный расчёт · набор не запущен'}. Ставки: ${calcMoney(t.stake)} · выплаты: ${calcMoney(t.payout)} · результат: ${calcMoney(t.profit,true)} · ROI ${calcPct(t.roi)}.`;
-  $('strategySummary').textContent=status+(c.stopOnOneSum&&(data.interval||data.allArchive)&&!t.error?` Стоп на одной сумме: ${fmt(data.oneSumStops)} дн.`:'');
-  $('strategyDailyBody').innerHTML=t.days.map(d=>`<tr><td><button class="multiOpenDay" data-strategy-date="${d.date}">${d.date}</button></td><td>${d.history.length}</td><td>${d.archiveStale?'—':calcMoney(d.stake)}</td><td>${d.archiveStale?'—':calcMoney(d.payout)}</td><td>${d.archiveStale?'—':calcMoney(d.profit,true)}</td><td>${multiDayStartStatus(d)||(d.waitingForStart?`Ожидание старта: ${multiWaitingStartLabel(d)}`:d.stopReason==='profit'?'СТОП '+(c.stopPct>0?'+':'')+c.stopPct+'%':d.stopReason==='any'?'СТОП по попаданию':d.stopReason==='all'?'Все игры сработали':d.stopReason==='dynamic'?d.dynamicIssue:d.stopReason==='oneSum'?`${multiOneSumStopText(d)} · №${d.stopDraw}`:'Цикл не закрыт')}${multiPauseBlockedText(d)}</td></tr>`).join('')||'<tr><td colspan="6">Нет дней для расчёта.</td></tr>';
+  const budgetDay=data.current||(t.days.length===1?t.days[0]:null), budgetFirst=t.days.find(d=>d.layerBudget?.limit>0);
+  const budgetSummary=budgetDay?.layerBudget?multiLayerBudgetText(budgetDay.layerBudget,budgetDay.stopReason==='layerBudget'):budgetFirst?`Дневной банк слоя: ${calcMoney(budgetFirst.layerBudget.limit)}. Дней со стопом по банку: ${fmt(t.days.filter(d=>d.stopReason==='layerBudget').length)}.`:'';
+  $('strategySummary').textContent=status+(c.stopOnOneSum&&(data.interval||data.allArchive)&&!t.error?` Стоп на одной сумме: ${fmt(data.oneSumStops)} дн.`:'')+(budgetSummary?' '+budgetSummary:'')+(budgetDay?.layerPreview?' Предпросмотр: набор приостановлен и не расходует общий банк.':'');
+  $('strategyDailyBody').innerHTML=t.days.map(d=>`<tr><td><button class="multiOpenDay" data-strategy-date="${d.date}">${d.date}</button></td><td>${d.history.length}</td><td>${d.archiveStale?'—':calcMoney(d.stake)}</td><td>${d.archiveStale?'—':calcMoney(d.payout)}</td><td>${d.archiveStale?'—':calcMoney(d.profit,true)}</td><td>${(d.stopReason==='layerBudget'?multiStatusText(d):'')||multiDayStartStatus(d)||(d.waitingForStart?`Ожидание старта: ${multiWaitingStartLabel(d)}`:d.stopReason==='profit'?'СТОП '+(c.stopPct>0?'+':'')+c.stopPct+'%':d.stopReason==='any'?'СТОП по попаданию':d.stopReason==='all'?'Все игры сработали':d.stopReason==='dynamic'?d.dynamicIssue:d.stopReason==='oneSum'?`${multiOneSumStopText(d)} · №${d.stopDraw}`:'Цикл не закрыт')}${multiPauseBlockedText(d)}</td></tr>`).join('')||'<tr><td colspan="6">Нет дней для расчёта.</td></tr>';
   strategyWith(p,()=>{
     const items=multiItems();if(MULTI_START_SCOPE!=='all'&&!items.includes(multiParseItem(MULTI_START_SCOPE)))MULTI_START_SCOPE='all';
     $('multiStartScope').innerHTML='<option value="all">Весь цикл · общий старт</option>'+items.map(item=>`<option value="${item}">${multiLabel(item)}</option>`).join('');$('multiStartScope').value=MULTI_START_SCOPE;
@@ -2471,16 +2968,21 @@ function strategyCopyPeriod(source,target){
 function strategyApplyPeriodToAll(source){
   if(!source)return;
   strategySyncConfigDates(source);
-  for(const p of strategyVisibleProfiles()){strategyCopyPeriod(source,p);if(strategyHasGames(p.config))p.active=true}
+  for(const p of strategyVisibleProfiles()){strategyCopyPeriod(source,p);if(!p.readyPreset&&strategyHasGames(p.config))p.active=true}
 }
 function strategyChange(fn){
   const p=strategyCurrent();if(!p)return;const before=strategyPeriodSignature(p);
   strategyWith(p,fn);
-  if(strategySharedPeriod()&&before!==strategyPeriodSignature(p))strategyApplyPeriodToAll(p);
+  if(before!==strategyPeriodSignature(p)){
+    if(p.readyPreset)for(const peer of strategyReadyMembers(p.readyPreset.code))if(peer!==p)strategyCopyPeriod(p,peer);
+    if(strategySharedPeriod())strategyApplyPeriodToAll(p);
+  }
+  if(p.readyPreset&&!strategyHasGames(p.config))for(const peer of strategyReadyMembers(p.readyPreset.code))peer.active=false;
   strategyPersist();strategyRender();
 }
 function strategyTableChange(e){
   const t=e.target;
+  if(t.classList.contains('multiBought')&&t.checked&&(t.dataset.layerBudgetBlocked==='true'||t.dataset.layerPreview==='true')){t.checked=false;return}
   strategyChange(()=>{
     if(t.classList.contains('multiStartMark'))multiSetStart(MULTI_START_SCOPE,t.checked?t.dataset.multiStartDraw:'');
     else if(t.classList.contains('multiTimeInput')){if(!multiSetTimeAnchor(t.dataset.multiTimeDate,Number(t.dataset.multiTimePos),t.value))alert('Введите время в формате ЧЧ:ММ.');}
@@ -2492,6 +2994,7 @@ function strategyInit(){
   try{const saved=JSON.parse(localStorage.getItem(STRATEGY_STORE_KEY)||'null');if(saved&&Array.isArray(saved.profiles))strategyLoad(saved)}
   catch(e){$('strategyStorageStatus').textContent='Не удалось прочитать сохранённые наборы. Можно импортировать настройки из файла.'}
   $('multiTransferSet').onclick=strategyTransfer;
+  strategyReadyBind();
   $('strategyLayers').onclick=e=>{
     const b=e.target.closest('[data-strategy-layer]');if(!b)return;
     const id=b.dataset.strategyLayer;strategyLayerSwitch(id);
@@ -2500,16 +3003,27 @@ function strategyInit(){
   $('strategyLayerNew').onclick=()=>strategyLayerEdit();
   $('strategyLayerRename').onclick=()=>strategyLayerEdit(STRATEGY_STORE.activeLayer);
   $('strategyLayerDelete').onclick=strategyLayerDelete;
+  $('strategyDeleteAll').onclick=strategyDeleteAll;
+  const budgetInput=$('strategyLayerBudgetInput');
+  budgetInput.oninput=()=>budgetInput.setCustomValidity('');
+  $('strategyLayerBudgetForm').onsubmit=e=>{
+    e.preventDefault();
+    const layer=strategyGetLayer(STRATEGY_STORE.activeLayer);
+    if(!layer)return;
+    const value=budgetInput.validity.badInput?null:strategyLayerBudgetValue(budgetInput.value===''?0:budgetInput.value);
+    if(value===null){budgetInput.setCustomValidity('Введите целое число рублей от 0.');budgetInput.reportValidity();return}
+    layer.dailyBudget=value;strategyPersist();strategyRender();
+  };
   $('strategyLayerAssignment').onchange=e=>strategyLayerAssign(strategyCurrent(),e.target.value);
   $('strategyNew').onclick=()=>strategyAdd({...strategyClone(MULTI_STATE),sums:[],extras:[],pauses:[],itemStarts:{},itemLadders:{},itemTargets:{},startDraw:'',dayStartPos:1,mode:'day',skipDate:'',stopOnAny:false,stopOnOneSum:false,dynamicLadder:false,stopPct:0},'Новый набор');
   $('strategySaved').onchange=e=>{if(e.target.value)strategySelect(e.target.value)};
   $('strategyName').onchange=e=>{const p=strategyCurrent();if(p){p.name=e.target.value.trim().slice(0,100)||'Новый набор';strategyPersist();strategyRender()}};
   $('strategyPin').onclick=()=>{const p=strategyCurrent();if(p){p.name=$('strategyName').value.trim().slice(0,100)||'Новый набор';p.pinned=true;strategyPersist();strategyRender()}};
   $('strategyUnpin').onclick=()=>{const p=strategyCurrent();if(p){p.pinned=false;strategyPersist();strategyRender()}};
-  $('strategyDuplicate').onclick=()=>{const p=strategyCurrent();if(p)strategyAdd(p.config,p.name+' · копия',{times:p.times,bought:p.bought,reenable:p.reenable,skipped:p.skipped,scope:p.scope},p.layerId)};
+  $('strategyDuplicate').onclick=()=>{const p=strategyCurrent();if(p&&!p.readyPreset)strategyAdd(p.config,p.name+' · копия',{times:p.times,bought:p.bought,reenable:p.reenable,skipped:p.skipped,scope:p.scope},p.layerId)};
   $('strategyDelete').onclick=()=>{const p=strategyCurrent();if(p)strategyRemove(p.id)};
   $('strategyRun').onclick=()=>{const p=strategyCurrent();if(p)strategyRun([p.id])};
-  $('strategyPause').onclick=()=>{const p=strategyCurrent();if(p){p.active=false;strategyPersist();strategyRender()}};
+  $('strategyPause').onclick=()=>strategyPauseProfile(strategyCurrent());
   $('strategyRunAll').onclick=()=>strategyRun(strategyVisibleProfiles().map(p=>p.id));
   $('strategyCards').onclick=e=>{
     const select=e.target.closest('[data-strategy-select]'),del=e.target.closest('[data-strategy-delete]');
@@ -2525,7 +3039,7 @@ function strategyInit(){
     for(const el of $('strategyCards').querySelectorAll('[data-strategy-card]'))if(el.dataset.strategyCard===id)el.focus({preventScroll:true});
   };
   $('strategyTableSet').onchange=e=>{if(e.target.value)strategySelect(e.target.value)};
-  $('strategyCards').onchange=e=>{const t=e.target.closest('[data-strategy-active]');if(!t)return;const p=STRATEGY_STORE.profiles.find(p=>p.id===t.dataset.strategyActive);if(p){if(t.checked){strategyRun([p.id])}else{p.active=false;strategyPersist();strategyRender()}}};
+  $('strategyCards').onchange=e=>{const t=e.target.closest('[data-strategy-active]');if(!t)return;const p=STRATEGY_STORE.profiles.find(p=>p.id===t.dataset.strategyActive);if(p){if(t.checked){strategyRun([p.id])}else strategyPauseProfile(p)}};
   for(const [id,key,min]of [['strategyPrice','price',1],['strategyTarget','target',0],['strategyStopPct','stopPct',-100]])$(id).onchange=e=>{
     const value=Number(e.target.value);if(!Number.isFinite(value)||value<min||(key!=='price'&&value>10000)||(key==='price'&&!Number.isInteger(value))){alert('Введите корректное значение.');strategyRender();return}
     strategyChange(()=>{MULTI_STATE[key]=value});
@@ -2803,7 +3317,7 @@ initDayPauseComparison();
 initCalculator();
 initIntervalsModule();
 initTicketCalculator();
-initCalcColumnResizing();multiInit();strategyInit();initMultiTableTools();loadFavorites();renderFavorites();document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showView(b.dataset.view));$('ctxAnalysis').onclick=()=>showView('games');$('ctxStrategy').onclick=()=>openCalcFor(S.selected);$('ctxTicket').onclick=()=>addGameToTicketBuilder(S.selected,true);$('ctxFavorite').onclick=()=>toggleFavorite(S.selected);$('detailFavorite').onclick=()=>toggleFavorite(S.selected);$('detailAddTicket').onclick=()=>addGameToTicketBuilder(S.selected,true);$('favToTickets').onclick=addFavoritesToTicketBuilder;$('favClear').onclick=()=>{if(FAVORITES.size&&confirm('Очистить список «Мои игры»?')){FAVORITES.clear();saveFavorites();renderFavorites();renderWorkContext();renderTable()}};$('fileInput').onchange=async e=>{const f=e.target.files[0];if(f){load(await f.text(),f.name,{updatedAt:Date.now(),note:'Разовая загрузка'});e.target.value=''}};$('bindDrawFileBtn').onclick=bindDrawFile;$('changeDrawFileBtn').onclick=bindDrawFile;$('refreshDrawsBtn').onclick=refreshBoundDraws;$('fallbackDrawFileInput').onchange=async e=>{const f=e.target.files[0];if(f)await fallbackFileSelected(f);e.target.value=''};$('search').oninput=e=>{S.search=e.target.value.trim().toLowerCase();renderTable()};$('category').onchange=e=>{S.category=e.target.value;renderTable();renderHeat()};$('onlyOpen').onchange=e=>{S.onlyOpen=e.target.checked;renderTable()};$('range').onchange=e=>{S.range=e.target.value;renderDaily()};$('heatMetric').onchange=e=>{S.heatMetric=e.target.value;renderHeat()};$('todayCategory').onchange=renderToday;$('gamesTable').querySelectorAll('th[data-sort]').forEach(th=>th.onclick=()=>{const k=th.dataset.sort;if(S.sort===k)S.dir*=-1;else{S.sort=k;S.dir=(k==='name'||k==='category')?1:-1}renderTable()});$('exportBtn').onclick=()=>{const rows=[['Игра','Категория','Коэффициент','Выпадений','Архив 1 из N','Теория 1 из N','Текущая пауза','Исторический максимум','% от максимума','Открытый рекорд','Позиция среди пауз','Сегодня','7 дней']];GAME_DEFS.forEach(d=>{const r=S.stats[d.id];rows.push([d.name,d.category,coefText(d.coef),r.hits,archiveNText(r),theoryNText(r),currentText(r),r.record??'',pctText(r),r.open?'+'+(r.pause-r.record):'',percentileText(r),r.today,r.hits7])});const csv='\ufeff'+rows.map(row=>row.map(v=>`"${String(v).replaceAll('"','""')}"`).join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='СФ_Центр_v6.24_аналитика.csv';a.click();URL.revokeObjectURL(a.href)};
+refreshSfReleaseLabels();initCalcColumnResizing();multiInit();strategyInit();initMultiTableTools();loadFavorites();renderFavorites();document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>showView(b.dataset.view));$('ctxAnalysis').onclick=()=>showView('games');$('ctxStrategy').onclick=()=>openCalcFor(S.selected);$('ctxTicket').onclick=()=>addGameToTicketBuilder(S.selected,true);$('ctxFavorite').onclick=()=>toggleFavorite(S.selected);$('detailFavorite').onclick=()=>toggleFavorite(S.selected);$('detailAddTicket').onclick=()=>addGameToTicketBuilder(S.selected,true);$('favToTickets').onclick=addFavoritesToTicketBuilder;$('favClear').onclick=()=>{if(FAVORITES.size&&confirm('Очистить список «Мои игры»?')){FAVORITES.clear();saveFavorites();renderFavorites();renderWorkContext();renderTable()}};$('fileInput').onchange=async e=>{const f=e.target.files[0];if(f){load(await f.text(),f.name,{updatedAt:Date.now(),note:'Разовая загрузка'});e.target.value=''}};$('bindDrawFileBtn').onclick=bindDrawFile;$('changeDrawFileBtn').onclick=bindDrawFile;$('refreshDrawsBtn').onclick=refreshBoundDraws;$('fallbackDrawFileInput').onchange=async e=>{const f=e.target.files[0];if(f)await fallbackFileSelected(f);e.target.value=''};$('search').oninput=e=>{S.search=e.target.value.trim().toLowerCase();renderTable()};$('category').onchange=e=>{S.category=e.target.value;renderTable();renderHeat()};$('onlyOpen').onchange=e=>{S.onlyOpen=e.target.checked;renderTable()};$('range').onchange=e=>{S.range=e.target.value;renderDaily()};$('heatMetric').onchange=e=>{S.heatMetric=e.target.value;renderHeat()};$('todayCategory').onchange=renderToday;$('gamesTable').querySelectorAll('th[data-sort]').forEach(th=>th.onclick=()=>{const k=th.dataset.sort;if(S.sort===k)S.dir*=-1;else{S.sort=k;S.dir=(k==='name'||k==='category')?1:-1}renderTable()});$('exportBtn').onclick=()=>{const rows=[['Игра','Категория','Коэффициент','Выпадений','Архив 1 из N','Теория 1 из N','Текущая пауза','Исторический максимум','% от максимума','Открытый рекорд','Позиция среди пауз','Сегодня','7 дней']];GAME_DEFS.forEach(d=>{const r=S.stats[d.id];rows.push([d.name,d.category,coefText(d.coef),r.hits,archiveNText(r),theoryNText(r),currentText(r),r.record??'',pctText(r),r.open?'+'+(r.pause-r.record):'',percentileText(r),r.today,r.hits7])});const csv='\ufeff'+rows.map(row=>row.map(v=>`"${String(v).replaceAll('"','""')}"`).join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='СФ_Центр_'+(SF_RELEASE?'v'+SF_RELEASE+'_':'')+'аналитика.csv';a.click();URL.revokeObjectURL(a.href)};
 /* Pure archive search engine. Money in rubles; coefficients are gross payouts. */
 function siEngine(){
  const LIMIT=1e14;
