@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Топ 12х24 — калькулятор</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/ui.mjs"></script>
+</head>
+<body data-game="top">
+  <a class="skip" href="#workspace">К содержанию</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/top.html" aria-label="Калькулятор Топ 12х24"><span class="brand-icon" aria-hidden="true">∴</span> Топ 12х24</a>
+      <nav class="switch" aria-label="Калькуляторы"><a href="/top.html" aria-current="page">Топ 12х24</a><a href="/trilogy.html">Трилогия</a></nav>
+    </div>
+  </header>
+  <main class="shell" id="workspace">
+    <div class="title-row">
+      <div><h1>Топ 12х24</h1><p>12 чисел из 24 · совпадения и зеркальные категории</p></div>
+      <div class="status-pill" id="archive-state" role="status">Читаю архив…</div>
+    </div>
+    <nav id="sections" class="tabs" aria-label="Разделы калькулятора"></nav>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+    <div id="panel"></div>
+    <noscript>Для расчёта нужен JavaScript.</noscript>
+  </main>
+</body>
+</html>

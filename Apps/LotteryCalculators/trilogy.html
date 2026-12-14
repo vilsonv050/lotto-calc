@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Трилогия — калькулятор</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/ui.mjs"></script>
+</head>
+<body data-game="trilogy">
+  <a class="skip" href="#workspace">К содержанию</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/trilogy.html" aria-label="Калькулятор Трилогия"><span class="brand-icon" aria-hidden="true">∴</span> Трилогия</a>
+      <nav class="switch" aria-label="Калькуляторы"><a href="/top.html">Топ 12х24</a><a href="/trilogy.html" aria-current="page">Трилогия</a></nav>
+    </div>
+  </header>
+  <main class="shell" id="workspace">
+    <div class="title-row">
+      <div><h1>Трилогия</h1><p>4 из 24 · 2 из 8 · 1 из 3</p></div>
+      <div class="status-pill" id="archive-state" role="status">Читаю архив…</div>
+    </div>
+    <nav id="sections" class="tabs" aria-label="Разделы калькулятора"></nav>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+    <div id="panel"></div>
+    <noscript>Для расчёта нужен JavaScript.</noscript>
+  </main>
+</body>
+</html>
