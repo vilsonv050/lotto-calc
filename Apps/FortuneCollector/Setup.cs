@@ -38,7 +38,8 @@ internal static class Setup
         AppExecutable, "FortuneUpdater.exe", "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll",
         "profiles.json", "BrowserArchive.js", @"Seed\fortune.txt", @"Calculators\SF-Center.html",
         @"Calculators\Lottery\top.html", @"Calculators\Lottery\trilogy.html", @"Calculators\Lottery\ui.mjs",
-        @"Calculators\Lottery\math.mjs", @"Calculators\Lottery\styles.css"
+        @"Calculators\Lottery\math.mjs", @"Calculators\Lottery\help.mjs",
+        @"Calculators\Lottery\generator.mjs", @"Calculators\Lottery\styles.css"
     };
 
     [STAThread]

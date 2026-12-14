@@ -35,6 +35,8 @@ $requiredFiles = @(
     'Calculators\Lottery\trilogy.html',
     'Calculators\Lottery\ui.mjs',
     'Calculators\Lottery\math.mjs',
+    'Calculators\Lottery\help.mjs',
+    'Calculators\Lottery\generator.mjs',
     'Calculators\Lottery\styles.css'
 )
 foreach ($file in $requiredFiles) {

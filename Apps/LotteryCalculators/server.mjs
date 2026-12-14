@@ -43,6 +43,8 @@ const staticFiles = new Map([
   ["/trilogy.html", ["trilogy.html", "text/html; charset=utf-8"]],
   ["/ui.mjs", ["ui.mjs", "text/javascript; charset=utf-8"]],
   ["/math.mjs", ["math.mjs", "text/javascript; charset=utf-8"]],
+  ["/help.mjs", ["help.mjs", "text/javascript; charset=utf-8"]],
+  ["/generator.mjs", ["generator.mjs", "text/javascript; charset=utf-8"]],
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
 ]);
 

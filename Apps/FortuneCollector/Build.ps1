@@ -66,7 +66,7 @@ try {
     [IO.File]::Copy($seed, (Join-Path $stage 'Seed\fortune.txt'))
     [IO.File]::Copy($calculator, (Join-Path $stage 'Calculators\SF-Center.html'))
     $lotterySource = Join-Path (Split-Path -Parent $PSScriptRoot) 'LotteryCalculators'
-    foreach ($asset in @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'styles.css')) {
+    foreach ($asset in @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs', 'generator.mjs', 'styles.css')) {
         [IO.File]::Copy((Join-Path $lotterySource $asset), (Join-Path $stage "Calculators\Lottery\$asset"))
     }
     foreach ($asset in @('profiles.json', 'BrowserArchive.js')) {

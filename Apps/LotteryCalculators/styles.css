@@ -100,6 +100,27 @@ summary { cursor: pointer; color: var(--accent); }
 .freq-track span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 .freq + .freq { margin-top: 5px; }
 .freq-value { text-align: right; color: var(--muted); font-size: .84rem; }
+.help-heading { display: flex; gap: 9px; align-items: center; min-width: 0; }
+.help-trigger { display: grid; place-items: center; flex: none; width: 27px; height: 27px; padding: 0; color: var(--accent); background: transparent; border: 1px solid var(--line); border-radius: 50%; font-weight: 650; }
+.help-trigger:hover { background: var(--active); border-color: var(--accent); }
+.help-overview > p, .help-copy p { max-width: 78ch; }
+.help-overview ol { padding-inline-start: 1.5rem; }
+.help-overview li + li { margin-top: 5px; }
+.help-entry { border-top: 1px solid var(--line); }
+.help-entry summary { padding: .3rem 0; color: var(--text); font-weight: 600; }
+.help-entry[open] summary { color: var(--accent); }
+.help-entry .help-copy { padding-top: 8px; }
+.help-copy { display: grid; gap: 12px; }
+.help-copy p { color: var(--muted); }
+.help-copy h3 + p { margin-top: 3px; }
+.help-dialog { width: min(660px, calc(100% - 24px)); max-height: min(80vh, 720px); padding: 0; overflow: auto; margin: auto; border: 1px solid var(--line); border-radius: var(--round); color: var(--text); background: var(--surface); }
+.help-dialog::backdrop { background: rgb(0 0 0 / 65%); }
+.help-dialog-inner { display: grid; gap: 14px; padding: clamp(13px, 3vw, 22px); }
+.generator-field { display: grid; gap: 12px; margin: 0; min-inline-size: 0; padding: 11px 13px 13px; border: 1px solid var(--line); border-radius: 10px; }
+.generator-field legend { padding-inline: 5px; color: var(--accent); font-weight: 600; }
+.generator-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; }
+.generator-bounds { column-gap: 10px; }
+.generator-bounds .field input { width: 98px; max-width: 100%; }
 @media (max-width: 800px) { .columns, .columns.wide-left { grid-template-columns: 1fr; } }
 @media (max-width: 480px) {
   .brand { display: none; }

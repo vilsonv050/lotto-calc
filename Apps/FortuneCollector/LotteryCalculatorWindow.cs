@@ -20,6 +20,8 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/trilogy.html", "text/html; charset=utf-8" },
         { "/ui.mjs", "text/javascript; charset=utf-8" },
         { "/math.mjs", "text/javascript; charset=utf-8" },
+        { "/help.mjs", "text/javascript; charset=utf-8" },
+        { "/generator.mjs", "text/javascript; charset=utf-8" },
         { "/styles.css", "text/css; charset=utf-8" }
     };
 
@@ -99,14 +101,20 @@ internal sealed class LotteryCalculatorWindow : Form
         Uri uri;
         if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out uri) || uri.Scheme != "https" ||
             uri.Host != "nloto.ru" || !uri.IsDefaultPort || uri.UserInfo.Length != 0 ||
-            (!uri.AbsolutePath.StartsWith("/lottery/digital-12x24/history", StringComparison.Ordinal) &&
-             !uri.AbsolutePath.StartsWith("/lottery/digital-trilogy/history", StringComparison.Ordinal))) return;
+            (!IsOperatorLotteryPage(uri.AbsolutePath, "/lottery/digital-12x24") &&
+             !IsOperatorLotteryPage(uri.AbsolutePath, "/lottery/digital-trilogy"))) return;
         try { Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }); }
         catch (System.ComponentModel.Win32Exception error)
         {
-            MessageBox.Show(this, error.Message, "Не удалось открыть официальный архив",
+            MessageBox.Show(this, error.Message, "Не удалось открыть официальную страницу",
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
+    }
+
+    private static bool IsOperatorLotteryPage(string path, string lottery)
+    {
+        return path == lottery + "/rules" || path == lottery + "/history" ||
+            path.StartsWith(lottery + "/history/", StringComparison.Ordinal);
     }
 
     private async void HandleRequest(object sender, CoreWebView2WebResourceRequestedEventArgs args)
@@ -225,7 +233,7 @@ internal sealed class LotteryCalculatorWindow : Form
         }
         string probe = @"window.__fortuneLotteryVerification = null;
 Promise.all([import('/math.mjs'), fetch('/api/archive?game=' + document.body.dataset.game).then(r => r.json())])
-.then(([math, archive]) => {
+.then(async ([math, archive]) => {
     const game = document.body.dataset.game;
     const fields = game === 'top'
         ? [Array.from({ length: 12 }, (_, i) => i + 1)]
@@ -234,8 +242,60 @@ Promise.all([import('/math.mjs'), fetch('/api/archive?game=' + document.body.dat
     const sample = archive.rows.find(row => row.verified && row.id === (game === 'top' ? 54239 : 20870));
     const samplePayout = sample ? math.evaluate(game, fields, sample).payout : null;
     if (sample && samplePayout !== (game === 'top' ? 100 : 600)) throw new Error('Выплата по контрольному тиражу расходится с архивом.');
+    const required = selector => {
+        const element = document.querySelector(selector);
+        if (!element) throw new Error('Не найден элемент проверки: ' + selector);
+        return element;
+    };
+    const until = async (test, message) => {
+        for (let attempt = 0; attempt < 160; attempt++) {
+            if (test()) return;
+            await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        throw new Error(message);
+    };
+    required('#sections a[href=""#help""]').click();
+    await until(() => document.querySelector('#sections a[href=""#help""][aria-current=""page""]') &&
+        required('#panel').innerText.trim().length > 150, 'Общая справка не отобразилась.');
+    required('#sections a[href=""#generator""]').click();
+    await until(() => document.querySelector('#generator-form'), 'Генератор не открылся.');
+    required('button[data-help=""generator""]').click();
+    const dialog = required('#help-dialog');
+    await until(() => dialog.open && /генератор/i.test(required('#help-dialog-title').textContent),
+        'Подробная справка генератора не отобразилась.');
+    dialog.close();
+    const setInput = (selector, value) => {
+        const input = required(selector);
+        input.value = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    setInput('#generator-form input[name=""include-0""]', '1, 3');
+    setInput('#generator-form input[name=""limit""]', '3');
+    required('#generator-form button[type=""submit""]').click();
+    await until(() => document.querySelector('#generator-results') && document.querySelector('[data-do=""save-generated""]'),
+        'Генератор не показал варианты для сохранения.');
+    const ticketsKey = 'lottery-calculators/v1/' + game + '/tickets';
+    const priorStorage = localStorage.getItem(ticketsKey);
+    let generatedSaved;
+    try {
+        required('[data-do=""save-generated""]').click();
+        const previous = JSON.parse(priorStorage || '[]');
+        const saved = JSON.parse(localStorage.getItem(ticketsKey) || '[]');
+        const previousIds = new Set(previous.map(ticket => ticket.id));
+        const added = saved.filter(ticket => !previousIds.has(ticket.id));
+        if (!added.length || added.some(ticket => ![1, 3].every(number => ticket.fields[0].includes(number))))
+            throw new Error('Сохранённые линии не соответствуют условиям генератора.');
+        generatedSaved = added.length;
+    } finally {
+        if (priorStorage === null) localStorage.removeItem(ticketsKey);
+        else localStorage.setItem(ticketsKey, priorStorage);
+    }
+    required('#sections a[href=""#archive""]').click();
+    await until(() => document.querySelector('#panel [data-do=show-draw]'), 'Архив не открылся после проверки генератора.');
     window.__fortuneLotteryVerification = { game, count: archive.rows.length, last: archive.rows.at(-1)?.id,
-        probability: coverage.probability, warningCount: archive.warnings.length, samplePayout };
+        probability: coverage.probability, warningCount: archive.warnings.length, samplePayout,
+        overviewHelp: true, generatorHelp: true, generatedSaved };
 }).catch(error => { window.__fortuneLotteryVerification = { error: error.message }; });";
         await WebViewConfiguration.WithTimeout(core.ExecuteScriptAsync(probe), TimeSpan.FromSeconds(20), lifetime.Token);
         var deadline = DateTime.UtcNow.AddSeconds(35);

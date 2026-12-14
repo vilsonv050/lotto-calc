@@ -16,7 +16,7 @@ if (-not $fromTag -and -not $fromMain) { throw "Run $tag or the main branch." }
 
 $calculator = Join-Path (Join-Path $root 'Scripts') '! Центр Сумма Фортуны !.html'
 $seed = Join-Path $root 'Scripts\DrawArchives\fortune\archive.txt'
-$lotteryAssets = @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'styles.css')
+$lotteryAssets = @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs', 'generator.mjs', 'styles.css')
 $lotterySourcePaths = @($lotteryAssets | ForEach-Object { "Apps/LotteryCalculators/$_" })
 $artifacts = Join-Path $env:RUNNER_TEMP ('fortune-collector-' + [guid]::NewGuid().ToString('N'))
 [void] [IO.Directory]::CreateDirectory($artifacts)

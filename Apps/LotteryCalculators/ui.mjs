@@ -1,4 +1,6 @@
 import { coverage, profiles, normalizeTicket, evaluate, replay, suggest } from "/math.mjs";
+import { generate } from "/generator.mjs";
+import { helpFor } from "/help.mjs";
 
 function startCalculator() {
   const game = document.body.dataset.game;
@@ -7,8 +9,14 @@ function startCalculator() {
   const notice = document.getElementById('notice');
   const tabs = {
     archive: 'Архив', stats: 'Частоты и паузы', tickets: 'Мои наборы',
-    proposals: 'Предложенные наборы', replay: 'Прогон', compare: 'Сравнение',
+    proposals: 'Предложенные наборы', generator: 'Генератор', replay: 'Прогон',
+    compare: 'Сравнение', help: 'Справка',
   };
+  const help = helpFor(game);
+  const dialog = Object.assign(document.createElement('dialog'), { id: 'help-dialog', className: 'help-dialog' });
+  dialog.setAttribute('aria-labelledby', 'help-dialog-title');
+  document.body.append(dialog);
+  let helpTrigger;
   const integer = new Intl.NumberFormat('ru-RU');
   const decimal = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
   const savedKey = `lottery-calculators/v1/${game}/tickets`;
@@ -24,6 +32,8 @@ function startCalculator() {
     drawQuery: '', scenario: { ...defaults }, statsPeriod: '500', statsEvent: 'prize',
     statsCategory: profile.defaultCategory, proposals: null, replay: null, compare: null,
     proposalForm: { lines: '2', budget: String(profile.price * 2), goal: 'any', category: profile.defaultCategory, mode: 'verified' },
+    generatorForm: { limit: '2', budget: '', maxMainOverlap: '', avoidMirrors: game === 'top' },
+    generated: null,
     compareGroups: { a: [], b: [] }, runOffset: 0,
   };
 
@@ -71,6 +81,36 @@ function startCalculator() {
   }
   function stat(label, value, css = '') {
     return `<div class="stat"><span class="stat-label">${escape(label)}</span><strong class="stat-value ${css}">${escape(value)}</strong></div>`;
+  }
+  function helpButton(topic, label = tabs[topic]) {
+    return `<button type="button" class="help-trigger" data-help="${topic}" aria-haspopup="dialog" aria-label="Справка — ${escape(label)}" title="${escape(help.tips[topic])}">?</button>`;
+  }
+  function heading(title, topic, level = 2) {
+    return `<div class="help-heading"><h${level}>${escape(title)}</h${level}>${helpButton(topic, title)}</div>`;
+  }
+  function helpSection(section) {
+    return `<div class="help-copy"><p>${escape(section.summary)}</p>${section.items.map(item =>
+      `<div><h3>${escape(item.title)}</h3><p>${escape(item.body)}</p></div>`).join('')}</div>`;
+  }
+  function helpView() {
+    const slug = game === 'top' ? 'digital-12x24' : 'digital-trilogy';
+    return `<div class="stack"><section class="panel help-overview">
+      <h2>Как пользоваться калькулятором</h2><p>${escape(help.intro)}</p>
+      <ol>${help.workflow.map(step => `<li>${escape(step)}</li>`).join('')}</ol>
+      <a href="https://nloto.ru/lottery/${slug}/rules" target="_blank" rel="noopener noreferrer">Правила «${escape(profile.title)}» на НЛОТО</a>
+      </section><section class="panel help-index"><h2>Справка по разделам</h2>${Object.entries(help.sections)
+        .map(([topic, section]) => `<details class="help-entry" data-help-topic="${topic}"><summary>${escape(tabs[topic])}</summary>${helpSection(section)}</details>`).join('')}</section></div>`;
+  }
+  function openHelp(topic, trigger) {
+    const section = help.sections[topic];
+    if (!section) return;
+    helpTrigger = trigger;
+    dialog.innerHTML = `<div class="help-dialog-inner">
+      <div class="toolbar"><h2 id="help-dialog-title">${escape(tabs[topic])}</h2><button class="button" type="button" data-close-help autofocus>Закрыть</button></div>
+      ${helpSection(section)}
+      <a href="#help" data-close-help>Открыть общую справку</a>
+      </div>`;
+    dialog.showModal();
   }
   function numbers(fields, matchingFields = []) {
     return `<div class="number-fields">${fields.map((field, index) =>
@@ -146,7 +186,7 @@ function startCalculator() {
         ${stat('Последний в расчёте', idLabel(latest?.id))}
       </div>
       <section class="panel">
-        <div class="toolbar"><h2>Источники архива</h2><div class="actions">
+        <div class="toolbar">${heading('Источники архива', 'archive')}<div class="actions">
           <button type="button" class="button" data-do="read-local" ${buttonsDisabled}>Перечитать файлы</button>
           <button type="button" class="button primary" data-do="refresh" ${buttonsDisabled}>Проверить свежие</button>
         </div></div>
@@ -156,7 +196,7 @@ function startCalculator() {
         <a href="https://nloto.ru/lottery/${game === 'top' ? 'digital-12x24' : 'digital-trilogy'}/history" target="_blank" rel="noopener noreferrer">Официальный архив</a>
       </section>
       <section class="panel">
-        <div class="toolbar"><h2>Тиражи</h2>
+        <div class="toolbar">${heading('Тиражи', 'archive')}
           <form id="archive-search" class="actions"><input type="search" name="draw" value="${escape(state.drawQuery)}" inputmode="numeric" placeholder="Номер тиража" aria-label="Номер тиража"><button class="button" type="submit">Найти</button></form>
         </div>
         ${selected ? drawDetail(selected) : ''}
@@ -185,7 +225,7 @@ function startCalculator() {
     const selected = activeTickets();
     return `<div class="columns wide-left">
       <section class="panel">
-        <div class="toolbar"><h2>${ticket.id ? 'Изменить набор' : 'Новый набор'}</h2><button class="button" type="button" data-do="example">Заполнить пример</button></div>
+        <div class="toolbar">${heading(ticket.id ? 'Изменить набор' : 'Новый набор', 'tickets')}<button class="button" type="button" data-do="example">Заполнить пример</button></div>
         <form id="ticket-form" class="stack">
           <div class="fields">
             <label class="field">Название<input name="label" maxlength="100" placeholder="Например, Основной" value="${escape(ticket.label)}" autocomplete="off"></label>
@@ -201,7 +241,7 @@ function startCalculator() {
         </form>
       </section>
       <section class="panel">
-        <div class="toolbar"><h2>Сохранённые наборы</h2><span class="muted">В прогоне ${selected.length} из ${state.tickets.length}</span></div>
+        <div class="toolbar">${heading('Сохранённые наборы', 'tickets')}<span class="muted">В прогоне ${selected.length} из ${state.tickets.length}</span></div>
         ${state.tickets.length ? state.tickets.map(saved => `<article class="ticket">
           <label class="check"><input type="checkbox" data-select-ticket="${escape(saved.id)}" ${saved.active ? 'checked' : ''}><strong>${escape(saved.label)}</strong> <small>× ${saved.quantity}</small></label>
           ${numbers(saved.fields)}
@@ -242,7 +282,7 @@ function startCalculator() {
     }
     return `<div class="stack">
       <section class="panel">
-        <div class="toolbar"><h2>Частоты по полям</h2><label class="field">Период<select data-stat="period">${selectOptions([['100', '100 последних'], ['500', '500 последних'], ['1000', '1 000 последних'], ['5000', '5 000 последних'], ['all', 'Весь архив']], state.statsPeriod)}</select></label></div>
+        <div class="toolbar">${heading('Частоты по полям', 'stats')}<label class="field">Период<select data-stat="period">${selectOptions([['100', '100 последних'], ['500', '500 последних'], ['1000', '1 000 последних'], ['5000', '5 000 последних'], ['all', 'Весь архив']], state.statsPeriod)}</select></label></div>
         <p class="muted">${num(rows.length)} тиражей · ${idLabel(rows[0]?.id)}–${idLabel(rows.at(-1)?.id)}</p>
         <div class="columns">${profile.fields.map((field, index) => {
           const values = frequencies[index];
@@ -252,7 +292,7 @@ function startCalculator() {
         }).join('')}</div>
       </section>
       <section class="panel">
-        <div class="toolbar"><h2>Паузы по наборам</h2><div class="fields">
+        <div class="toolbar">${heading('Паузы по наборам', 'stats')}<div class="fields">
           <label class="field">Событие<select data-stat="event">${selectOptions([['prize', 'Любая призовая категория'], ['profit', 'Подтверждённая прибыль'], ['category', 'Выбранная категория']], state.statsEvent)}</select></label>
           ${state.statsEvent === 'category' ? `<label class="field">Категория<select data-stat="category">${categoryOptions(state.statsCategory)}</select></label>` : ''}
         </div></div>
@@ -270,7 +310,7 @@ function startCalculator() {
   function proposalsView() {
     const form = state.proposalForm;
     return `<div class="stack"><section class="panel">
-      <h2>Цель подбора</h2>
+      ${heading('Цель подбора', 'proposals')}
       <form class="stack" id="proposal-form">
         <div class="fields">
           ${numberInput('Линий в группе', 'lines', form.lines, { min: 1, max: 8, group: 'proposal' })}
@@ -282,7 +322,7 @@ function startCalculator() {
         <div class="actions"><button class="button primary" type="submit">Предложить наборы</button><button type="button" class="button" data-do="proposal-settlements" ${state.pending || !state.archive.rows.length ? 'disabled' : ''}>Сверить последние выплаты</button><span class="muted">${money(profile.price)} за линию в расчётной модели</span></div>
       </form>
     </section>
-    ${state.proposals ? `<section class="panel" data-result><h2>Варианты для сравнения</h2>
+    ${state.proposals ? `<section class="panel" data-result>${heading('Варианты для сравнения', 'proposals')}
       ${state.proposals.length ? state.proposals.map(proposalView).join('') : '<p>Для выбранного бюджета подходящих групп нет.</p>'}
     </section>` : ''}</div>`;
   }
@@ -307,6 +347,116 @@ function startCalculator() {
       ${holds?.modelPriceDraws || holds?.modelPayoutDraws ? `<small>Модель заполнила цены в ${num(holds.modelPriceDraws)} тиражах и выплаты в ${num(holds.modelPayoutDraws)}.</small>` : ''}
       <div class="actions"><button class="button" type="button" data-do="save-proposal" data-index="${index}" ${proposal.saved ? 'disabled' : ''}>${proposal.saved ? 'Сохранено' : 'Сохранить в «Мои наборы»'}</button></div>
     </article>`;
+  }
+
+  function generatorField(field, index) {
+    const form = state.generatorForm;
+    const minimumSum = field.count * (field.count + 1) / 2;
+    const maximumSum = field.count * (2 * field.max - field.count + 1) / 2;
+    const bound = (label, name, min, max) => numberInput(label, `${name}-${index}`, form[`${name}-${index}`] ?? '',
+      { min, max, group: 'generator' });
+    return `<fieldset class="generator-field">
+      <legend>${escape(field.label)}${game === 'trilogy' ? ` · ${field.count} из ${field.max}` : ''}</legend>
+      <div class="generator-lists">
+        <label class="field">Обязательные числа<input name="include-${index}" data-group="generator" maxlength="120" value="${escape(form[`include-${index}`])}" autocomplete="off" placeholder="Например, 1, 3"></label>
+        <label class="field">Исключить числа<input name="exclude-${index}" data-group="generator" maxlength="120" value="${escape(form[`exclude-${index}`])}" autocomplete="off" placeholder="Например, ${field.max}"></label>
+      </div>
+      <div class="fields generator-bounds">
+        ${bound('Нечётных от', 'minOdd', 0, field.count)}
+        ${bound('Нечётных до', 'maxOdd', 0, field.count)}
+        ${bound('Сумма от', 'minSum', minimumSum, maximumSum)}
+        ${bound('Сумма до', 'maxSum', minimumSum, maximumSum)}
+      </div>
+    </fieldset>`;
+  }
+  function ticketKey(fields) { return fields.map(field => field.join(',')).join('|'); }
+  function generatorView() {
+    const form = state.generatorForm;
+    return `<div class="stack"><section class="panel">
+      ${heading('Условия для линий', 'generator')}
+      <form class="stack" id="generator-form">
+        <p class="muted">Перечисляйте числа через запятую или пробел. Пустое поле оставляет условие свободным.</p>
+        ${profile.fields.map(generatorField).join('')}
+        ${heading('Условия для группы', 'generator', 3)}
+        <div class="fields">
+          ${numberInput('Линий в группе', 'limit', form.limit, { min: 1, max: 20, group: 'generator' })}
+          ${numberInput('Бюджет на тираж, ₽', 'budget', form.budget, { min: 0, group: 'generator' })}
+          ${numberInput(game === 'top' ? 'Общих чисел между линиями, не более' : 'Общих чисел в первых полях, не более',
+            'maxMainOverlap', form.maxMainOverlap, { min: 0, max: profile.fields[0].count, group: 'generator' })}
+        </div>
+        ${game === 'top' ? `<label class="check"><input type="checkbox" name="avoidMirrors" data-group="generator" ${form.avoidMirrors ? 'checked' : ''}>Исключать зеркальные линии в одной группе</label>` : ''}
+        <div class="actions"><button class="button primary" type="submit">Сгенерировать</button><span class="muted">Расчётная цена линии ${money(profile.price)}</span></div>
+      </form>
+    </section>${state.generated ? generatorResults(state.generated) : ''}</div>`;
+  }
+  function generatorResults(result) {
+    const existing = new Set(state.tickets.map(ticket => ticketKey(ticket.fields)));
+    const saved = result.tickets.map(ticket => existing.has(ticketKey(ticket)));
+    const explanation = {
+      budget: result.allowed ? `На этот бюджет помещается до ${num(result.allowed)} линий.` : 'Бюджета недостаточно для одной линии.',
+      'no-lines': 'Ни одна одиночная линия не проходит эти условия. Измените списки чисел или границы.',
+      'group-exhausted': 'Проверили все подходящие линии. К уже собранной группе остальные не подходят по совместным условиям.',
+      'search-limit': `Проверено до ${num(result.searchLimit)} кандидатов. Могут остаться другие варианты. Упростите совместные условия или повторите генерацию.`,
+    }[result.status];
+    return `<section class="panel" id="generator-results" data-generated-result>
+      ${heading('Результат генерации', 'generator')}
+      <div class="stats">
+        ${stat('Одиночных линий по условиям', num(result.candidateCount))}
+        ${stat('Проверено для группы', num(result.examined))}
+        ${stat('Собрано из запрошенных', `${num(result.tickets.length)} / ${num(result.requested)}`)}
+        ${stat('Расчётная стоимость', money(result.cost))}
+        ${result.maximumOverlap === null ? '' : stat(game === 'top' ? 'Макс. общих чисел' : 'Макс. общих в первых полях', num(result.maximumOverlap))}
+        ${result.coverage ? stat('Покрытие любой выплаты', percent(result.coverage.probability)) : ''}
+      </div>
+      ${explanation ? `<p class="side-note">${escape(explanation)}</p>` : ''}
+      ${result.tickets.map((ticket, index) => `<article class="ticket">
+        <div class="toolbar"><h3>Линия ${index + 1}</h3><button class="button" type="button" data-do="save-generated" data-index="${index}" ${saved[index] ? 'disabled' : ''}>${saved[index] ? 'В моих наборах' : 'Сохранить линию'}</button></div>
+        ${numbers(ticket)}
+      </article>`).join('')}
+      ${result.tickets.length ? `<div class="actions"><button class="button primary" type="button" data-do="save-generated" ${saved.every(Boolean) ? 'disabled' : ''}>Сохранить все линии</button><a href="#tickets">Мои наборы</a></div>` : ''}
+    </section>`;
+  }
+  function parseNumberList(raw, label) {
+    const text = (raw ?? '').trim();
+    if (!text) return [];
+    const entries = text.split(/[,;\s]+/).filter(Boolean);
+    if (entries.some(value => !/^\d{1,3}$/.test(value))) throw new Error(`${label}. Укажите числа через запятую или пробел.`);
+    return entries.map(Number);
+  }
+  function runGenerator() {
+    const form = state.generatorForm;
+    const optional = key => form[key] ? Number(form[key]) : undefined;
+    const fields = profile.fields.map((field, index) => ({
+      include: parseNumberList(form[`include-${index}`], `${field.label}, обязательные числа`),
+      exclude: parseNumberList(form[`exclude-${index}`], `${field.label}, исключённые числа`),
+      minOdd: optional(`minOdd-${index}`), maxOdd: optional(`maxOdd-${index}`),
+      minSum: optional(`minSum-${index}`), maxSum: optional(`maxSum-${index}`),
+    }));
+    const result = generate(game, {
+      fields, limit: optional('limit') ?? 2, budget: optional('budget'),
+      maxMainOverlap: optional('maxMainOverlap'), avoidMirrors: form.avoidMirrors,
+    });
+    state.generated = { ...result, coverage: result.tickets.length ? coverage(game, result.tickets) : null };
+  }
+  function saveGenerated(index) {
+    const all = state.generated?.tickets ?? [];
+    const lines = index === undefined ? all : all.slice(Number(index), Number(index) + 1);
+    const existing = new Set(state.tickets.map(ticket => ticketKey(ticket.fields)));
+    const labels = new Set(state.tickets.map(ticket => ticket.label));
+    let number = 1;
+    let added = 0;
+    for (const fields of lines) {
+      const key = ticketKey(fields);
+      if (existing.has(key)) continue;
+      while (labels.has(`Генератор · ${number}`)) number++;
+      const label = `Генератор · ${number}`;
+      state.tickets.push({ id: crypto.randomUUID(), label, fields, quantity: 1, active: true });
+      existing.add(key);
+      labels.add(label);
+      added++;
+    }
+    if (added) persistTickets();
+    say(added ? `Добавлено в «Мои наборы» — ${num(added)}.` : 'Выбранные линии уже есть в «Моих наборах».');
   }
 
   function scenarioView() {
@@ -350,7 +500,7 @@ function startCalculator() {
     const selected = activeTickets();
     const result = state.replay;
     return `<div class="stack">
-      <section class="panel"><div class="toolbar"><h2>Прогон по архиву</h2><span class="muted">Наборов в расчёте ${selected.length}</span></div>
+      <section class="panel"><div class="toolbar">${heading('Прогон по архиву', 'replay')}<span class="muted">Наборов в расчёте ${selected.length}</span></div>
       ${scenarioView()}
       <div class="actions"><button class="button primary" data-do="run" ${selected.length ? '' : 'disabled'}>Рассчитать</button><a href="#tickets">Выбрать наборы</a></div></section>
       ${result ? resultView(result, true) : ''}
@@ -365,7 +515,7 @@ function startCalculator() {
       'missing-balance': 'Для условия остановки нужна подтверждённая цена и выплата.',
     }[result.stopReason];
     return `<section class="panel" data-result>
-      ${withTable ? '<h2>Результат прогона</h2>' : ''}
+      ${withTable ? heading('Результат прогона', 'replay') : ''}
       <div class="stats">
         ${result.coverage ? stat('Расчётное покрытие любой выплаты', percent(result.coverage.probability)) : ''}
         ${stat('Тиражей', num(totals.draws))}
@@ -391,7 +541,7 @@ function startCalculator() {
   }
   function comparisonView() {
     const hasGroups = state.compareGroups.a.length && state.compareGroups.b.length;
-    return `<div class="stack"><section class="panel"><h2>Сравнение групп</h2>
+    return `<div class="stack"><section class="panel">${heading('Сравнение групп', 'compare')}
       ${scenarioView()}
       ${state.tickets.length ? `<div class="columns">${['a', 'b'].map((group, i) => `<fieldset class="panel"><legend>Группа ${i + 1}</legend>${state.tickets.map(ticket => `<label class="check"><input type="checkbox" data-compare="${group}" value="${escape(ticket.id)}"${state.compareGroups[group].includes(ticket.id) ? ' checked' : ''}>${escape(ticket.label)} · × ${ticket.quantity}</label>`).join('')}</fieldset>`).join('')}</div>` : '<p class="muted">Сначала сохраните варианты в «Мои наборы».</p>'}
       <div class="actions"><button class="button primary" data-do="compare" ${hasGroups ? '' : 'disabled'}>Сравнить</button></div>
@@ -408,7 +558,7 @@ function startCalculator() {
       : state.pending ? 'Читаю архив…' : 'Ожидает загрузки';
     panel.innerHTML = ({
       archive: archiveView, stats: statsView, tickets: ticketsView, proposals: proposalsView,
-      replay: replayView, compare: comparisonView,
+      generator: generatorView, replay: replayView, compare: comparisonView, help: helpView,
     })[current]();
   }
   function captureFormInput(event) {
@@ -426,6 +576,11 @@ function startCalculator() {
       state.proposalForm[input.name] = input.value;
       state.proposals = null;
       panel.querySelector('[data-result]')?.remove();
+    }
+    if (input.dataset.group === 'generator') {
+      state.generatorForm[input.name] = input.type === 'checkbox' ? input.checked : input.value;
+      state.generated = null;
+      panel.querySelector('[data-generated-result]')?.remove();
     }
   }
   panel.addEventListener('input', captureFormInput);
@@ -479,10 +634,13 @@ function startCalculator() {
           holdoutLimit: smallWindow, model: form.mode === 'model',
         });
       }
+      if (event.target.id === 'generator-form') runGenerator();
       render();
     } catch (error) { say(error.message, true); }
   });
   panel.addEventListener('click', event => {
+    const helpButton = event.target.closest('button[data-help]');
+    if (helpButton) { openHelp(helpButton.dataset.help, helpButton); return; }
     const button = event.target.closest('button[data-do]');
     if (!button) return;
     const action = button.dataset.do;
@@ -528,6 +686,7 @@ function startCalculator() {
         proposal.saved = true;
         say(`В «Мои наборы» добавлено ${num(proposal.tickets.length)} линий.`);
       }
+      if (action === 'save-generated') saveGenerated(button.dataset.index);
       if (action === 'show-draw' || action === 'open-replay-draw') {
         state.selectedDraw = Number(id);
         if (action === 'open-replay-draw') location.hash = 'archive';
@@ -581,6 +740,13 @@ function startCalculator() {
       }
       render();
     } catch (error) { say(error.message, true); }
+  });
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog || event.target.closest('[data-close-help]')) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    if (helpTrigger?.isConnected) helpTrigger.focus();
+    helpTrigger = null;
   });
   window.addEventListener('hashchange', () => { say(''); render(); });
   render();
