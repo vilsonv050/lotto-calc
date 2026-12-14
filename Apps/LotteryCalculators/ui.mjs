@@ -19,6 +19,7 @@ function startCalculator() {
   let helpTrigger;
   const integer = new Intl.NumberFormat('ru-RU');
   const decimal = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+  const liveTime = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
   const savedKey = `lottery-calculators/v1/${game}/tickets`;
   const smallWindow = 20;
   const archivePageSize = 20;
@@ -27,7 +28,7 @@ function startCalculator() {
     maxDraws: '', event: 'prize', category: profile.defaultCategory,
   };
   const state = {
-    archive: { rows: [], sources: [], warnings: [] }, loaded: false, pending: false,
+    archive: { rows: [], sources: [], warnings: [] }, archiveRevision: 0, loaded: false, pending: false,
     tickets: readTickets(), edit: editor(), offset: 0, selectedDraw: null,
     drawQuery: '', scenario: { ...defaults }, statsPeriod: '500', statsEvent: 'prize',
     statsCategory: profile.defaultCategory, proposals: null, replay: null, compare: null,
@@ -35,6 +36,7 @@ function startCalculator() {
     generatorForm: { limit: '2', budget: '', maxMainOverlap: '', avoidMirrors: game === 'top' },
     generated: null,
     compareGroups: { a: [], b: [] }, runOffset: 0,
+    live: null, liveLoading: false, liveQueued: false, liveLoadError: false,
   };
 
   function escape(value = '') {
@@ -143,9 +145,14 @@ function startCalculator() {
     if (!response.ok) throw new Error(data.error || `Ответ ${response.status}`);
     return data;
   }
-  function receive(archive, resetRange = false) {
+  function replaceArchive(archive) {
     state.archive = { ...archive, rows: [...archive.rows].sort((a, b) => a.id - b.id) };
+    state.archiveRevision++;
     state.loaded = true;
+    state.liveLoadError = false;
+  }
+  function receive(archive, resetRange = false) {
+    replaceArchive(archive);
     if (resetRange || !state.scenario.end) useRecent(smallWindow);
     state.replay = null;
     state.compare = null;
@@ -156,6 +163,52 @@ function startCalculator() {
     state.scenario.start = rows.at(-count)?.id ?? rows[0]?.id ?? '';
     state.scenario.end = rows.at(-1)?.id ?? '';
   }
+  function updateArchiveLabels() {
+    const last = state.archive.rows.at(-1);
+    const pill = document.getElementById('archive-state');
+    pill.dataset.latest = String(last?.id ?? 0);
+    pill.textContent = state.loaded
+      ? last ? `${num(state.archive.rows.length)} тиражей · ${idLabel(last.id)}` : 'Архив пуст'
+      : state.pending ? 'Читаю архив…' : 'Ожидает загрузки';
+    const notice = document.getElementById('lottery-live-status');
+    if (!notice || !state.live) return;
+    const { enabled, checkedAt, message } = state.live;
+    const timestamp = checkedAt ? new Date(checkedAt) : null;
+    const checked = timestamp && Number.isFinite(timestamp.getTime());
+    notice.hidden = false;
+    notice.dataset.checked = String(Boolean(checked));
+    const parts = [enabled ? 'Фоновая сверка с НЛОТО включена.' : 'Фоновая сверка приостановлена в трее.'];
+    if (checked) parts.push(`Последняя проверка в ${liveTime.format(timestamp)}.`);
+    if (enabled && message) parts.push(message);
+    if (state.liveLoadError) parts.push('Окно повторит загрузку архива при следующей проверке.');
+    notice.textContent = parts.join(' ');
+  }
+  async function loadLiveArchive() {
+    if (!state.liveQueued || state.pending || state.liveLoading) return;
+    state.liveLoading = true;
+    try {
+      while (state.liveQueued && !state.pending) {
+        state.liveQueued = false;
+        const revision = state.archiveRevision;
+        const archive = await api('archive');
+        if (state.pending || revision !== state.archiveRevision) {
+          state.liveQueued = true;
+          continue;
+        }
+        const previousEnd = state.archive.rows.at(-1)?.id;
+        const followLatest = currentTab() === 'archive' && !state.replay && !state.compare &&
+          Number(state.scenario.end) === previousEnd;
+        replaceArchive(archive);
+        if (!state.scenario.end) useRecent(smallWindow);
+        else if (followLatest) state.scenario.end = state.archive.rows.at(-1)?.id ?? '';
+        if (currentTab() === 'archive' && !dialog.open && !document.activeElement?.closest('#archive-search')) render();
+        else updateArchiveLabels();
+      }
+    } catch {
+      state.liveLoadError = true;
+      updateArchiveLabels();
+    } finally { state.liveLoading = false; }
+  }
   async function remote(endpoint, payload, onSuccess, loadingText) {
     if (state.pending) return;
     state.pending = true;
@@ -163,7 +216,7 @@ function startCalculator() {
     render();
     try { onSuccess(await api(endpoint, payload)); }
     catch (error) { say(error.message || 'Ошибка при чтении архива.', true); }
-    finally { state.pending = false; render(); }
+    finally { state.pending = false; render(); void loadLiveArchive(); }
   }
 
   function archiveView() {
@@ -179,6 +232,7 @@ function startCalculator() {
     const gaps = archive.missingCount;
     const buttonsDisabled = state.pending ? 'disabled' : '';
     return `<div class="stack">
+      <p class="side-note" id="lottery-live-status" role="status" hidden></p>
       <div class="stats">
         ${stat('Тиражей в расчёте', num(all.length))}
         ${stat('Последний в файлах', idLabel(archive.latestLocal))}
@@ -190,7 +244,7 @@ function startCalculator() {
           <button type="button" class="button" data-do="read-local" ${buttonsDisabled}>Перечитать файлы</button>
           <button type="button" class="button primary" data-do="refresh" ${buttonsDisabled}>Проверить свежие</button>
         </div></div>
-        ${archive.sources.map(source => `<div><strong>${escape(source.name)}</strong> <span class="muted">${num(source.count)} · ${idLabel(source.first)}–${idLabel(source.last)}</span><br><code>${escape(source.path)}</code></div>`).join('')}
+        ${archive.sources.map(source => `<div><strong>${escape(source.name)}</strong> <span class="muted">${num(source.count)} · ${idLabel(source.first)}–${idLabel(source.last)}</span>${source.path ? `<br><code>${escape(source.path)}</code>` : ''}</div>`).join('')}
         ${archive.warnings.map(warning => `<p class="side-note">${escape(warning)}</p>`).join('')}
         ${gaps > 0 ? `<p class="side-note">Официальный источник пока не подтвердил ${num(gaps)} промежуточных тиражей.</p>` : ''}
         <a href="https://nloto.ru/lottery/${game === 'top' ? 'digital-12x24' : 'digital-trilogy'}/history" target="_blank" rel="noopener noreferrer">Официальный архив</a>
@@ -552,14 +606,11 @@ function startCalculator() {
     const current = currentTab();
     document.getElementById('sections').innerHTML = Object.entries(tabs)
       .map(([key, label]) => `<a href="#${key}"${current === key ? ' aria-current="page"' : ''}>${label}</a>`).join('');
-    const last = state.archive.rows.at(-1);
-    document.getElementById('archive-state').textContent = state.loaded
-      ? last ? `${num(state.archive.rows.length)} тиражей · ${idLabel(last.id)}` : 'Архив пуст'
-      : state.pending ? 'Читаю архив…' : 'Ожидает загрузки';
     panel.innerHTML = ({
       archive: archiveView, stats: statsView, tickets: ticketsView, proposals: proposalsView,
       generator: generatorView, replay: replayView, compare: comparisonView, help: helpView,
     })[current]();
+    updateArchiveLabels();
   }
   function captureFormInput(event) {
     const input = event.target;
@@ -749,6 +800,14 @@ function startCalculator() {
     helpTrigger = null;
   });
   window.addEventListener('hashchange', () => { say(''); render(); });
+  window.addEventListener('fortune-lottery-live', event => {
+    state.live = event.detail;
+    updateArchiveLabels();
+    if (state.live?.loadArchive || (state.live?.enabled && state.liveLoadError)) {
+      state.liveQueued = true;
+      void loadLiveArchive();
+    }
+  });
   render();
   remote('archive', undefined, data => { receive(data, true); say(''); }, 'Читаю локальные архивы…');
 }

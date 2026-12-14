@@ -30,6 +30,8 @@ $requiredFiles = @(
     'profiles.json',
     'BrowserArchive.js',
     'Seed\fortune.txt',
+    'Seed\top.txt',
+    'Seed\trilogy.txt',
     'Calculators\SF-Center.html',
     'Calculators\Lottery\top.html',
     'Calculators\Lottery\trilogy.html',

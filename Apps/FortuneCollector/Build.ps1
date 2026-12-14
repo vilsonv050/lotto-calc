@@ -64,6 +64,10 @@ try {
     } finally { $zip.Dispose() }
 
     [IO.File]::Copy($seed, (Join-Path $stage 'Seed\fortune.txt'))
+    $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+    $drawArchives = Join-Path $repoRoot 'Scripts\DrawArchives'
+    [IO.File]::Copy((Join-Path $drawArchives 'top12\archive.txt'), (Join-Path $stage 'Seed\top.txt'))
+    [IO.File]::Copy((Join-Path $drawArchives 'trilogy\archive.txt'), (Join-Path $stage 'Seed\trilogy.txt'))
     [IO.File]::Copy($calculator, (Join-Path $stage 'Calculators\SF-Center.html'))
     $lotterySource = Join-Path (Split-Path -Parent $PSScriptRoot) 'LotteryCalculators'
     foreach ($asset in @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs', 'generator.mjs', 'styles.css')) {

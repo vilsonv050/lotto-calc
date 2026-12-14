@@ -219,6 +219,31 @@ internal sealed class LotteryCalculatorWindow : Form
         if (!IsDisposed && view.CoreWebView2 != null) view.CoreWebView2.Reload();
     }
 
+    internal async Task ShowLiveArchiveStatusAsync(object status)
+    {
+        if (IsDisposed || lifetime.IsCancellationRequested || !ready.Task.IsCompleted || view.CoreWebView2 == null) return;
+        string payload = WebViewConfiguration.CreateSerializer().Serialize(status);
+        await WebViewConfiguration.WithTimeout(view.CoreWebView2.ExecuteScriptAsync(
+            "window.dispatchEvent(new CustomEvent('fortune-lottery-live',{detail:" + payload + "}))"),
+            TimeSpan.FromSeconds(10), lifetime.Token);
+    }
+
+    internal async Task<int> VerifyLiveArchiveAsync(int expected)
+    {
+        var core = view.CoreWebView2;
+        var deadline = DateTime.UtcNow.AddSeconds(35);
+        while (DateTime.UtcNow < deadline)
+        {
+            string value = await WebViewConfiguration.WithTimeout(core.ExecuteScriptAsync(
+                "document.querySelector('#lottery-live-status[data-checked=\"true\"]') ? Number(document.querySelector('#archive-state').dataset.latest) : 0"),
+                TimeSpan.FromSeconds(10), lifetime.Token);
+            int last;
+            if (Int32.TryParse(value, out last) && last >= expected) return last;
+            await Task.Delay(150, lifetime.Token);
+        }
+        throw new TimeoutException("Открытый калькулятор не отобразил результат фоновой сверки.");
+    }
+
     internal async Task<object> VerifyAsync()
     {
         var core = view.CoreWebView2;

@@ -18,6 +18,11 @@ $calculator = Join-Path (Join-Path $root 'Scripts') '! Центр Сумма Ф�
 $seed = Join-Path $root 'Scripts\DrawArchives\fortune\archive.txt'
 $lotteryAssets = @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs', 'generator.mjs', 'styles.css')
 $lotterySourcePaths = @($lotteryAssets | ForEach-Object { "Apps/LotteryCalculators/$_" })
+$lotterySeeds = [ordered]@{
+    'Seed\top.txt' = 'Scripts/DrawArchives/top12/archive.txt'
+    'Seed\trilogy.txt' = 'Scripts/DrawArchives/trilogy/archive.txt'
+}
+$lotterySeedSourcePaths = @($lotterySeeds.Values)
 $artifacts = Join-Path $env:RUNNER_TEMP ('fortune-collector-' + [guid]::NewGuid().ToString('N'))
 [void] [IO.Directory]::CreateDirectory($artifacts)
 $setup = Join-Path $artifacts 'Setup.exe'
@@ -41,6 +46,7 @@ function Assert-ReleaseFiles {
     [IO.Compression.ZipFile]::ExtractToDirectory($update,$expandedUpdate)
     $requiredFiles = @('FortuneCollector.exe','FortuneUpdater.exe','Calculators\SF-Center.html','Seed\fortune.txt')
     $requiredFiles += @($lotteryAssets | ForEach-Object { "Calculators\Lottery\$_" })
+    $requiredFiles += @($lotterySeeds.Keys)
     foreach ($relative in $requiredFiles) {
         $fullFile = Join-Path $unpacked $relative
         $updateFile = Join-Path $expandedUpdate $relative
@@ -64,12 +70,19 @@ function Assert-ReleaseFiles {
             throw "Installed lottery calculator asset differs from the tagged source: $asset."
         }
     }
+    foreach ($relative in $lotterySeeds.Keys) {
+        $sourceFile = Join-Path $root $lotterySeeds[$relative]
+        $packageFile = Join-Path $unpacked $relative
+        if ((Get-FileHash -LiteralPath $packageFile).Hash -ne (Get-FileHash -LiteralPath $sourceFile).Hash) {
+            throw "Installed lottery seed differs from the tagged archive: $relative."
+        }
+    }
 }
 
 Invoke-CheckedGit @('fetch','origin','main')
 Invoke-CheckedGit @('merge-base','--is-ancestor',$env:GITHUB_SHA,'origin/main')
 if ($fromMain) {
-    & git diff --quiet "refs/tags/$tag" HEAD -- 'Apps/FortuneCollector' ':(exclude)Apps/FortuneCollector/Publish-Release.ps1' 'Scripts/DrawArchives/fortune/archive.txt' 'Scripts/! Центр Сумма Фортуны !.html' @lotterySourcePaths
+    & git diff --quiet "refs/tags/$tag" HEAD -- 'Apps/FortuneCollector' ':(exclude)Apps/FortuneCollector/Publish-Release.ps1' 'Scripts/DrawArchives/fortune/archive.txt' 'Scripts/! Центр Сумма Фортуны !.html' @lotterySourcePaths @lotterySeedSourcePaths
     if ($LASTEXITCODE -ne 0) { throw "Build inputs differ from $tag. Release from the matching tag." }
 }
 $publishedTag = gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --exclude-drafts --json tagName --jq ('.[] | select(.tagName == "' + $tag + '") | .tagName')
