@@ -30,7 +30,12 @@ $requiredFiles = @(
     'profiles.json',
     'BrowserArchive.js',
     'Seed\fortune.txt',
-    'Calculators\SF-Center.html'
+    'Calculators\SF-Center.html',
+    'Calculators\Lottery\top.html',
+    'Calculators\Lottery\trilogy.html',
+    'Calculators\Lottery\ui.mjs',
+    'Calculators\Lottery\math.mjs',
+    'Calculators\Lottery\styles.css'
 )
 foreach ($file in $requiredFiles) {
     if (-not [IO.File]::Exists((Join-Path $payloadPath $file))) {

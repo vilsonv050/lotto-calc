@@ -39,7 +39,8 @@ internal static class FortuneCollector
     private static int Main(string[] args)
     {
         string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FortuneCollector");
-        bool verify = args.Length == 2 && (args[0] == "--verify" || args[0] == "--verify-github" || args[0] == "--verify-auto") && Path.IsPathRooted(args[1]);
+        bool verify = args.Length == 2 && (args[0] == "--verify" || args[0] == "--verify-github" ||
+            args[0] == "--verify-auto" || args[0] == "--verify-lottery-calculators") && Path.IsPathRooted(args[1]);
         Guid updateRequest = Guid.Empty;
         bool startedByUpdater = args.Length == 2 && args[0] == "--update-start"
             && Guid.TryParseExact(args[1], "N", out updateRequest);
@@ -138,6 +139,8 @@ internal sealed class CollectorWindow : Form
     }
 
     private readonly List<ProfileState> profiles = new List<ProfileState>();
+    private readonly Dictionary<string, LotteryCalculatorWindow> lotteryWindows = new Dictionary<string, LotteryCalculatorWindow>();
+    private readonly LotteryCalculatorArchive lotteryArchive;
     private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 5000 };
     private readonly System.Windows.Forms.Timer programUpdateTimer = new System.Windows.Forms.Timer { Interval = 60 * 60 * 1000 };
     private readonly ProgramUpdates programUpdates = new ProgramUpdates();
@@ -171,6 +174,10 @@ internal sealed class CollectorWindow : Form
     {
         this.dataDirectory = dataDirectory;
         this.startupReady = startupReady;
+        var archiveRoot = verifyMode == null
+            ? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+            : dataDirectory;
+        lotteryArchive = new LotteryCalculatorArchive(Path.Combine(archiveRoot, "LotteryCalculators"));
         appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? (Icon)SystemIcons.Application.Clone();
         Icon = appIcon;
         automaticUpdatesPath = Path.Combine(dataDirectory, "automatic-updates.enabled");
@@ -195,6 +202,11 @@ internal sealed class CollectorWindow : Form
     {
         try
         {
+            if (verifyMode == "--verify-lottery-calculators")
+            {
+                await VerifyLotteryCalculatorsAsync();
+                return;
+            }
             string archives = Path.Combine(dataDirectory, "archives");
             Directory.CreateDirectory(archives);
             string script = File.ReadAllText(FortuneCollector.PayloadPath("BrowserArchive.js"));
@@ -267,6 +279,8 @@ internal sealed class CollectorWindow : Form
             });
             menu.Items.Add(item);
         }
+        menu.Items.Add(CreateLotteryMenu("top"));
+        menu.Items.Add(CreateLotteryMenu("trilogy"));
         menu.Items.Add(new ToolStripSeparator());
         var automaticItem = new ToolStripMenuItem("Автоматическое обновление") { Checked = automaticUpdates };
         automaticItem.Click += async (sender, args) => await SetAutomaticUpdatesAsync(automaticItem);
@@ -298,6 +312,105 @@ internal sealed class CollectorWindow : Form
         menu.Items.Add("Выход", null, (sender, args) => Close());
         tray = new NotifyIcon { Text = Text, Icon = appIcon, ContextMenuStrip = menu, Visible = true };
         tray.DoubleClick += async (sender, args) => await ShowCalculatorAsync(profiles[0]);
+    }
+
+    private ToolStripMenuItem CreateLotteryMenu(string game)
+    {
+        var title = LotteryCalculatorWindow.GameTitle(game);
+        var item = new ToolStripMenuItem(title);
+        item.DropDownItems.Add("Открыть калькулятор", null, async (sender, args) =>
+        {
+            try { await OpenLotteryWindowAsync(game, false); }
+            catch (Exception error) { ShowLotteryError(title, error); }
+        });
+        var mainSetting = game == "top" ? "topCurrent" : "trilogy";
+        item.DropDownItems.Add("Выбрать основной архив…", null,
+            async (sender, args) => await SelectLotterySourceAsync(game, mainSetting));
+        if (game == "top")
+            item.DropDownItems.Add("Выбрать ранний архив…", null,
+                async (sender, args) => await SelectLotterySourceAsync(game, "topHistory"));
+        return item;
+    }
+
+    private async Task SelectLotterySourceAsync(string game, string setting)
+    {
+        var title = LotteryCalculatorWindow.GameTitle(game);
+        try
+        {
+            string existing = await lotteryArchive.GetSourcePathAsync(setting, lifetime.Token);
+            LotteryCalculatorWindow window;
+            lotteryWindows.TryGetValue(game, out window);
+            using (var dialog = new OpenFileDialog
+            {
+                Title = title + " — выберите архив тиражей",
+                Filter = "Архив INI (*.ini)|*.ini",
+                CheckFileExists = true,
+                RestoreDirectory = true,
+                FileName = existing == null ? "" : Path.GetFileName(existing),
+                InitialDirectory = existing == null ? "" : Path.GetDirectoryName(existing)
+            })
+            {
+                if ((window == null ? dialog.ShowDialog() : dialog.ShowDialog(window)) != DialogResult.OK) return;
+                await lotteryArchive.SaveSourceAsync(setting, dialog.FileName, lifetime.Token);
+            }
+            await OpenLotteryWindowAsync(game, false);
+            if (window != null) window.RefreshArchive();
+        }
+        catch (Exception error) { ShowLotteryError(title, error); }
+    }
+
+    private void ShowLotteryError(string title, Exception error)
+    {
+        if (stopping) return;
+        Log(title + ": " + error.Message);
+        MessageBox.Show(error.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+    }
+
+    private async Task<LotteryCalculatorWindow> OpenLotteryWindowAsync(string game, bool verification)
+    {
+        LotteryCalculatorWindow window;
+        if (lotteryWindows.TryGetValue(game, out window))
+        {
+            window.WindowState = FormWindowState.Normal;
+            window.Activate();
+            return window;
+        }
+        if (calculatorEnvironment == null || calculatorEnvironment.IsFaulted || calculatorEnvironment.IsCanceled)
+            calculatorEnvironment = CoreWebView2Environment.CreateAsync(null, Path.Combine(dataDirectory, "WebView2", "Calculator"), null);
+        window = new LotteryCalculatorWindow(game, lotteryArchive, verification) { Icon = appIcon };
+        window.CalculatorRequested += async target =>
+        {
+            try { await OpenLotteryWindowAsync(target, verification); }
+            catch (Exception error) { ShowLotteryError(LotteryCalculatorWindow.GameTitle(target), error); }
+        };
+        lotteryWindows.Add(game, window);
+        window.FormClosed += (sender, args) => lotteryWindows.Remove(game);
+        try
+        {
+            window.Show();
+            await window.StartAsync(calculatorEnvironment);
+            return window;
+        }
+        catch
+        {
+            if (!window.IsDisposed) window.Close();
+            throw;
+        }
+    }
+
+    private async Task VerifyLotteryCalculatorsAsync()
+    {
+        var results = new List<object>();
+        foreach (var game in new[] { "top", "trilogy" })
+        {
+            using (var window = await OpenLotteryWindowAsync(game, true))
+            {
+                results.Add(await window.VerifyAsync());
+                window.Close();
+            }
+        }
+        WriteVerification(new { ok = true, results, verifiedUtc = DateTime.UtcNow.ToString("o") });
+        Close();
     }
 
     private async Task CheckProgramUpdateAsync(bool interactive)
@@ -843,6 +956,9 @@ internal sealed class CollectorWindow : Form
             if (state.Calculator != null) state.Calculator.Close();
             state.Store.Dispose();
         }
+        foreach (var window in new List<LotteryCalculatorWindow>(lotteryWindows.Values))
+            if (!window.IsDisposed) window.Close();
+        lotteryArchive.Dispose();
         github.Dispose();
         programUpdates.Dispose();
         timer.Dispose();

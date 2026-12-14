@@ -16,6 +16,8 @@ if (-not $fromTag -and -not $fromMain) { throw "Run $tag or the main branch." }
 
 $calculator = Join-Path (Join-Path $root 'Scripts') '! Центр Сумма Фортуны !.html'
 $seed = Join-Path $root 'Scripts\DrawArchives\fortune\archive.txt'
+$lotteryAssets = @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'styles.css')
+$lotterySourcePaths = @($lotteryAssets | ForEach-Object { "Apps/LotteryCalculators/$_" })
 $artifacts = Join-Path $env:RUNNER_TEMP ('fortune-collector-' + [guid]::NewGuid().ToString('N'))
 [void] [IO.Directory]::CreateDirectory($artifacts)
 $setup = Join-Path $artifacts 'Setup.exe'
@@ -37,7 +39,9 @@ function Assert-ReleaseFiles {
     $process = Start-Process -FilePath $setup -ArgumentList @('--extract-only',('"' + $unpacked + '"')) -WindowStyle Hidden -PassThru
     if (-not $process.WaitForExit(30000) -or $process.ExitCode -ne 0) { throw 'Setup extraction failed.' }
     [IO.Compression.ZipFile]::ExtractToDirectory($update,$expandedUpdate)
-    foreach ($relative in @('FortuneCollector.exe','FortuneUpdater.exe','Calculators\SF-Center.html','Seed\fortune.txt')) {
+    $requiredFiles = @('FortuneCollector.exe','FortuneUpdater.exe','Calculators\SF-Center.html','Seed\fortune.txt')
+    $requiredFiles += @($lotteryAssets | ForEach-Object { "Calculators\Lottery\$_" })
+    foreach ($relative in $requiredFiles) {
         $fullFile = Join-Path $unpacked $relative
         $updateFile = Join-Path $expandedUpdate $relative
         if ((Get-FileHash -LiteralPath $fullFile).Hash -ne (Get-FileHash -LiteralPath $updateFile).Hash) {
@@ -53,12 +57,19 @@ function Assert-ReleaseFiles {
     if ((Get-FileHash -LiteralPath (Join-Path $unpacked 'Seed\fortune.txt')).Hash -ne (Get-FileHash -LiteralPath $seed).Hash) {
         throw 'Installed archive differs from the tagged archive.'
     }
+    foreach ($asset in $lotteryAssets) {
+        $sourceFile = Join-Path $root "Apps\LotteryCalculators\$asset"
+        $packageFile = Join-Path $unpacked "Calculators\Lottery\$asset"
+        if ((Get-FileHash -LiteralPath $packageFile).Hash -ne (Get-FileHash -LiteralPath $sourceFile).Hash) {
+            throw "Installed lottery calculator asset differs from the tagged source: $asset."
+        }
+    }
 }
 
 Invoke-CheckedGit @('fetch','origin','main')
 Invoke-CheckedGit @('merge-base','--is-ancestor',$env:GITHUB_SHA,'origin/main')
 if ($fromMain) {
-    & git diff --quiet "refs/tags/$tag" HEAD -- 'Apps/FortuneCollector' ':(exclude)Apps/FortuneCollector/Publish-Release.ps1' 'Scripts/DrawArchives/fortune/archive.txt' 'Scripts/! Центр Сумма Фортуны !.html'
+    & git diff --quiet "refs/tags/$tag" HEAD -- 'Apps/FortuneCollector' ':(exclude)Apps/FortuneCollector/Publish-Release.ps1' 'Scripts/DrawArchives/fortune/archive.txt' 'Scripts/! Центр Сумма Фортуны !.html' @lotterySourcePaths
     if ($LASTEXITCODE -ne 0) { throw "Build inputs differ from $tag. Release from the matching tag." }
 }
 $publishedTag = gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --exclude-drafts --json tagName --jq ('.[] | select(.tagName == "' + $tag + '") | .tagName')

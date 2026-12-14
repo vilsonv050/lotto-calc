@@ -32,7 +32,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('FortuneCollector-build-' + [Guid]::NewGuid().ToString('N'))
 $stage = Join-Path $scratch 'payload'
 [void] [IO.Directory]::CreateDirectory((Join-Path $stage 'Seed'))
-[void] [IO.Directory]::CreateDirectory((Join-Path $stage 'Calculators'))
+[void] [IO.Directory]::CreateDirectory((Join-Path $stage 'Calculators\Lottery'))
 try {
     if ($WebViewPackage) {
         $sdk = (Resolve-Path -LiteralPath $WebViewPackage).ProviderPath
@@ -65,6 +65,10 @@ try {
 
     [IO.File]::Copy($seed, (Join-Path $stage 'Seed\fortune.txt'))
     [IO.File]::Copy($calculator, (Join-Path $stage 'Calculators\SF-Center.html'))
+    $lotterySource = Join-Path (Split-Path -Parent $PSScriptRoot) 'LotteryCalculators'
+    foreach ($asset in @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'styles.css')) {
+        [IO.File]::Copy((Join-Path $lotterySource $asset), (Join-Path $stage "Calculators\Lottery\$asset"))
+    }
     foreach ($asset in @('profiles.json', 'BrowserArchive.js')) {
         [IO.File]::Copy((Join-Path $PSScriptRoot $asset), (Join-Path $stage $asset))
     }
@@ -87,6 +91,8 @@ try {
         (Join-Path $PSScriptRoot 'GitHubArchive.cs'),
         (Join-Path $PSScriptRoot 'PublisherSettings.cs'),
         (Join-Path $PSScriptRoot 'CollectorBrowser.cs'),
+        (Join-Path $PSScriptRoot 'LotteryCalculatorArchive.cs'),
+        (Join-Path $PSScriptRoot 'LotteryCalculatorWindow.cs'),
         (Join-Path $PSScriptRoot 'FortuneCollector.cs')
     )
     & $compiler @compileArgs
