@@ -97,6 +97,23 @@ try {
     Assert-Guard 'Драйв получает свою игровую страницу и архив' 0 $driveFiles[1] 'rapido-drive'
     Assert-Guard 'Старт не принимает файлы Драйва' 1 $driveFiles[0]
     foreach ($f in $driveFiles) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    $sixPlus = @('Apps/LotteryCalculators/stolotosixplus.mjs','Scripts/DrawArchives/stoloto-6x45plus/archive.txt',
+        'Apps/FortuneCollector/tests/Test-StolotoSixPlusArchive.ps1','Apps/LotteryCalculators/stoloto-plus-ui.mjs')
+    foreach ($f in $sixPlus) { Set-FixtureFile $client $f 'sixplus' }
+    Assert-Guard '6 из 45 Плюс с общим модулем' 0 $sixPlus[1] '6x45plus'
+    Assert-Guard '6 из 45 не принимает Плюс' 1 $sixPlus[0] '6x45'
+    Assert-Guard '6 из 45 не принимает тесты Плюс' 1 $sixPlus[2] '6x45'
+    Assert-Guard 'Плюс не выпускается неполной группой' 1 'нет изменений игры 5x36plus' 'plus-trio'
+    $morePlus = @('Apps/LotteryCalculators/stolotofiveplus.html','Scripts/DrawArchives/stoloto-5x36plus/archive.txt',
+        'Apps/FortuneCollector/tests/Test-StolotoFivePlusArchive.ps1','Apps/LotteryCalculators/stolotobigsport-logo.png',
+        'Scripts/DrawArchives/stoloto-5x2/archive.txt','Apps/FortuneCollector/tests/StolotoBigSportArchiveTests.cs')
+    foreach ($f in $morePlus) { Set-FixtureFile $client $f 'plus' }
+    Assert-Guard 'Согласованная тройка Плюс' 0 'для plus-trio пройдена' 'plus-trio'
+    Assert-Guard 'Большое Спортлото не принимает общий модуль Плюс' 1 $sixPlus[3] '5x2'
+    Set-FixtureFile $client 'Apps/LotteryCalculators/stolotosix.html' 'unrelated'
+    Assert-Guard 'Плюс не включает обычную 6 из 45' 1 'stolotosix.html' 'plus-trio'
+    Remove-Item -LiteralPath (Join-Path $client 'Apps/LotteryCalculators/stolotosix.html')
+    foreach ($f in ($sixPlus + $morePlus)) { Remove-Item -LiteralPath (Join-Path $client $f) }
     $sportFiles = @('Apps/LotteryCalculators/stolotofour.mjs','Scripts/DrawArchives/stoloto-4x20/archive.txt',
         'Apps/FortuneCollector/tests/Test-StolotoFourArchive.ps1','Apps/LotteryCalculators/stoloto-four-ui.mjs')
     foreach ($f in $sportFiles) { Set-FixtureFile $client $f 'four' }

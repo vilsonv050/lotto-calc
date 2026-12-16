@@ -1,0 +1,117 @@
+/* Два поля. Первое выделено цветом игры, второе — золотым. */
+:root {
+  --page:#10161a; --panel:#1a2226; --focus-panel:#192d29; --inset:#273236;
+  --accent-edge:#365f54; --quiet:#e2ebe9; --muted:#b3c5c6; --line:#324247;
+  --link:#62edb3; --control:#243034; --edge:#47595f; --wash:#164d3c;
+  --violet:#39df98; --violet-hot:#65edb3; --hover:#35484c; --hover-row:#253639;
+  --orange:#f1d560; --blue:#37ca90; --warm-ink:#ffe578; --warm-bg:#49401b;
+  --status:#40d898; --button-text:#191b20;
+}
+:root:has(body[data-game=stolotosixplus]) {
+  --page:#10151e; --panel:#1a222e; --focus-panel:#202d44; --accent-edge:#37557e;
+  --control:#273448; --line:#334256; --inset:#293549; --wash:#253e6e;
+  --link:#95c5ff; --violet:#8dbbff; --violet-hot:#b0d1ff; --hover:#35445d; --hover-row:#243148;
+  --blue:#659df7; --status:#78b1ff;
+}
+:root[data-theme=light] {
+  --page:#f3f6f5; --panel:#fff; --focus-panel:#f1fcf8; --inset:#eff4f3;
+  --accent-edge:#adddca; --quiet:#384b4c; --muted:#506265; --line:#d7e3e1;
+  --link:#006541; --control:#fff; --edge:#c4d2d1; --wash:#ccf7e5;
+  --violet:#37df99; --violet-hot:#65edb3; --hover:#d9f9ea; --hover-row:#f0fbf6;
+  --orange:#ae7600; --blue:#008c5e; --warm-ink:#674500; --warm-bg:#fff2ad;
+  --ink:#192729; --status:#007c4b;
+}
+:root[data-theme=light]:has(body[data-game=stolotosixplus]) {
+  --page:#f3f5fa; --panel:#fff; --focus-panel:#f3f7ff; --accent-edge:#b2ccf3; --wash:#e0edff;
+  --control:#fff; --line:#d8e1ee; --inset:#eff3fa; --link:#144da5;
+  --blue:#2767c5; --status:#2064c7; --hover:#e6eeff; --hover-row:#f5f8ff;
+}
+header { background:#36df98; color:#14231d }
+.identity,.summary>div { border-color:#15996b }
+.identity,.summary small { color:#13372a; font-weight:600 }
+.identity .operator-logo { filter:brightness(0) }
+[data-game=stolotosixplus] header { background:#153fae; color:white }
+[data-game=stolotosixplus] .identity,[data-game=stolotosixplus] .summary>div { border-color:#698cde }
+[data-game=stolotosixplus] .identity,[data-game=stolotosixplus] .summary small { color:#f6f9ff }
+[data-game=stolotosixplus] .identity .operator-logo { filter:brightness(0) invert(1) }
+[data-game=stolotosixplus] .mast .game-logo { width:104px; height:auto }
+[data-game=stolotosixplus] h1 { display:flex; align-items:center; gap:9px; font-size:22px; line-height:1.15; letter-spacing:-.02em }
+[data-game=stolotosixplus] h1 small { font-size:17px; color:#ffe24a; display:block; font-weight:700; margin-top:3px }
+body { --field-count:5; --ball:28px; --tiles:9 }
+body[data-game=stolotosixplus] { --field-count:6 }
+.summary .digits { grid-template-columns:repeat(var(--field-count),var(--ball)) calc(var(--ball) + 6px); gap:4px }
+.summary .digits b,.summary .digits b:last-child { background:#222830; color:#fff; width:var(--ball); height:var(--ball); font-size:14px; box-shadow:inset 0 -3px 0 #07080a; margin:0; grid-column:auto; grid-row:auto }
+.summary .digits b:last-child { color:#292119; background:#ffe066; border-radius:30%; box-shadow:inset 0 -3px #be9214; margin-left:6px }
+#refresh { background:#222830; border-color:#222830; color:#fff }
+#refresh svg { color:#ffe439 }
+#refresh:hover { background:#363e4b; border-color:#363e4b }
+nav { background:#1b222a; border-color:#353a40 }
+.tabs { padding-block:10px }
+#theme,#log-count { background:#373f4a; color:#fff }
+.tabs button:not(:disabled):hover { background:#353941 }
+.tabs button[aria-current],.tabs button[aria-current]:not(:disabled):hover,
+.horizons .current>* { color:#18232a }
+.tabs button[aria-current] #log-count { background:#23262b; color:#fff }
+.heat,.pick-grid { grid-template-columns:repeat(var(--tiles),minmax(0,1fr)); gap:6px }
+.heat .cell { padding:5px 1px 9px }
+.heat .cell[aria-pressed=true],.heat .cell[aria-pressed=true]:hover {
+  background:var(--wash); border-color:var(--blue); box-shadow:0 0 0 1px var(--blue) inset
+}
+.cell[aria-pressed=true] b,.cell[aria-pressed=true] span { color:var(--link) }
+.cell[aria-pressed=true] i { background:var(--blue) }
+.field-two .heat .cell[aria-pressed=true],.field-two .heat .cell[aria-pressed=true]:hover {
+  background:var(--warm-bg); border-color:var(--orange); box-shadow:0 0 0 1px var(--orange) inset
+}
+.field-two .cell[aria-pressed=true] b,.field-two .cell[aria-pressed=true] span { color:var(--warm-ink) }
+.field-two .cell i { background:var(--orange) }
+#detail .metrics { margin:22px 0; gap:17px }
+.pick-grid button { font-size:16px; padding:8px 0; border-radius:11px }
+.pick-grid button[aria-pressed=true] { color:#17191c; box-shadow:inset 0 -3px #0003 }
+.field-two .pick-grid button[aria-pressed=true],.field-two .pick-grid button[aria-pressed=true]:hover { color:#17191c; background:#ffe066 }
+#prediction .picks { grid-template-columns:repeat(calc(var(--field-count) + 1),minmax(0,1fr)); width:min(415px,100%); padding-right:6px; gap:8px }
+#prediction b { font-size:18px }
+#sort-numbers { accent-color:var(--blue) }
+.system .metrics,.price-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:18px 0 10px }
+.system .metrics b { font-size:clamp(17px,2vw,24px); overflow-wrap:anywhere }
+.system .metrics>div:first-child b,.system .metrics>div:nth-child(2) b { color:var(--link) }
+.price-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:10px }
+.price-span { display:grid; grid-template-columns:auto 1fr; gap:6px; align-items:center; text-align:left; height:auto; padding:14px; font-size:13px }
+.price-span:first-child { border-color:var(--accent-edge); background:var(--wash) }
+.price-span strong { color:var(--link); font-size:19px; line-height:1.2 }
+.price-span span { justify-self:end; font-weight:500; color:var(--quiet) }
+.price-span small { font-size:13px; font-weight:400; grid-column:1/-1; color:var(--muted) }
+.price-span:hover:not(:disabled) { border-color:var(--orange) }
+
+@media(max-width:1100px) {
+  body { --ball:24px }
+  .summary .digits { gap:3px }
+  .summary .digits b,.summary .digits b:last-child { font-size:13px }
+  [data-game=stolotosixplus] .mast .game-logo { width:81px }
+  [data-game=stolotosixplus] h1 { font-size:19px; gap:7px }
+  [data-game=stolotosixplus] h1 small { font-size:15px }
+}
+@media(min-width:821px) and (max-width:970px) {
+  .mast .brand { flex-direction:column; gap:4px }
+  .identity { display:flex; align-items:center; border:0; gap:9px; padding:0; font-size:11px }
+  .identity .operator-logo { width:77px }
+  [data-game=stolotosixplus] .mast .game-logo { width:67px }
+  .summary strong { font-size:23px }
+}
+@media(max-width:850px) { .system .metrics { grid-template-columns:1fr 1fr } }
+@media(max-width:820px) { #detail .metrics { margin:12px 0; gap:10px } }
+@media(max-width:640px) {
+  body { --tiles:6 }
+  body[data-game=stolotosixplus] { --tiles:5 }
+  .heat,.pick-grid { gap:5px }
+  .pick-grid button { padding:6px 0 }
+  #prediction b { font-size:15px }
+}
+@media(max-width:480px) {
+  [data-game=stolotosixplus] h1 span { display:none }
+  [data-game=stolotosixplus] .mast .game-logo { width:96px }
+  #prediction .picks { gap:4px }
+  #period { max-width:202px }
+  body { --ball:21px }
+  .summary .digits { gap:2px }
+  .summary .digits b,.summary .digits b:last-child { font-size:12px }
+}

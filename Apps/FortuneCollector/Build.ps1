@@ -94,6 +94,10 @@ try {
     }
     # Keep the outer update within the 64-entry limit enforced by installed clients.
     $bundledAssets = @(
+        'stoloto-plus-math.mjs', 'stoloto-plus-ui.css', 'stoloto-plus-ui.mjs',
+        'stolotosixplus-logo.png', 'stolotosixplus-math.mjs', 'stolotosixplus.html', 'stolotosixplus.mjs',
+        'stolotofiveplus-logo.png', 'stolotofiveplus-math.mjs', 'stolotofiveplus.html', 'stolotofiveplus.mjs',
+        'stolotobigsport-logo.png', 'stolotobigsport-math.mjs', 'stolotobigsport.css', 'stolotobigsport.html', 'stolotobigsport.mjs',
         'stoloto-four-math.mjs', 'stoloto-four-ui.css', 'stoloto-four-ui.mjs',
         'stolotofour-logo.png', 'stolotofour-math.mjs', 'stolotofour.html', 'stolotofour.mjs',
         'stolotomini-logo.png', 'stolotomini-math.mjs', 'stolotomini.html', 'stolotomini.mjs',
@@ -124,6 +128,10 @@ try {
         ('/r:' + (Join-Path $stage 'Microsoft.Web.WebView2.WinForms.dll')),
         ('/out:' + (Join-Path $stage 'FortuneCollector.exe')),
         ('/win32icon:' + $icon),
+        # Embed these archives to stay within the 64-file limit of existing updaters.
+        ('/resource:' + (Join-Path $drawArchives 'stoloto-6x45plus\archive.txt') + ',Seed.stoloto-6x45plus.txt'),
+        ('/resource:' + (Join-Path $drawArchives 'stoloto-5x36plus\archive.txt') + ',Seed.stoloto-5x36plus.txt'),
+        ('/resource:' + (Join-Path $drawArchives 'stoloto-5x2\archive.txt') + ',Seed.stoloto-5x2.txt'),
         $versionSource,
         (Join-Path $PSScriptRoot 'ProgramUpdates.cs'),
         (Join-Path $PSScriptRoot 'ArchiveStore.cs'),

@@ -17,7 +17,13 @@ using System.Web.Script.Serialization;
 internal sealed class StolotoTop3Archive : IDisposable
 {
     private readonly string key, title, feed, source;
-    private readonly bool all, rapido, six, seven, paired, mini, retryRange;
+    private readonly bool all, rapido, six, seven, paired, mini, bigSport, retryRange;
+    private readonly int plusSize;
+    private bool IsPlus { get { return plusSize != 0; } }
+    // Category order is not lexicographic: 2+2 precedes 3+1, 1+2 precedes 2+1.
+    private static readonly string[] BigSportLabels = {
+        "5+2", "5+1", "5+0", "4+2", "4+1", "4+0", "3+2", "2+2", "3+1", "3+0", "1+2", "2+1", "2+0", "1+1", "1+0"
+    };
     // The order of symmetric match categories is shared by the two 4/20 games.
     private static readonly string[] PairMatches = { "44", "43", "42", "41", "40", "33", "32", "31", "30", "22", "21", "20" };
     private readonly int firstDraw;
@@ -185,6 +191,18 @@ internal sealed class StolotoTop3Archive : IDisposable
                 // Historical and current series share the same 7x49 payload identifier.
                 seven = retryRange = true; source = "7x49"; file = "stoloto-7x49new";
                 title = "«Спортлото 7 из 49»"; firstDraw = 9763; epoch = new DateTime(2019, 10, 21);
+                break;
+            case "stolotosixplus":
+                plusSize = 6; retryRange = true; source = "6x45plus"; file = "stoloto-6x45plus";
+                title = "«Спортлото 6 из 45 Плюс»"; firstDraw = 1; epoch = new DateTime(2026, 3, 23);
+                break;
+            case "stolotofiveplus":
+                plusSize = 5; retryRange = true; source = "5x36plus"; file = "stoloto-5x36plus";
+                title = "«Спортлото 5 из 36»"; firstDraw = 156757; epoch = new DateTime(2026, 4, 3);
+                break;
+            case "stolotobigsport":
+                bigSport = paired = retryRange = true; source = "5x2"; file = "stoloto-5x2";
+                title = "«Большое Спортлото»"; firstDraw = 1; epoch = new DateTime(2022, 4, 12);
                 break;
             default:
                 throw new ArgumentOutOfRangeException("game");
@@ -373,9 +391,9 @@ internal sealed class StolotoTop3Archive : IDisposable
         decimal? price = null, decimal[] payouts = null, int bonus = 0, int[] second = null)
     {
         if (id < firstDraw || id > 9999999 || local < epoch || local > DateTime.UtcNow.Add(Moscow)) return null;
-        if (rapido && (bonus < 1 || bonus > 4)) return null;
+        if ((rapido || IsPlus) && (bonus < 1 || bonus > 4)) return null;
         if (paired && second == null) return null;
-        if ((all || rapido || six || seven || paired) ? numbers == null : !Digits(digits, 3) || (ticket != null && !Digits(ticket, 9))) return null;
+        if ((all || rapido || six || seven || paired || IsPlus) ? numbers == null : !Digits(digits, 3) || (ticket != null && !Digits(ticket, 9))) return null;
         return new Draw { id = id, date = local.ToString("yyyy-MM-dd", Culture),
             time = local.ToString("HH:mm:ss", Culture), digits = digits, ticket = ticket,
             numbers = numbers, second = second, price = price, payouts = payouts, bonus = bonus };
@@ -418,6 +436,8 @@ internal sealed class StolotoTop3Archive : IDisposable
 
     private bool ValidCategoryCount(int count)
     {
+        if (IsPlus) return count == plusSize || (plusSize == 5 && count == 4);
+        if (bigSport) return count >= 13 && count <= BigSportLabels.Length;
         if (paired) return count == 12 || (mini && count == 11);
         if (seven) return count == 5 || count == 6;
         return count == 5 || (six && count == 4);
@@ -429,6 +449,13 @@ internal sealed class StolotoTop3Archive : IDisposable
         if (label == null) return false;
         if (six) return label.Replace(" ", "") == (6 - category).ToString(Culture) + "из6";
         label = String.Concat(label.Where(c => !Char.IsWhiteSpace(c)));
+        if (bigSport) return label == BigSportLabels[category];
+        if (IsPlus)
+        {
+            // The bonus separates only the two highest categories.
+            return label == (category == 0 ? plusSize.ToString(Culture) + "+1" :
+                (plusSize + 1 - category).ToString(Culture));
+        }
         if (seven) return label == (7 - category).ToString(Culture) + "из7";
         string pair = PairMatches[category];
         string separator = mini ? "X" : "+";
@@ -451,7 +478,7 @@ internal sealed class StolotoTop3Archive : IDisposable
             if (!(index is int) || !(count is int) || (int)count < 0) return null;
             int category = (int)index - 1;
             if (category < 0 || category >= groups.Length || (seen & (1 << category)) != 0) return null;
-            if ((six || seven || paired) && !CategoryMatches(group, category)) return null;
+            if ((six || seven || paired || IsPlus) && !CategoryMatches(group, category)) return null;
             seen |= 1 << category;
             decimal paid;
             if ((int)count == 0 || !Money(Field(group, "amount"), out paid)) continue;
@@ -461,6 +488,73 @@ internal sealed class StolotoTop3Archive : IDisposable
             amounts[category] = paid;
         }
         return amounts;
+    }
+
+    private decimal[] ReadNumberPayouts(object raw, int number)
+    {
+        var groups = Field(raw, "winCategories") as object[];
+        var amounts = ReadPayouts(groups);
+        if (plusSize != 5 || amounts == null) return amounts;
+
+        // Some 5/36 draws carry the previous draw's winCategories. Check both the
+        // source draw number and the amount paid before accepting any of its rows.
+        object details = Field(raw, "winningCategories");
+        if (details is string)
+        {
+            try
+            {
+                details = new JavaScriptSerializer { MaxJsonLength = 65536, RecursionLimit = 16 }
+                    .DeserializeObject((string)details);
+            }
+            catch (ArgumentException) { return null; }
+            catch (InvalidOperationException) { return null; }
+        }
+        bool stale = false;
+        if (details != null)
+        {
+            if ((Field(details, "game") as string) != source || !(Field(details, "number") is int)) return null;
+            stale = (int)Field(details, "number") != number;
+        }
+        object total = Field(raw, "summPayed"), cents = Field(raw, "summPayedCent");
+        if (total == null) return stale || cents != null ? null : amounts;
+        decimal expected;
+        if (!Money(total, out expected) || (cents != null && (!(cents is int || cents is long) ||
+            Convert.ToDecimal(cents, Culture) != 100m * expected))) return null;
+        decimal sum = 0m;
+        foreach (var group in groups)
+        {
+            int category = (int)Field(group, "number") - 1;
+            int participants = (int)Field(group, "participants");
+            if (participants > 0 && amounts[category] == 0m) return null;
+            sum += participants * amounts[category];
+        }
+        if (!stale && sum == expected) return amounts;
+        return VerifiedFivePlusWinners(Field(raw, "winners") as object[], expected);
+    }
+
+    private static decimal[] VerifiedFivePlusWinners(object[] rows, decimal expected)
+    {
+        // The feed pads winners to nine slots even under the four-prize rules.
+        // A paid fifth category proves which table applied without guessing by date.
+        if (rows == null || rows.Length < 5 || rows.Length > 9 || expected <= 0m) return null;
+        var amounts = new decimal[5];
+        int seen = 0;
+        decimal sum = 0m;
+        foreach (var row in rows)
+        {
+            object index = Field(row, "category"), count = Field(row, "participants");
+            if (!(index is int) || !(count is int) || (int)count < 0) return null;
+            int category = (int)index - 1;
+            if (category < 0 || category >= rows.Length || (seen & (1 << category)) != 0) return null;
+            seen |= 1 << category;
+            decimal paid, total;
+            if (!Money(Field(row, "amount"), out paid) || !Money(Field(row, "totalAmount"), out total) ||
+                ((int)count > 0) != (paid > 0m) || total != paid * (int)count) return null;
+            if (category < amounts.Length) amounts[category] = paid;
+            else if (paid != 0m) return null;
+            sum += total;
+        }
+        return sum == expected && amounts[4] > 0m ? amounts : null;
     }
 
     // Only the first nine Rapido categories belong to a standard ticket.
@@ -517,17 +611,25 @@ internal sealed class StolotoTop3Archive : IDisposable
 
     private int[] ParseMainField(object[] parts)
     {
+        if (IsPlus) return ParseNumbers(parts, plusSize, plusSize == 6 ? 45 : 36);
+        if (bigSport) return ParseNumbers(parts, 5, 50);
         if (paired) return ParseNumbers(parts, 4, 20);
         if (seven) return ParseNumbers(parts, 7, 49);
         return six ? ParseNumbers(parts, 6, 45) : ParseNumbers(parts);
     }
 
+    private int[] ParseSecondField(object[] parts)
+    {
+        return bigSport ? ParseNumbers(parts, 2, 10) : ParseNumbers(parts, 4, 20);
+    }
+
     private Draw ParseNumberLine(int id, DateTime local, string[] parts)
     {
-        int priceColumn = paired ? 4 : 3;
+        int priceColumn = (paired || IsPlus) ? 4 : 3;
         if (!all && parts.Length != priceColumn + 2) return null;
         int[] numbers = ParseMainField(parts[2].Split(','));
-        int[] second = paired ? ParseMainField(parts[3].Split(',')) : null;
+        int[] second = paired ? ParseSecondField(parts[3].Split(',')) : null;
+        int bonus = IsPlus ? ParseBonus(parts[3]) : 0;
         decimal? price = null;
         decimal[] payouts = null;
         if (parts.Length > priceColumn && parts[priceColumn].Length != 0)
@@ -542,7 +644,7 @@ internal sealed class StolotoTop3Archive : IDisposable
             payouts = new decimal[groups.Length];
             for (int i = 0; i < groups.Length; i++) if (!Money(groups[i], out payouts[i])) return null;
         }
-        return MakeDraw(id, local, null, null, numbers, price, payouts, 0, second);
+        return MakeDraw(id, local, null, null, numbers, price, payouts, bonus, second);
     }
 
     private State Load(CancellationToken token)
@@ -555,12 +657,28 @@ internal sealed class StolotoTop3Archive : IDisposable
         return state;
     }
 
+    private Stream OpenArchive(string path, bool delta)
+    {
+        try { return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete); }
+        catch (IOException e)
+        {
+            // Only the three packaged seeds have a resource fallback. Never replace
+            // a user's cache, an inaccessible file or an explicitly disabled seed.
+            if (delta || seedPath == null || !(IsPlus || bigSport) ||
+                !(e is FileNotFoundException || e is DirectoryNotFoundException)) throw;
+            var embedded = typeof(StolotoTop3Archive).Assembly.GetManifestResourceStream(
+                "Seed." + Path.GetFileName(seedPath));
+            if (embedded == null) throw;
+            return embedded;
+        }
+    }
+
     private void ReadFile(State state, string path, bool delta, CancellationToken token)
     {
         int invalid = 0;
         try
         {
-            using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+            using (var file = OpenArchive(path, delta))
             using (var reader = new StreamReader(file, Utf8, false))
             {
                 if (file.Length > 32 * 1024 * 1024) throw new InvalidDataException();
@@ -580,16 +698,16 @@ internal sealed class StolotoTop3Archive : IDisposable
                         else invalid++;
                         continue;
                     }
-                    if (line.Length > (paired ? 280 : rapido ? 240 : (all || six || seven) ? 180 : 64)) { invalid++; continue; }
+                    if (line.Length > (paired ? 280 : (rapido || IsPlus) ? 240 : (all || six || seven) ? 180 : 64)) { invalid++; continue; }
                     var parts = line.Split('|');
                     int id;
                     DateTime when;
-                    if ((parts.Length < 3 || parts.Length > ((rapido || paired) ? 6 : (all || six || seven) ? 5 : 4)) ||
+                    if ((parts.Length < 3 || parts.Length > ((rapido || paired || IsPlus) ? 6 : (all || six || seven) ? 5 : 4)) ||
                         !Int32.TryParse(parts[0], NumberStyles.None, Culture, out id) ||
                         !DateTime.TryParseExact(parts[1], LocalFormat, Culture, DateTimeStyles.None, out when))
                     { invalid++; continue; }
                     var draw = rapido ? ParseRapidoLine(id, when, parts) :
-                        (all || six || seven || paired) ? ParseNumberLine(id, when, parts) :
+                        (all || six || seven || paired || IsPlus) ? ParseNumberLine(id, when, parts) :
                         MakeDraw(id, when, parts[2], parts.Length == 4 && parts[3] != "" ? parts[3] : null);
                     if (draw == null) { invalid++; continue; }
                     state.Merge(draw, delta);
@@ -664,7 +782,7 @@ internal sealed class StolotoTop3Archive : IDisposable
                 if (!Object.Equals(Field(raw, "completed"), true) || (Field(raw, "status") as string) != "COMPLETED")
                     continue;
                 object number = Field(raw, "number");
-                if ((paired || seven) && number is string)
+                if ((paired || seven || IsPlus) && number is string)
                 {
                     int parsed;
                     var textId = (string)number;
@@ -701,20 +819,24 @@ internal sealed class StolotoTop3Archive : IDisposable
                     draw = MakeDraw((int)number, local, null, null, numbers, PositivePrice(Field(raw, "ticketPrice")),
                         ReadRapidoPayouts(Field(raw, "winCategories") as object[]), bonus);
                 }
-                else if (all || six || seven || paired)
+                else if (all || six || seven || paired || IsPlus)
                 {
-                    if (paired && parts.Length != 8) throw new InvalidDataException();
+                    int firstSize = IsPlus ? plusSize : bigSport ? 5 : paired ? 4 : parts.Length;
+                    int extra = IsPlus ? 1 : bigSport ? 2 : paired ? 4 : 0;
+                    if (parts.Length != firstSize + extra) throw new InvalidDataException();
                     // Validate uniqueness within each field, never across the two fields.
-                    var numbers = ParseMainField(paired ? parts.Take(4).ToArray() : parts);
-                    var second = paired ? ParseMainField(parts.Skip(4).ToArray()) : null;
-                    if (numbers == null || (paired && second == null)) throw new InvalidDataException();
+                    var numbers = ParseMainField(extra == 0 ? parts : parts.Take(firstSize).ToArray());
+                    var second = paired ? ParseSecondField(parts.Skip(firstSize).ToArray()) : null;
+                    int bonus = IsPlus ? ParseBonus(parts[firstSize] as string) : 0;
+                    if (numbers == null || (paired && second == null) || (IsPlus && bonus == 0))
+                        throw new InvalidDataException();
                     var structured = Field(Field(raw, "combination"), "structured") as object[];
-                    var expected = paired ? numbers.Concat(second) : numbers;
+                    var expected = IsPlus ? numbers.Concat(new[] { bonus }) : paired ? numbers.Concat(second) : numbers;
                     if ((!all && structured == null) ||
                         (structured != null && !structured.SequenceEqual(expected.Cast<object>())))
                         throw new InvalidDataException();
                     draw = MakeDraw((int)number, local, null, null, numbers, PositivePrice(Field(raw, "ticketPrice")),
-                        ReadPayouts(Field(raw, "winCategories") as object[]), 0, second);
+                        ReadNumberPayouts(raw, (int)number), bonus, second);
                 }
                 else
                 {

@@ -25,6 +25,9 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotofour.html", "text/html; charset=utf-8" },
         { "/stolotomini.html", "text/html; charset=utf-8" },
         { "/stolotoseven.html", "text/html; charset=utf-8" },
+        { "/stolotobigsport.html", "text/html; charset=utf-8" },
+        { "/stolotofiveplus.html", "text/html; charset=utf-8" },
+        { "/stolotosixplus.html", "text/html; charset=utf-8" },
         { "/stolotoall.mjs", "text/javascript; charset=utf-8" },
         { "/stolotorapido.mjs", "text/javascript; charset=utf-8" },
         { "/stolotodrive.mjs", "text/javascript; charset=utf-8" },
@@ -39,6 +42,14 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotomini.mjs", "text/javascript; charset=utf-8" },
         { "/stolotoseven-math.mjs", "text/javascript; charset=utf-8" },
         { "/stolotoseven.mjs", "text/javascript; charset=utf-8" },
+        { "/stoloto-plus-math.mjs", "text/javascript; charset=utf-8" },
+        { "/stoloto-plus-ui.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotobigsport-math.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotobigsport.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotofiveplus-math.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotofiveplus.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotosixplus-math.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotosixplus.mjs", "text/javascript; charset=utf-8" },
         { "/stolotoall-math.mjs", "text/javascript; charset=utf-8" },
         { "/stolotorapido-math.mjs", "text/javascript; charset=utf-8" },
         { "/stolotodrive-math.mjs", "text/javascript; charset=utf-8" },
@@ -56,6 +67,9 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotofour-logo.png", "image/png" },
         { "/stolotomini-logo.png", "image/png" },
         { "/stolotoseven-logo.png", "image/png" },
+        { "/stolotobigsport-logo.png", "image/png" },
+        { "/stolotofiveplus-logo.png", "image/png" },
+        { "/stolotosixplus-logo.png", "image/png" },
         { "/stolotoall.css", "text/css; charset=utf-8" },
         { "/stolotorapido.css", "text/css; charset=utf-8" },
         { "/stolotodrive.css", "text/css; charset=utf-8" },
@@ -64,6 +78,8 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotosix.css", "text/css; charset=utf-8" },
         { "/stoloto-four-ui.css", "text/css; charset=utf-8" },
         { "/stolotoseven.css", "text/css; charset=utf-8" },
+        { "/stoloto-plus-ui.css", "text/css; charset=utf-8" },
+        { "/stolotobigsport.css", "text/css; charset=utf-8" },
         { "/stoloto-common.mjs", "text/javascript; charset=utf-8" },
         { "/stoloto3.html", "text/html; charset=utf-8" },
         { "/stoloto3.mjs", "text/javascript; charset=utf-8" },
@@ -109,7 +125,9 @@ internal sealed class LotteryCalculatorWindow : Form
         }
         else if (IsStoloto(game))
         {
-            BackColor = game == "stolotoseven" ? Color.FromArgb(20, 16, 30) :
+            BackColor = game == "stolotobigsport" ? Color.FromArgb(16, 21, 19) :
+                (game == "stolotosixplus" || game == "stolotofiveplus") ? Color.FromArgb(14, 20, 27) :
+                game == "stolotoseven" ? Color.FromArgb(20, 16, 30) :
                 (game == "stolotofour" || game == "stolotomini") ? Color.FromArgb(17, 19, 24) :
                 game == "stolotopro" ? Color.FromArgb(35, 23, 36) : game == "stolotosix" ? Color.FromArgb(23, 23, 24) : game == "stolotoultra" ? Color.FromArgb(30, 33, 43) : game == "stolotodrive" ? Color.FromArgb(22, 18, 19) : game == "stolotorapido" ? Color.FromArgb(8, 24, 29) : game == "stolotoall" ? Color.Black : Color.FromArgb(11, 10, 18);
             view.DefaultBackgroundColor = BackColor;
@@ -127,7 +145,7 @@ internal sealed class LotteryCalculatorWindow : Form
         Controls.Add(view);
     }
 
-    internal static readonly string[] StolotoKeys = { "stoloto3", "stolotoall", "stolotorapido", "stolotodrive", "stolotoultra", "stolotopro", "stolotosix", "stolotofour", "stolotomini", "stolotoseven" };
+    internal static readonly string[] StolotoKeys = { "stoloto3", "stolotoall", "stolotorapido", "stolotodrive", "stolotoultra", "stolotopro", "stolotosix", "stolotofour", "stolotomini", "stolotoseven", "stolotosixplus", "stolotofiveplus", "stolotobigsport" };
     internal static bool IsStoloto(string key) { return Array.IndexOf(StolotoKeys, key) >= 0; }
     internal static readonly string[] Eights = { "super8", "great8", "big8", "bank8" };
     private static readonly Dictionary<string, string> Titles = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -139,6 +157,9 @@ internal sealed class LotteryCalculatorWindow : Form
         { "stolotofour", "Спортлото 4 из 20" },
         { "stolotomini", "Спортлото 4 из 20 Мини" },
         { "stolotoseven", "Спортлото 7 из 49" },
+        { "stolotosixplus", "Спортлото 6 из 45 Плюс" },
+        { "stolotofiveplus", "Спортлото 5 из 36" },
+        { "stolotobigsport", "Большое Спортлото" },
         { "top", "Топ 12х24" }, { "trilogy", "Трилогия" },
         { "super8", "Супер 8" }, { "great8", "Великолепная 8" },
         { "big8", "Большая 8" }, { "bank8", "Накопительная 8" }
@@ -200,7 +221,8 @@ internal sealed class LotteryCalculatorWindow : Form
             !uri.IsDefaultPort || uri.UserInfo.Length != 0) return;
         if (IsStoloto(game))
         {
-            string slug = game == "stolotofour" ? "4x20" : game == "stolotomini" ? "4x20mini" :
+            string slug = game == "stolotosixplus" ? "6x45plus" : game == "stolotofiveplus" ? "5x36plus" :
+                game == "stolotobigsport" ? "5x2" : game == "stolotofour" ? "4x20" : game == "stolotomini" ? "4x20mini" :
                 game == "stolotoseven" ? "7x49" : game == "stolotopro" ? "rapidopro" : game == "stolotosix" ? "6x45" : game == "stolotoultra" ? "rapidoultra" : game == "stolotodrive" ? "rapidodrive" : game == "stolotorapido" ? "rapido2" : game == "stolotoall" ? "vin" : "top-3";
             bool official = uri.Host == "www.stoloto.ru" && (slug == "top-3"
                 ? (uri.AbsolutePath == "/new/top-3/archive" || uri.AbsolutePath == "/new/top-3/rules")
@@ -210,6 +232,14 @@ internal sealed class LotteryCalculatorWindow : Form
             if (game == "stolotopro" && uri.Host == "www.stoloto.ru" && uri.AbsolutePath == "/rapido/archive") official = true;
             if (game == "stolotosix" && uri.Host == "www.stoloto.ru" && uri.AbsolutePath == "/6x45/rules") official = true;
             bool source = uri.Host == "www.lotonews.ru" && uri.AbsolutePath == "/draws/archive/" + slug;
+            if ((slug == "6x45plus" || slug == "5x36plus" || slug == "5x2") &&
+                uri.Host == "www.stoloto.ru" && uri.AbsolutePath == "/" + slug + "/rules") official = true;
+            if (slug == "6x45plus" && uri.Host == "media.stoloto.ru" &&
+                uri.AbsolutePath == "/article/vstrecajte-novuu-lotereu-sportloto-6-iz-45-plus-ot-stoloto") official = true;
+            if (uri.Host == "www.lotonews.ru" &&
+                ((slug == "6x45plus" && (uri.AbsolutePath == "/draws/archive/6x45plus/12731" || uri.AbsolutePath == "/draws/archive/6x45plus/12773")) ||
+                (slug == "5x36plus" && (uri.AbsolutePath == "/draws/archive/5x36plus/171756" || uri.AbsolutePath == "/draws/archive/5x36plus/169564"))))
+                source = true;
             if (game == "stolotoseven" && uri.Host == "www.stoloto.ru" && uri.AbsolutePath == "/7x49new/rules") official = true;
             if (game == "stolotoseven" && uri.Host == "www.lotonews.ru" &&
                 (uri.AbsolutePath == "/draws/archive/7x49/24357" || uri.AbsolutePath == "/draws/archive/7x49/24521")) source = true;
@@ -243,6 +273,9 @@ internal sealed class LotteryCalculatorWindow : Form
             !name.StartsWith("stolotofour", StringComparison.Ordinal) &&
             !name.StartsWith("stolotomini", StringComparison.Ordinal) &&
             !name.StartsWith("stolotoseven", StringComparison.Ordinal) &&
+            !name.StartsWith("stolotofiveplus", StringComparison.Ordinal) &&
+            !name.StartsWith("stolotobigsport", StringComparison.Ordinal) &&
+            !name.StartsWith("stoloto-plus-", StringComparison.Ordinal) &&
             !name.StartsWith("stoloto-four-", StringComparison.Ordinal) &&
             !name.StartsWith("stoloto-rapido-", StringComparison.Ordinal))
             return File.ReadAllBytes(FortuneCollector.PayloadPath(@"Calculators\Lottery\" + name));
@@ -793,10 +826,15 @@ internal sealed class LotteryCalculatorWindow : Form
                 const action=name=>document.querySelector('button[data-action='+name+']');
                 const stored=key=>JSON.parse(localStorage.getItem('fc.stoloto.'+prefix+'.v1.'+key)||'[]');
                 const count=Number(el('archive-state').dataset.count),last=Number(el('archive-state').dataset.latest);
-                const field=a=>a.length===(seven?7:4)&&new Set(a).size===a.length&&a.every(x=>Number.isInteger(x)&&x>=1&&x<=(seven?49:20));
-                const valid=a=>seven?field(a):(field(a.slice(0,4))&&field(a.slice(4)));
-                check(document.body.dataset.game==='stoloto'+prefix && count>=(mini?7091:15000) &&
-                    last>=(mini?7091:seven?24762:17014),'archive');
+                const plus=prefix==='sixplus'||prefix==='fiveplus', big=prefix==='bigsport';
+                const [size,range,extras,extraRange,sums,outcomes,minRows,minId]={
+                    four:[4,20,4,20,65,15,15000,17014],mini:[4,20,4,20,65,15,7091,7091],
+                    seven:[7,49,0,0,295,8,15000,24762],sixplus:[6,45,1,4,235,14,12789,12789],
+                    fiveplus:[5,36,1,4,156,12,15000,171756],bigsport:[5,50,2,10,226,18,3556,3556]
+                }[prefix];
+                const field=(a,n,max)=>a.length===n&&new Set(a).size===n&&a.every(x=>Number.isInteger(x)&&x>=1&&x<=max);
+                const valid=a=>field(a.slice(0,size),size,range)&&field(a.slice(size),extras,extraRange);
+                check(document.body.dataset.game==='stoloto'+prefix && count>=minRows && last>=minId,'archive');
                 check(valid(nodes('#latest-digits b').map(b=>Number(b.textContent))),'last draw');
                 const marks=nodes('header img');
                 if(marks.some(img=>!img.complete))return null;
@@ -805,11 +843,11 @@ internal sealed class LotteryCalculatorWindow : Form
                 el('theme').click();
                 check(theme!==document.documentElement.dataset.theme,'theme');
                 el('theme').click();
-                check(nodes('.heat .cell').length===(seven?49:40) && nodes('#events tbody tr').length===(seven?49:20),'numbers');
+                check(nodes('.heat .cell').length===(range+extraRange) && nodes('#events tbody tr').length===range,'numbers');
                 document.querySelector('[data-group=sums]').click();
-                check(nodes('#events tbody tr').length===(seven?295:65),'possible sums');
-                document.querySelector(seven?'[data-group=adjacent]':'[data-group=second]').click();
-                check(nodes('#events tbody tr').length===(seven?7:20),'adjacent or second field');
+                check(nodes('#events tbody tr').length===sums,'possible sums');
+                document.querySelector(seven?'[data-group=adjacent]':plus?'[data-group=bonuses]':'[data-group=second]').click();
+                check(nodes('#events tbody tr').length===(seven?7:extraRange),'adjacent or second field');
                 document.querySelector('[data-group=numbers]').click();
                 change('horizon',3);
                 el('tab-forecast').click();
@@ -820,17 +858,18 @@ internal sealed class LotteryCalculatorWindow : Form
                     check(valid(nodes('#prediction b').map(b=>Number(b.textContent))),'prediction '+method);
                 }
                 const forecast=nodes('#prediction b').map(b=>Number(b.textContent));
-                if(seven)change('test-mode','archive');
+                if(seven||plus)change('test-mode','archive');
                 check(nodes('#backtest tbody tr').length>=3,'historic tariffs');
-                if(seven)change('test-mode','model');
+                if(seven||plus)change('test-mode','model');
                 el('save-prediction').click();
                 check(el('journal') && stored('journal').some(row=>row.start===last+1 && row.horizon===3 &&
-                    (seven?row.numbers:row.numbers.concat(row.second)).join()===forecast.join()),'journal');
+                    (seven?row.numbers:row.numbers.concat(plus?row.bonus:row.second)).join()===forecast.join()),'journal');
                 el('tab-sets').click();
                 action('clear-set').click();
-                for(const n of (seven?[1,2,13,33,40,47,49]:[1,2,3,4])) nodes('[data-pick]')[n-1].click();
-                if(!seven)for(const n of [5,6,7,8])nodes('[data-second]')[n-1].click();
-                check(nodes('#distribution tbody tr').length===(seven?8:15),'distribution');
+                for(const n of (seven?[1,2,13,33,40,47,49]:Array.from({length:size},(_,i)=>i+1)))nodes('[data-pick]')[n-1].click();
+                if(plus)nodes('[data-bonus]')[0].click();
+                else if(!seven)for(const n of (big?[1,10]:[5,6,7,8]))nodes('[data-second]')[n-1].click();
+                check(nodes('#distribution tbody tr').length===outcomes,'distribution');
                 if(!action('save-set').disabled)action('save-set').click();
                 check(el('saved-sets') && action('save-set').disabled,'saved set');
                 const system=()=>el('system-summary').dataset;
@@ -840,6 +879,14 @@ internal sealed class LotteryCalculatorWindow : Form
                     change('system-main',19);
                     check(system().lines==='50388','19 numbers');
                     change('system-main',7);
+                }else if(plus||big){
+                    change('system-main',size+1);
+                    const secondId=plus?'system-bonus':'system-second';
+                    change(secondId,extras+1);
+                    const lines=big?18:2*(size+1),price=big?30:size===6?100:75;
+                    check(Number(system().lines)===lines && Number(system().cost)===lines*price,'expanded ticket');
+                    change('system-main',size);
+                    change(secondId,extras);
                 }else{
                     change('system-main',5);
                     change('system-second',5);
@@ -1027,7 +1074,8 @@ internal sealed class LotteryCalculatorWindow : Form
                 if (info.ContainsKey("error")) throw new InvalidDataException(GameTitle(game) + ": " + info["error"]);
                 if (directory != null)
                 {
-                    foreach (string tab in (prefix == "ultra" || prefix == "pro" || prefix == "six" || prefix == "four" || prefix == "mini" || prefix == "seven") ? new[] { "forecast", "sets", "archive", "stats" } : new[] { "forecast", "sets", "stats" })
+                    foreach (string tab in (prefix == "ultra" || prefix == "pro" || prefix == "six" || prefix == "four" || prefix == "mini" || prefix == "seven" ||
+                        prefix == "sixplus" || prefix == "fiveplus" || prefix == "bigsport") ? new[] { "forecast", "sets", "archive", "stats" } : new[] { "forecast", "sets", "stats" })
                     {
                         await view.CoreWebView2.ExecuteScriptAsync("document.getElementById('tab-" + tab + "').click()");
                         await CaptureTop3Async(directory, prefix + "-" + tab);
@@ -1069,7 +1117,8 @@ internal sealed class LotteryCalculatorWindow : Form
         if (game == "stolotoall") return await VerifyAllAsync(directory);
         if (game == "stolotorapido" || game == "stolotodrive" || game == "stolotoultra" || game == "stolotopro") return await VerifyRapidoAsync(directory);
         if (game == "stolotosix") return await VerifySixAsync(directory);
-        if (game == "stolotofour" || game == "stolotomini" || game == "stolotoseven")
+        if (game == "stolotofour" || game == "stolotomini" || game == "stolotoseven" ||
+            game == "stolotosixplus" || game == "stolotofiveplus" || game == "stolotobigsport")
             return await VerifySportAsync(directory);
         if (IsEight(game)) return await VerifyEightAsync();
         var core = view.CoreWebView2;

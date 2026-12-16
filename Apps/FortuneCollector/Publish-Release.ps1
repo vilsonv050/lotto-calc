@@ -24,6 +24,10 @@ $lotteryAssets = @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs',
     'stolotodrive.html', 'stolotodrive.mjs', 'stolotodrive-math.mjs', 'stolotodrive-logo.png', 'stolotodrive.css',
     'eights.html', 'eights.mjs', 'eights-math.mjs', 'eights.css')
 $bundledAssets = @(
+        'stoloto-plus-math.mjs', 'stoloto-plus-ui.css', 'stoloto-plus-ui.mjs',
+        'stolotosixplus-logo.png', 'stolotosixplus-math.mjs', 'stolotosixplus.html', 'stolotosixplus.mjs',
+        'stolotofiveplus-logo.png', 'stolotofiveplus-math.mjs', 'stolotofiveplus.html', 'stolotofiveplus.mjs',
+        'stolotobigsport-logo.png', 'stolotobigsport-math.mjs', 'stolotobigsport.css', 'stolotobigsport.html', 'stolotobigsport.mjs',
         'stoloto-four-math.mjs', 'stoloto-four-ui.css', 'stoloto-four-ui.mjs',
         'stolotofour-logo.png', 'stolotofour-math.mjs', 'stolotofour.html', 'stolotofour.mjs',
         'stolotomini-logo.png', 'stolotomini-math.mjs', 'stolotomini.html', 'stolotomini.mjs',
@@ -52,7 +56,12 @@ $lotterySeeds = [ordered]@{
     'Seed\big8.txt' = 'Scripts/DrawArchives/big8/archive.txt'
     'Seed\bank8.txt' = 'Scripts/DrawArchives/bank8/archive.txt'
 }
-$lotterySeedSourcePaths = @($lotterySeeds.Values)
+$embeddedSeeds = [ordered]@{
+    'Seed.stoloto-6x45plus.txt' = 'Scripts/DrawArchives/stoloto-6x45plus/archive.txt'
+    'Seed.stoloto-5x36plus.txt' = 'Scripts/DrawArchives/stoloto-5x36plus/archive.txt'
+    'Seed.stoloto-5x2.txt' = 'Scripts/DrawArchives/stoloto-5x2/archive.txt'
+}
+$lotterySeedSourcePaths = @($lotterySeeds.Values) + @($embeddedSeeds.Values)
 $artifacts = Join-Path $env:RUNNER_TEMP ('fortune-collector-' + [guid]::NewGuid().ToString('N'))
 [void] [IO.Directory]::CreateDirectory($artifacts)
 $setup = Join-Path $artifacts 'Setup.exe'
@@ -93,6 +102,18 @@ function Assert-ReleaseFiles {
             }
         }
     } finally { $bundle.Dispose() }
+    # Load bytes without invoking the entry point or locking the extracted executable.
+    $assembly = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Join-Path $unpacked 'FortuneCollector.exe')))
+    foreach ($name in $embeddedSeeds.Keys) {
+        $stream = $assembly.GetManifestResourceStream($name)
+        if ($null -eq $stream) { throw "Missing embedded archive $name." }
+        try { $actual = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
+        finally { $stream.Dispose() }
+        $source = Join-Path $root $embeddedSeeds[$name]
+        if ($actual -ne (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash) {
+            throw "Embedded archive differs from source: $name."
+        }
+    }
     foreach ($relative in $requiredFiles) {
         $fullFile = Join-Path $unpacked $relative
         $updateFile = Join-Path $expandedUpdate $relative
