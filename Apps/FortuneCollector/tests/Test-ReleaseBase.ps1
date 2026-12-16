@@ -1,7 +1,7 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-    Проверяет серверную базу и состав выпуска одного калькулятора FortuneCollector.
+    Проверяет серверную базу и состав выпуска FortuneCollector.
 .DESCRIPTION
     Для выпуска обязателен -Calculator. Код 0 допускает предупреждения, 1 означает
     конфликт выпуска, 2 — ошибку проверки, включая недоступность origin.
@@ -12,6 +12,10 @@
     Карта путей (маски внутри Apps/LotteryCalculators)
       rapido-start  stolotorapido*, архив stoloto-rapido-start, тесты *Rapido*
       rapido-drive  stolotodrive*, архив stoloto-rapido-drive, тесты *Drive*
+      stoloto-trio  только совместное обновление rapido-ultra, rapido-pro и 6x45
+      rapido-pro    stolotopro*, архив stoloto-rapido-pro, тесты *StolotoPro*
+      6x45          stolotosix*, архив stoloto-6x45, тесты *StolotoSix*
+      rapido-ultra  stolotoultra*, архив stoloto-rapido-ultra, тесты *Ultra*
       stoloto-top3  stoloto3*, архив stoloto-top3, тесты *StolotoTop3*
       stoloto-all   stolotoall*, архив stoloto-all, тесты *StolotoAll*
       top12         top.html, архив top12
@@ -37,7 +41,7 @@
 param(
     [Alias('RepoRoot', 'Repository')]
     [string] $RepositoryRoot,
-    [ValidateSet('rapido-start','rapido-drive','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')]
+    [ValidateSet('stoloto-trio','rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')]
     [string] $Calculator,
     [switch] $BaseOnly
 )
@@ -204,12 +208,19 @@ function Get-PathOwner([string] $Path) {
         '^Scripts/DrawArchives/([^/]+)/archive\.txt$' {
             if ($Matches[1] -eq 'stoloto-rapido-start') { return 'rapido-start' }
             if ($Matches[1] -eq 'stoloto-rapido-drive') { return 'rapido-drive' }
-            if ($Matches[1] -in $gameNames -and $Matches[1] -notin @('rapido-start','rapido-drive')) { return $Matches[1] }
+            if ($Matches[1] -eq 'stoloto-rapido-ultra') { return 'rapido-ultra' }
+            if ($Matches[1] -eq 'stoloto-rapido-pro') { return 'rapido-pro' }
+            if ($Matches[1] -eq 'stoloto-6x45') { return '6x45' }
+            if ($Matches[1] -in $gameNames -and $Matches[1] -notin @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45')) { return $Matches[1] }
             return 'unknown'
         }
         '^Scripts/! (Центр Сумма Фортуны !\.html|Калькулятор Сумма Фортуны\.html|Архив Сумма Фортуны\.txt)$' { return 'fortune' }
         '^Scripts/! Калькулятор (Восьмерки\.html|Восьмёрки/.*)$' { return 'eights' }
         '^Apps/LotteryCalculators/stolotodrive[^/]*$' { return 'rapido-drive' }
+        '^Apps/LotteryCalculators/stolotoultra[^/]*$' { return 'rapido-ultra' }
+        '^Apps/LotteryCalculators/stolotopro[^/]*$' { return 'rapido-pro' }
+        '^Apps/LotteryCalculators/stolotosix[^/]*$' { return '6x45' }
+        '^Apps/LotteryCalculators/stoloto-rapido-(ui|prices)\.mjs$' { return 'rapido-pair' }
         '^Apps/LotteryCalculators/stolotorapido[^/]*$' { return 'rapido-start' }
         '^Apps/LotteryCalculators/stoloto3[^/]*$' { return 'stoloto-top3' }
         '^Apps/LotteryCalculators/stolotoall[^/]*$' { return 'stoloto-all' }
@@ -220,6 +231,9 @@ function Get-PathOwner([string] $Path) {
         '^Apps/LotteryCalculators/((math|generator|ui|help)(\.test)?\.mjs|styles\.css)$' { return 'pair' }
         '^Apps/LotteryCalculators/(launch\.ps1|server\.mjs|Start\.cmd)$' { return 'common' }
         '^Apps/FortuneCollector/tests/[^/]*Drive[^/]*$' { return 'rapido-drive' }
+        '^Apps/FortuneCollector/tests/[^/]*Ultra[^/]*$' { return 'rapido-ultra' }
+        '^Apps/FortuneCollector/tests/[^/]*StolotoPro[^/]*$' { return 'rapido-pro' }
+        '^Apps/FortuneCollector/tests/[^/]*StolotoSix[^/]*$' { return '6x45' }
         '^Apps/FortuneCollector/tests/[^/]*Rapido[^/]*$' { return 'rapido-start' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoTop3[^/]*$' { return 'stoloto-top3' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoAll[^/]*$' { return 'stoloto-all' }
@@ -257,9 +271,10 @@ function Read-ServerSnapshot {
     return @{ Hash = $mainHash; Versions = $versions; Latest = [string]$latestTag }
 }
 
-$gameNames = @('rapido-start','rapido-drive','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')
+$gameNames = @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')
 $families = @{
-    stoloto = @('rapido-start','rapido-drive','stoloto-top3','stoloto-all')
+    'rapido-pair' = @('rapido-ultra','rapido-pro')
+    stoloto = @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','stoloto-top3','stoloto-all')
     pair = @('top12','trilogy')
     eights = @('big8','great8','super8','bank8')
 }
@@ -333,12 +348,20 @@ try {
             $indexVersion = (Read-ReleaseGit $root "show :$versionFile").TrimStart([char]0xFEFF).Trim()
             if ($indexVersion -ne $candidate) { $blocked += "В индексе VERSION $indexVersion, в рабочей копии $candidate." }
         }
+        $selectedGames = @($Calculator)
+        if ($Calculator -eq 'stoloto-trio') {
+            $selectedGames = @('rapido-ultra','rapido-pro','6x45')
+            $owners = @($paths | ForEach-Object { Get-PathOwner $_ })
+            foreach ($member in $selectedGames) {
+                if ($owners -notcontains $member) { $blocked += "Для совместного выпуска нет изменений игры $member." }
+            }
+        }
         $warnedCommon = $false
         foreach ($path in $paths) {
             $owner = Get-PathOwner $path
-            if ($owner -eq $Calculator) {
-                Write-Output "  Файл $Calculator — $path"
-            } elseif ($owner -eq 'common' -or ($families.ContainsKey($owner) -and $families[$owner] -contains $Calculator)) {
+            if ($selectedGames -contains $owner) {
+                Write-Output "  Файл $owner — $path"
+            } elseif ($owner -eq 'common' -or ($families.ContainsKey($owner) -and @($selectedGames | Where-Object { $families[$owner] -contains $_ }).Count -gt 0)) {
                 if (-not $warnedCommon) {
                     Write-Warning 'Изменены общие файлы. Перед выпуском проверьте, что правки относятся только к выбранному калькулятору и его выпуску.'
                     $warnedCommon = $true

@@ -1,0 +1,45 @@
+/* «Рапидо Ультра» — золотая фишка и графитовый фон официальной страницы. */
+:root {
+  --page:#161922; --panel:#222632; --focus-panel:#2a2d37; --inset:#303542;
+  --accent-edge:#716043; --quiet:#f1eee8; --muted:#c0c6d2; --line:#393f4e;
+  --link:#ffd889; --control:#2b303d; --edge:#515a6c; --wash:#413827;
+  --violet:#8e5d09; --violet-hot:#98630c; --hover:#404657; --hover-row:#303644;
+  --orange:#edbc5d; --blue:#edbc5d; --warm-ink:#ffda8b; --warm-bg:#49402c; --status:#efbd62;
+}
+:root[data-theme=light] {
+  --page:#f4f5f8; --panel:#fff; --focus-panel:#fffaf0; --line:#dde0e7;
+  --accent-edge:#dcc79c; --quiet:#424653; --muted:#555c6a; --edge:#c9cdd5;
+  --link:#7d4d00; --warm-ink:#764600; --warm-bg:#ffedc8; --inset:#f0f2f6;
+  --blue:#b4790a; --orange:#a56800; --wash:#fff2d6; --hover:#f8eaca;
+  --hover-row:#f9f5ed; --ink:#202431; --status:#885603;
+}
+header,nav { background:#1e212b }
+.identity,.summary>div { border-color:#474b57 }
+.identity,.summary small { color:#eeeae2 }
+#log-count,#theme { background:#383f4e }
+#refresh { background:#38352f; border-color:#7e6844; color:#fff }
+#refresh:hover,.tabs button:not(:disabled):hover { background:#454238 }
+.tabs button[aria-current],.tabs button[aria-current]:not(:disabled):hover {
+  background:#e9ba62; color:#231a0d
+}
+.tabs button[aria-current] #log-count { background:#493514; color:#fff }
+.summary .digits b { background:#fffaf0; color:#241d11; box-shadow:inset 0 -3px 0 #e7cc98 }
+.summary .digits b:last-child { background:#e9b958; color:#211b0d; box-shadow:inset 0 -3px #be8930 }
+.pick-grid button[aria-pressed=true] { box-shadow:inset 0 -3px #563804 }
+.field-two .pick-grid button[aria-pressed=true] { background:#efc165; color:#241901; box-shadow:inset 0 -3px #a06d13 }
+.picks b.bonus,#prediction b.bonus { color:#241b0b; background:#f4c870; border-color:#e2af4f }
+.picks b.bonus.match { color:#241b0b; background:#ffdf91; box-shadow:inset 0 0 0 2px #98701f }
+.heat .cell[aria-pressed=true] { border-color:var(--orange) }
+.heat .cell[aria-pressed=true] i { background:var(--warm-ink) }
+.system .metrics,.price-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:18px 0 10px }
+.system .metrics b { font-size:clamp(17px,2vw,24px); overflow-wrap:anywhere }
+.system .metrics>div:first-child b,.system .metrics>div:nth-child(2) b { color:var(--link) }
+.price-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px }
+.price-span { display:grid; grid-template-columns:auto 1fr; gap:6px; align-items:center; text-align:left; height:auto; padding:14px; font-size:13px }
+.price-span:first-child { border-color:var(--accent-edge); background:var(--wash) }
+.price-span strong { color:var(--link); font-size:19px; line-height:1.2 }
+.price-span span { justify-self:end; font-weight:500; color:var(--quiet) }
+.price-span small { font-size:13px; font-weight:400; grid-column:1/-1; color:var(--muted) }
+.price-span:hover:not(:disabled) { border-color:var(--orange) }
+@media(max-width:850px) { .system .metrics { grid-template-columns:1fr 1fr } }
+@media(max-width:450px) { #period { max-width:208px } }

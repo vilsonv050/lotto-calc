@@ -27,10 +27,14 @@ $requiredFiles = @(
     'Seed\stoloto-all.txt',
     'Seed\stoloto-rapido-start.txt',
     'Seed\stoloto-rapido-drive.txt',
+    'Seed\stoloto-rapido-ultra.txt',
+    'Seed\stoloto-rapido-pro.txt',
+    'Seed\stoloto-6x45.txt',
     'Calculators\Lottery\stoloto-common.mjs',
     'Calculators\Lottery\stolotoall.html',
     'Calculators\Lottery\stolotorapido.html',
     'Calculators\Lottery\stolotodrive.html',
+    'Calculators\Lottery\stoloto-assets.zip',
     'Calculators\Lottery\stolotoall.mjs',
     'Calculators\Lottery\stolotorapido.mjs',
     'Calculators\Lottery\stolotodrive.mjs',
@@ -149,6 +153,10 @@ try {
         throw "Updater compilation failed with code $LASTEXITCODE."
     }
     [IO.Compression.ZipFile]::CreateFromDirectory($payloadPath, $archive, [IO.Compression.CompressionLevel]::Optimal, $false)
+    $checkZip = [IO.Compression.ZipFile]::OpenRead($archive)
+    try {
+        if ($checkZip.Entries.Count -gt 64) { throw 'This update exceeds the 64-file limit of existing clients.' }
+    } finally { $checkZip.Dispose() }
     & $compiler "/out:$builtSetup" "/resource:$archive,FortuneCollector.Setup.Payload" @compilerArguments
     if ($LASTEXITCODE -ne 0 -or -not [IO.File]::Exists($builtSetup)) {
         throw "Setup compilation failed with code $LASTEXITCODE."

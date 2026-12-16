@@ -75,6 +75,9 @@ try {
     [IO.File]::Copy((Join-Path $drawArchives 'stoloto-all\archive.txt'), (Join-Path $stage 'Seed\stoloto-all.txt'))
     [IO.File]::Copy((Join-Path $drawArchives 'stoloto-rapido-start\archive.txt'), (Join-Path $stage 'Seed\stoloto-rapido-start.txt'))
     [IO.File]::Copy((Join-Path $drawArchives 'stoloto-rapido-drive\archive.txt'), (Join-Path $stage 'Seed\stoloto-rapido-drive.txt'))
+    [IO.File]::Copy((Join-Path $drawArchives 'stoloto-rapido-ultra\archive.txt'), (Join-Path $stage 'Seed\stoloto-rapido-ultra.txt'))
+    [IO.File]::Copy((Join-Path $drawArchives 'stoloto-rapido-pro\archive.txt'), (Join-Path $stage 'Seed\stoloto-rapido-pro.txt'))
+    [IO.File]::Copy((Join-Path $drawArchives 'stoloto-6x45\archive.txt'), (Join-Path $stage 'Seed\stoloto-6x45.txt'))
     [IO.File]::Copy($calculator, (Join-Path $stage 'Calculators\SF-Center.html'))
     $lotterySource = Join-Path (Split-Path -Parent $PSScriptRoot) 'LotteryCalculators'
     foreach ($asset in @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs', 'generator.mjs', 'styles.css',
@@ -86,6 +89,19 @@ try {
     'eights.html', 'eights.mjs', 'eights-math.mjs', 'eights.css')) {
         [IO.File]::Copy((Join-Path $lotterySource $asset), (Join-Path $stage "Calculators\Lottery\$asset"))
     }
+    # Keep the outer update within the 64-entry limit enforced by installed clients.
+    $bundledAssets = @(
+        'stoloto-rapido-ui.mjs', 'stoloto-rapido-prices.mjs',
+        'stolotoultra.html', 'stolotoultra.mjs', 'stolotoultra-math.mjs', 'stolotoultra-logo.png', 'stolotoultra.css',
+        'stolotopro.html', 'stolotopro.mjs', 'stolotopro-math.mjs', 'stolotopro-logo.png', 'stolotopro.css',
+        'stolotosix.html', 'stolotosix.mjs', 'stolotosix-math.mjs', 'stolotosix-logo.png', 'stolotosix.css'
+    )
+    $bundle = [IO.Compression.ZipFile]::Open((Join-Path $stage 'Calculators\Lottery\stoloto-assets.zip'),[IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($asset in $bundledAssets) {
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($bundle,(Join-Path $lotterySource $asset),$asset,[IO.Compression.CompressionLevel]::Optimal)
+        }
+    } finally { $bundle.Dispose() }
     foreach ($asset in @('profiles.json', 'BrowserArchive.js')) {
         [IO.File]::Copy((Join-Path $PSScriptRoot $asset), (Join-Path $stage $asset))
     }
@@ -96,7 +112,7 @@ try {
     ))
     $compileArgs = @(
         '/nologo', '/target:winexe', '/platform:x64', '/langversion:5', '/codepage:65001', '/warnaserror', '/optimize+',
-        '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll', '/r:System.Web.Extensions.dll', '/r:System.Net.Http.dll', '/r:System.Security.dll',
+        '/r:System.IO.Compression.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll', '/r:System.Web.Extensions.dll', '/r:System.Net.Http.dll', '/r:System.Security.dll',
         ('/r:' + (Join-Path $stage 'Microsoft.Web.WebView2.Core.dll')),
         ('/r:' + (Join-Path $stage 'Microsoft.Web.WebView2.WinForms.dll')),
         ('/out:' + (Join-Path $stage 'FortuneCollector.exe')),

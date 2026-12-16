@@ -97,8 +97,31 @@ try {
     Assert-Guard 'Драйв получает свою игровую страницу и архив' 0 $driveFiles[1] 'rapido-drive'
     Assert-Guard 'Старт не принимает файлы Драйва' 1 $driveFiles[0]
     foreach ($f in $driveFiles) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    $ultraFiles = @('Apps/LotteryCalculators/stolotoultra.mjs','Scripts/DrawArchives/stoloto-rapido-ultra/archive.txt',
+        'Apps/FortuneCollector/tests/Test-StolotoUltraArchive.ps1')
+    foreach ($f in $ultraFiles) { Set-FixtureFile $client $f 'ultra' }
+    Assert-Guard 'Ультра принимает только свой модуль, архив и тесты' 0 $ultraFiles[1] 'rapido-ultra'
+    Assert-Guard 'Драйв не принимает Ультру' 1 $ultraFiles[0] 'rapido-drive'
+    Assert-Guard 'Старт не принимает Ультру' 1 $ultraFiles[2] 'rapido-start'
+    Assert-Guard 'В совместном выпуске нужны все три игры' 1 'нет изменений игры rapido-pro' 'stoloto-trio'
+    $groupFiles = @('Apps/LotteryCalculators/stolotopro.mjs','Scripts/DrawArchives/stoloto-rapido-pro/archive.txt',
+        'Apps/FortuneCollector/tests/Test-StolotoProArchive.ps1','Apps/LotteryCalculators/stolotosix.html',
+        'Scripts/DrawArchives/stoloto-6x45/archive.txt','Apps/FortuneCollector/tests/StolotoSixArchiveTests.cs',
+        'Apps/LotteryCalculators/stoloto-rapido-ui.mjs','Apps/LotteryCalculators/stoloto-rapido-prices.mjs')
+    foreach ($f in $groupFiles) { Set-FixtureFile $client $f 'group' }
+    Assert-Guard 'Согласованный состав из трёх лотерей' 0 'для stoloto-trio пройдена' 'stoloto-trio'
+    Assert-Guard 'Одиночный выпуск по-прежнему отклоняет соседнюю игру' 1 $groupFiles[0] 'rapido-ultra'
+    Set-FixtureFile $client $driveFiles[0] 'other'
+    Assert-Guard 'Совместный выпуск не принимает Драйв' 1 $driveFiles[0] 'stoloto-trio'
+    Remove-Item -LiteralPath (Join-Path $client $driveFiles[0])
+    Set-FixtureFile $client 'Apps/LotteryCalculators/eights.mjs' 'other'
+    Assert-Guard 'Совместный выпуск не принимает НЛОТО' 1 'eights.mjs' 'stoloto-trio'
+    Remove-Item -LiteralPath (Join-Path $client 'Apps/LotteryCalculators/eights.mjs')
+    foreach ($f in $groupFiles) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    foreach ($f in $ultraFiles) { Remove-Item -LiteralPath (Join-Path $client $f) }
     Set-FixtureFile $client $own 'rapido'
     Assert-Guard 'Драйв не принимает файлы Старта' 1 $own 'rapido-drive'
+    Assert-Guard 'Ультра не принимает Старт' 1 $own 'rapido-ultra'
     Set-FixtureFile $client $personalSeed 'seed'
     Set-FixtureFile $client $common 'shared'
     Set-FixtureFile $client 'Apps/FortuneCollector/tests/Test-RapidoArchive.ps1' 'test'

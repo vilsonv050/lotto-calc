@@ -23,11 +23,20 @@ $lotteryAssets = @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs',
     'stolotorapido.html', 'stolotorapido.mjs', 'stolotorapido-math.mjs', 'stolotorapido-logo.png', 'stolotorapido.css',
     'stolotodrive.html', 'stolotodrive.mjs', 'stolotodrive-math.mjs', 'stolotodrive-logo.png', 'stolotodrive.css',
     'eights.html', 'eights.mjs', 'eights-math.mjs', 'eights.css')
-$lotterySourcePaths = @($lotteryAssets | ForEach-Object { "Apps/LotteryCalculators/$_" })
+$bundledAssets = @(
+        'stoloto-rapido-ui.mjs', 'stoloto-rapido-prices.mjs',
+        'stolotoultra.html', 'stolotoultra.mjs', 'stolotoultra-math.mjs', 'stolotoultra-logo.png', 'stolotoultra.css',
+        'stolotopro.html', 'stolotopro.mjs', 'stolotopro-math.mjs', 'stolotopro-logo.png', 'stolotopro.css',
+        'stolotosix.html', 'stolotosix.mjs', 'stolotosix-math.mjs', 'stolotosix-logo.png', 'stolotosix.css'
+    )
+$lotterySourcePaths = @(($lotteryAssets + $bundledAssets) | ForEach-Object { "Apps/LotteryCalculators/$_" })
 $lotterySeeds = [ordered]@{
     'Seed\stoloto-all.txt' = 'Scripts/DrawArchives/stoloto-all/archive.txt'
     'Seed\stoloto-rapido-start.txt' = 'Scripts/DrawArchives/stoloto-rapido-start/archive.txt'
     'Seed\stoloto-rapido-drive.txt' = 'Scripts/DrawArchives/stoloto-rapido-drive/archive.txt'
+    'Seed\stoloto-rapido-ultra.txt' = 'Scripts/DrawArchives/stoloto-rapido-ultra/archive.txt'
+    'Seed\stoloto-rapido-pro.txt' = 'Scripts/DrawArchives/stoloto-rapido-pro/archive.txt'
+    'Seed\stoloto-6x45.txt' = 'Scripts/DrawArchives/stoloto-6x45/archive.txt'
     'Seed\stoloto-top3.txt' = 'Scripts/DrawArchives/stoloto-top3/archive.txt'
     'Seed\top.txt' = 'Scripts/DrawArchives/top12/archive.txt'
     'Seed\trilogy.txt' = 'Scripts/DrawArchives/trilogy/archive.txt'
@@ -61,6 +70,22 @@ function Assert-ReleaseFiles {
     $requiredFiles = @('FortuneCollector.exe','FortuneUpdater.exe','Calculators\SF-Center.html','Seed\fortune.txt')
     $requiredFiles += @($lotteryAssets | ForEach-Object { "Calculators\Lottery\$_" })
     $requiredFiles += @($lotterySeeds.Keys)
+    $bundlePath = 'Calculators\Lottery\stoloto-assets.zip'
+    $requiredFiles += $bundlePath
+    $bundle = [IO.Compression.ZipFile]::OpenRead((Join-Path $unpacked $bundlePath))
+    try {
+        if ($bundle.Entries.Count -ne $bundledAssets.Count) { throw 'Unexpected calculator resource count.' }
+        foreach ($asset in $bundledAssets) {
+            $entry = $bundle.GetEntry($asset)
+            if ($null -eq $entry) { throw "Missing resource $asset." }
+            $stream = $entry.Open()
+            try { $actual = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
+            finally { $stream.Dispose() }
+            if ($actual -ne (Get-FileHash -LiteralPath (Join-Path $root "Apps\LotteryCalculators\$asset")).Hash) {
+                throw "Bundled calculator file differs from source: $asset."
+            }
+        }
+    } finally { $bundle.Dispose() }
     foreach ($relative in $requiredFiles) {
         $fullFile = Join-Path $unpacked $relative
         $updateFile = Join-Path $expandedUpdate $relative

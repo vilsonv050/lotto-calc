@@ -1,0 +1,45 @@
+/* Розовая фишка «Рапидо Про». Общие размеры и состояния полей — в stolotorapido.css. */
+:root {
+  --page:#19121d; --panel:#261e2b; --focus-panel:#32202f; --inset:#3b2e40;
+  --accent-edge:#884065; --quiet:#f4e3ef; --muted:#cebfd0; --line:#4a374c;
+  --link:#ff9acb; --control:#34293a; --edge:#614b64; --wash:#4c243b;
+  --violet:#b21862; --violet-hot:#c11c6c; --hover:#4a344d; --hover-row:#3c2b40;
+  --orange:#ff69ae; --blue:#fa65aa; --warm-ink:#ffaad3; --warm-bg:#53213e; --status:#ff79b9;
+}
+:root[data-theme=light] {
+  --page:#f8f4f8; --panel:#fff; --focus-panel:#fff8fc; --line:#e6dbe4;
+  --accent-edge:#f1b3d2; --quiet:#50354b; --muted:#664e64; --edge:#d5c6d6;
+  --link:#a41055; --warm-ink:#9f104d; --warm-bg:#ffe2f1; --inset:#f4edf4;
+  --blue:#c41d6a; --orange:#be1763; --wash:#ffe7f3; --hover:#fae3ef;
+  --hover-row:#fef2fa; --ink:#2b1d2c; --status:#ae1158;
+}
+header,nav { background:#231724 }
+.identity,.summary>div { border-color:#55374f }
+.identity,.summary small { color:#f8e6f4 }
+#log-count,#theme { background:#4d334a }
+#refresh { background:#49253b; border-color:#8a4266; color:#fff }
+#refresh:hover,.tabs button:not(:disabled):hover { background:#5a2a46 }
+.tabs button[aria-current],.tabs button[aria-current]:not(:disabled):hover {
+  background:#ff67ab; color:#2f061b
+}
+.tabs button[aria-current] #log-count { background:#6b173d; color:#fff }
+.summary .digits b { background:#fff3fa; color:#331029; box-shadow:inset 0 -3px 0 #f4adda }
+.summary .digits b:last-child { background:#ff69ae; color:#300618; box-shadow:inset 0 -3px #be246c }
+.pick-grid button[aria-pressed=true] { box-shadow:inset 0 -3px #760d43 }
+.field-two .pick-grid button[aria-pressed=true] { background:#ff7fbc; color:#380b24; box-shadow:inset 0 -3px #ab175e }
+.picks b.bonus,#prediction b.bonus { color:#35021d; background:#ff8ec3; border-color:#fa5aa5 }
+.picks b.bonus.match { color:#310025; background:#ffc7e7; box-shadow:inset 0 0 0 2px #c30e64 }
+.heat .cell[aria-pressed=true] { border-color:var(--orange) }
+.heat .cell[aria-pressed=true] i { background:var(--warm-ink) }
+.system .metrics,.price-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:18px 0 10px }
+.system .metrics b { font-size:clamp(17px,2vw,24px); overflow-wrap:anywhere }
+.system .metrics>div:first-child b,.system .metrics>div:nth-child(2) b { color:var(--link) }
+.price-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px }
+.price-span { display:grid; grid-template-columns:auto 1fr; gap:6px; align-items:center; text-align:left; height:auto; padding:14px; font-size:13px }
+.price-span:first-child { border-color:var(--accent-edge); background:var(--wash) }
+.price-span strong { color:var(--link); font-size:19px; line-height:1.2 }
+.price-span span { justify-self:end; font-weight:500; color:var(--quiet) }
+.price-span small { font-size:13px; font-weight:400; grid-column:1/-1; color:var(--muted) }
+.price-span:hover:not(:disabled) { border-color:var(--orange) }
+@media(max-width:850px) { .system .metrics { grid-template-columns:1fr 1fr } }
+@media(max-width:450px) { #period { max-width:208px } }
