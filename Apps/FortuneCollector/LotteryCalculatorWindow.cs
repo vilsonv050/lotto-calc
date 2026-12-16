@@ -16,6 +16,19 @@ internal sealed class LotteryCalculatorWindow : Form
     private const string ContentPolicy = "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
     private static readonly Dictionary<string, string> Assets = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        { "/stolotoall.html", "text/html; charset=utf-8" },
+        { "/stolotoall.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotoall-math.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotoall-logo.svg", "image/svg+xml" },
+        { "/stolotoall.css", "text/css; charset=utf-8" },
+        { "/stoloto-common.mjs", "text/javascript; charset=utf-8" },
+        { "/stoloto3.html", "text/html; charset=utf-8" },
+        { "/stoloto3.mjs", "text/javascript; charset=utf-8" },
+        { "/stoloto3-tickets.mjs", "text/javascript; charset=utf-8" },
+        { "/stoloto3-math.mjs", "text/javascript; charset=utf-8" },
+        { "/stoloto-logo.svg", "image/svg+xml" },
+        { "/stoloto3-logo.svg", "image/svg+xml" },
+        { "/stoloto.css", "text/css; charset=utf-8" },
         { "/eights.html", "text/html; charset=utf-8" },
         { "/eights.mjs", "text/javascript; charset=utf-8" },
         { "/eights-math.mjs", "text/javascript; charset=utf-8" },
@@ -33,15 +46,29 @@ internal sealed class LotteryCalculatorWindow : Form
     private readonly CancellationTokenSource lifetime = new CancellationTokenSource();
     private readonly LotteryCalculatorArchive archive;
     private readonly string game;
+    private readonly StolotoTop3Archive stoloto;
     private readonly TaskCompletionSource<bool> ready = new TaskCompletionSource<bool>();
     internal event Action<string> CalculatorRequested;
 
-    internal LotteryCalculatorWindow(string game, LotteryCalculatorArchive archive, bool verification)
+    internal LotteryCalculatorWindow(string game, LotteryCalculatorArchive archive, bool verification, StolotoTop3Archive stoloto = null)
     {
         if (!Titles.ContainsKey(game)) throw new ArgumentOutOfRangeException("game");
         this.game = game;
         this.archive = archive;
-        Text = GameTitle(game) + " — FortuneCollector";
+        this.stoloto = stoloto;
+        if (IsStoloto(game) && stoloto == null) throw new ArgumentNullException("stoloto");
+        Text = GameTitle(game) + (IsStoloto(game) ? " — Столото" : " — НЛОТО") + " — FortuneCollector";
+        if (IsEight(game))
+        {
+            // Match the page while WebView2 starts and before its first paint.
+            BackColor = Color.FromArgb(16, 15, 17);
+            view.DefaultBackgroundColor = BackColor;
+        }
+        else if (IsStoloto(game))
+        {
+            BackColor = game == "stolotoall" ? Color.Black : Color.FromArgb(11, 10, 18);
+            view.DefaultBackgroundColor = BackColor;
+        }
         Width = 1200;
         Height = 820;
         MinimumSize = new Size(420, 400);
@@ -55,10 +82,12 @@ internal sealed class LotteryCalculatorWindow : Form
         Controls.Add(view);
     }
 
+    internal static readonly string[] StolotoKeys = { "stoloto3", "stolotoall" };
+    internal static bool IsStoloto(string key) { return Array.IndexOf(StolotoKeys, key) >= 0; }
     internal static readonly string[] Eights = { "super8", "great8", "big8", "bank8" };
     private static readonly Dictionary<string, string> Titles = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        { "top", "Топ 12х24" }, { "trilogy", "Трилогия" },
+        { "stoloto3", "Топ-3" }, { "stolotoall", "Всё или ничего" }, { "top", "Топ 12х24" }, { "trilogy", "Трилогия" },
         { "super8", "Супер 8" }, { "great8", "Великолепная 8" },
         { "big8", "Большая 8" }, { "bank8", "Накопительная 8" }
     };
@@ -116,8 +145,18 @@ internal sealed class LotteryCalculatorWindow : Form
         args.Handled = true;
         Uri uri;
         if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out uri) || uri.Scheme != "https" ||
-            uri.Host != "nloto.ru" || !uri.IsDefaultPort || uri.UserInfo.Length != 0 ||
-            !IsOperatorLotteryPage(uri.AbsolutePath, "/lottery/" + archive.GetSlug(game))) return;
+            !uri.IsDefaultPort || uri.UserInfo.Length != 0) return;
+        if (IsStoloto(game))
+        {
+            bool vin = game == "stolotoall";
+            bool official = uri.Host == "www.stoloto.ru" && (vin
+                ? (uri.AbsolutePath == "/vin" || uri.AbsolutePath == "/vin/archive")
+                : (uri.AbsolutePath == "/new/top-3/archive" || uri.AbsolutePath == "/new/top-3/rules"));
+            bool source = uri.Host == "www.lotonews.ru" && uri.AbsolutePath ==
+                (vin ? "/draws/archive/vin" : "/draws/archive/top-3");
+            if (uri.Query.Length != 0 || !(official || source)) return;
+        }
+        else if (uri.Host != "nloto.ru" || !IsOperatorLotteryPage(uri.AbsolutePath, "/lottery/" + archive.GetSlug(game))) return;
         try { Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }); }
         catch (System.ComponentModel.Win32Exception error)
         {
@@ -178,7 +217,9 @@ internal sealed class LotteryCalculatorWindow : Form
                 return;
             }
             string body = method == "POST" ? ReadPost(args.Request.Content) : "";
-            var result = await archive.HandleAsync(method, uri.AbsolutePath, activeGame, body, lifetime.Token);
+            var result = IsStoloto(game)
+                ? await stoloto.HandleAsync(method, uri.AbsolutePath, activeGame, body, lifetime.Token)
+                : await archive.HandleAsync(method, uri.AbsolutePath, activeGame, body, lifetime.Token);
             if (!lifetime.IsCancellationRequested)
                 args.Response = Response(engine, result.StatusCode, result.Json, "application/json; charset=utf-8");
         }
@@ -350,8 +391,269 @@ internal sealed class LotteryCalculatorWindow : Form
         throw new TimeoutException("Не завершилась проверка вкладок: " + GameTitle(game));
     }
 
-    internal async Task<object> VerifyAsync()
+    private async Task CaptureTop3Async(string directory, string name)
     {
+        await Task.Delay(250, lifetime.Token);
+        using (var stream = File.Create(Path.Combine(directory, "top3-" + name + ".png")))
+            await view.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, stream);
+    }
+
+    private async Task<object> VerifyTop3Async(string directory)
+    {
+        const string probe = @"(() => {
+            const el = id => document.getElementById(id);
+            if (el('archive-status')?.dataset.state === 'error') return {error: el('warning').textContent};
+            if (el('archive-status')?.dataset.state !== 'ready') return null;
+            try {
+                const check = (v, name) => {if (!v) throw new Error(name)};
+                const change = (id, value, type = 'change') => {
+                    el(id).value=value;
+                    el(id).dispatchEvent(new Event(type,{bubbles:true}));
+                };
+                const count=Number(el('archive-state').dataset.count);
+                const last=Number(el('archive-state').dataset.latest);
+                check(count>=300 && last>=267756 && document.querySelectorAll('.bar').length===28,'sums');
+                const marks = [...document.querySelectorAll('header .brand img')];
+                if(marks.some(img=>!img.complete))return null;
+                check(marks.length===2 && marks.every(img=>img.naturalWidth>0 && img.naturalHeight>0),'local logos');
+                const initialTheme=document.documentElement.dataset.theme;
+                el('theme').click();
+                check(initialTheme!==document.documentElement.dataset.theme &&
+                    localStorage.getItem('fc.stoloto.top3.v1.theme')===document.documentElement.dataset.theme,'theme');
+                el('theme').click();
+                check(initialTheme===document.documentElement.dataset.theme,'restore theme');
+                document.querySelector('.bar[data-event=sum_14]').click();
+                check(el('detail').textContent.includes('14'),'sum detail');
+                el('tab-forecast').click();
+                check(el('event-choice').value==='sum_14','selection');
+                const tested=Number(el('test-count').dataset.count);
+                check(tested>0 && tested<=250 && el('backtest').tBodies[0].rows.length===5,'backtest');
+                change('horizon',3);
+                change('method','exact');
+                const forecast=el('prediction').textContent;
+                check(/^[0-9]{3}$/.test(forecast),'forecast');
+                el('save-prediction').click();
+                if(!el('journal'))el('tab-log').click();
+                check(el('journal').textContent.includes(String(last+1)) &&
+                    el('journal').textContent.includes(forecast),'journal');
+                document.querySelector('[data-record]').click();
+                check(document.querySelectorAll('.series tbody tr').length===3,'journal details');
+                el('tab-sets').click();
+                change('digits','007','input');
+                el('digits-form').requestSubmit();
+                check(el('combination').textContent.startsWith('007'),'zeros');
+                change('ticket-mode','combo');
+                check(el('ticket-mode').value==='combo','modes');
+                document.querySelector('[data-action=save-set]').click();
+                check(el('saved-sets').textContent.includes('007'),'save triple');
+                check(JSON.parse(localStorage.getItem('fc.stoloto.top3.v1.sets')).includes('007') &&
+                    JSON.parse(localStorage.getItem('fc.stoloto.top3.v1.journal')).some(x=>x.start===last+1 && x.value===forecast),'storage');
+                el('tab-archive').click();
+                change('search',String(last),'input');
+                check(el('archive-rows').tBodies[0].rows.length===1 && el('archive-rows').textContent.includes(String(last)),'search');
+                document.querySelector('[data-action=clear-query]').click();
+                change('period','ids');
+                change('from',last-49);
+                change('to',last-1);
+                el('tab-forecast').click();
+                check(!el('save-prediction'),'no hindsight');
+                change('period','300');
+                change('horizon',5);
+                change('method','frequent');
+                el('tab-help').click();
+                check(document.querySelectorAll('.steps h3').length>=5,'help');
+                el('tab-stats').click();
+                document.querySelector('.bar[data-event=sum_13]').click();
+                return {game:document.body.dataset.game,count,last,tested,forecast,verified:['logos','theme','analysis','forecast','journal','007','combo','search','period','help']};
+            } catch(e) {return {error:String(e)};}
+        })()";
+        var deadline = DateTime.UtcNow.AddSeconds(35);
+        while (DateTime.UtcNow < deadline)
+        {
+            string value = await WebViewConfiguration.WithTimeout(view.CoreWebView2.ExecuteScriptAsync(probe),
+                TimeSpan.FromSeconds(10), lifetime.Token);
+            if (value != "null")
+            {
+                var info = WebViewConfiguration.CreateSerializer().Deserialize<Dictionary<string, object>>(value);
+                if (info.ContainsKey("error")) throw new InvalidDataException("Топ-3: " + info["error"]);
+                if (directory != null)
+                {
+                    foreach (string tab in new[] { "forecast", "sets", "stats" })
+                    {
+                        await view.CoreWebView2.ExecuteScriptAsync("document.getElementById('tab-" + tab + "').click()");
+                        await CaptureTop3Async(directory, tab);
+                    }
+                    await view.CoreWebView2.ExecuteScriptAsync("document.getElementById('theme').click()");
+                    await CaptureTop3Async(directory, "alternate");
+                    await view.CoreWebView2.ExecuteScriptAsync("document.getElementById('theme').click()");
+                    Size original = Size;
+                    try
+                    {
+                        Width = MinimumSize.Width;
+                        await CaptureTop3Async(directory, "compact");
+                        const string narrow = @"(() => {
+                            for (const tab of document.querySelectorAll('nav [data-tab]')) {
+                                tab.click();
+                                const graph=document.querySelector('.chart');
+                                if (graph && graph.scrollWidth>graph.parentElement.clientWidth+1) return 'chart';
+                                if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)
+                                    return tab.dataset.tab;
+                            }
+                            document.getElementById('tab-stats').click();
+                            return true;
+                        })()";
+                        string fit = await view.CoreWebView2.ExecuteScriptAsync(narrow);
+                        if (fit != "true") throw new InvalidDataException("Топ-3, ширина окна: " + fit);
+                    }
+                    finally { Size = original; }
+                }
+                return info;
+            }
+            await Task.Delay(150, lifetime.Token);
+        }
+        throw new TimeoutException("В окне «Топ-3» нет тиражей.");
+    }
+
+    private async Task<object> VerifyAllAsync(string directory)
+    {
+        const string probe = @"(() => {
+            const el = id => document.getElementById(id);
+            if (el('archive-status')?.dataset.state === 'error') return {error: el('warning').textContent};
+            if (el('archive-status')?.dataset.state !== 'ready') return null;
+            try {
+                const check = (v, name) => {if (!v) throw new Error(name)};
+                const change = (id, value, type = 'change') => {
+                    el(id).value=value;
+                    el(id).dispatchEvent(new Event(type,{bubbles:true}));
+                };
+                const count=Number(el('archive-state').dataset.count);
+                const last=Number(el('archive-state').dataset.latest);
+                check(document.body.dataset.game==='stolotoall' && count>=300 && last>=181086,'archive');
+                const nodes = selector => [...document.querySelectorAll(selector)];
+                const action = name => document.querySelector('button[data-action='+name+']');
+                const stored = key => JSON.parse(localStorage.getItem('fc.stoloto.all.v1.'+key)||'[]');
+                const valid = a => a.length===12 && new Set(a).size===12 && a.every(x=>Number.isInteger(x)&&x>=1&&x<=24);
+                const same = (a,b) => valid(a) && valid(b) && a.every(x=>b.includes(x));
+                const inverse = (a,b) => valid(a) && valid(b) && a.every(x=>!b.includes(x));
+                const prediction = () => nodes('#prediction b').map(b=>Number(b.textContent));
+                const picked = () => nodes('[data-pick][aria-pressed=true]').map(b=>Number(b.dataset.pick));
+                check(nodes('.heat .cell').length===24,'24 numbers');
+                const marks = [...document.querySelectorAll('header .brand img')];
+                if(marks.some(img=>!img.complete))return null;
+                check(marks.length===2 && marks.every(img=>img.naturalWidth>0 && img.naturalHeight>0),'local logos');
+                const initialTheme=document.documentElement.dataset.theme;
+                el('theme').click();
+                check(initialTheme!==document.documentElement.dataset.theme &&
+                    localStorage.getItem('fc.stoloto.all.v1.theme')===document.documentElement.dataset.theme,'theme');
+                el('theme').click();
+                check(initialTheme===document.documentElement.dataset.theme,'restore theme');
+                document.querySelector('.heat .cell[data-event=number_14]').click();
+                check(el('detail').textContent.includes('Число 14'),'number details');
+                el('tab-forecast').click();
+                const tested=Number(el('test-count').dataset.count);
+                check(el('period').value==='300' && el('window-size').value==='50' && tested===250 &&
+                    el('backtest').tBodies[0].rows.length===4,'backtest 300/50');
+                change('horizon',3);
+                const forecast=prediction();
+                check(valid(forecast),'forecast');
+                change('method','inverse');
+                check(inverse(forecast,prediction()),'inverse forecast');
+                change('method','frequent');
+                check(same(forecast,prediction()),'restore forecast');
+                el('save-prediction').click();
+                if(!el('journal'))el('tab-log').click();
+                const row=stored('journal').find(x=>x.start===last+1 && x.horizon===3 && x.window===50 &&
+                    x.method==='frequent' && same(x.numbers,forecast));
+                check(row && el('journal').textContent.includes(row.numbers.join(' ')),'journal');
+                const record=nodes('#journal button[data-record]').find(b=>b.textContent.includes(String(last+1)) &&
+                    b.textContent.includes(String(last+3)) && b.closest('tr').textContent.includes(row.numbers.join(' ')));
+                check(record,'journal range');
+                record.click();
+                check(nodes('.series tbody tr').length===3,'journal details');
+                el('tab-forecast').click();
+                action('forecast-set').click();
+                check(nodes('[data-pick]').length===24 && same(forecast,picked()),'forecast to sets');
+                action('invert').click();
+                const inverted=picked();
+                check(inverse(forecast,inverted),'inverse set');
+                check(nodes('#distribution tbody tr').length===13,'distribution');
+                if(!action('save-set').disabled)action('save-set').click();
+                check(action('save-set').disabled && el('saved-sets').textContent.includes(inverted.join(' ')) &&
+                    stored('sets').some(x=>same(x,inverted)),'saved set and duplicate guard');
+                el('tab-archive').click();
+                change('search',String(last),'input');
+                const found=nodes('#archive-rows tr[data-draw-id]');
+                check(found.length===1 && Number(found[0].dataset.drawId)===last,'search');
+                action('clear-query').click();
+                check(!el('search').value && nodes('#archive-rows tr[data-draw-id]').length>1,'clear search');
+                change('period','ids');
+                change('from',last-60);
+                change('to',last-1);
+                el('tab-forecast').click();
+                check(valid(prediction()) && !el('save-prediction') &&
+                    Number(el('test-count').dataset.count)===10,'no hindsight');
+                change('period','300');
+                change('horizon',5);
+                check(el('save-prediction') && Number(el('test-count').dataset.count)===250,'restore period');
+                el('tab-help').click();
+                check(el('toolbar').hidden && el('content').textContent.trim().length>200,'help');
+                el('tab-stats').click();
+                document.querySelector('.heat .cell[data-event=number_14]').click();
+                document.activeElement?.blur();
+                return {game:document.body.dataset.game,count,last,tested,forecast,verified:['logos','theme','analysis','forecast','backtest','journal','sets','inverse','distribution','search','period','help']};
+            } catch(e) {return {error:String(e)};}
+        })()";
+        var deadline = DateTime.UtcNow.AddSeconds(35);
+        while (DateTime.UtcNow < deadline)
+        {
+            string value = await WebViewConfiguration.WithTimeout(view.CoreWebView2.ExecuteScriptAsync(probe),
+                TimeSpan.FromSeconds(10), lifetime.Token);
+            if (value != "null")
+            {
+                var info = WebViewConfiguration.CreateSerializer().Deserialize<Dictionary<string, object>>(value);
+                if (info.ContainsKey("error")) throw new InvalidDataException("Всё или ничего: " + info["error"]);
+                if (directory != null)
+                {
+                    foreach (string tab in new[] { "forecast", "sets", "stats" })
+                    {
+                        await view.CoreWebView2.ExecuteScriptAsync("document.getElementById('tab-" + tab + "').click()");
+                        await CaptureTop3Async(directory, "all-" + tab);
+                    }
+                    await view.CoreWebView2.ExecuteScriptAsync("document.getElementById('theme').click()");
+                    await CaptureTop3Async(directory, "all-alternate");
+                    await view.CoreWebView2.ExecuteScriptAsync("document.getElementById('theme').click()");
+                    Size original = Size;
+                    try
+                    {
+                        Width = MinimumSize.Width;
+                        await CaptureTop3Async(directory, "all-compact");
+                        const string narrow = @"(() => {
+                            for (const tab of document.querySelectorAll('nav [data-tab]')) {
+                                tab.click();
+                                const graph=document.querySelector('.heat');
+                                if (graph && graph.scrollWidth>graph.parentElement.clientWidth+1) return 'heat';
+                                if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)
+                                    return tab.dataset.tab;
+                            }
+                            document.getElementById('tab-stats').click();
+                            return true;
+                        })()";
+                        string fit = await view.CoreWebView2.ExecuteScriptAsync(narrow);
+                        if (fit != "true") throw new InvalidDataException("Всё или ничего, ширина окна: " + fit);
+                    }
+                    finally { Size = original; }
+                }
+                return info;
+            }
+            await Task.Delay(150, lifetime.Token);
+        }
+        throw new TimeoutException("В окне «Всё или ничего» нет тиражей.");
+    }
+
+    internal async Task<object> VerifyAsync(string directory = null)
+    {
+        if (game == "stoloto3") return await VerifyTop3Async(directory);
+        if (game == "stolotoall") return await VerifyAllAsync(directory);
         if (IsEight(game)) return await VerifyEightAsync();
         var core = view.CoreWebView2;
         var archiveDeadline = DateTime.UtcNow.AddSeconds(35);

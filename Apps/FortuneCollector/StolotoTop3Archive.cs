@@ -1,0 +1,547 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Security.Authentication;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+
+// One instance per Stoloto game. Each instance has its own feed, cache and writer.
+// Retain the original class name for the existing Top-3 host and tests.
+// GET is local only. UI refresh and the scheduler share one writer.
+internal sealed class StolotoTop3Archive : IDisposable
+{
+    private readonly string key, title, feed;
+    private readonly bool all;
+    private readonly int firstDraw;
+    private readonly DateTime epoch;
+    private const int PageSize = 50;
+    private const int BackfillPages = 3;
+    private const string FeedRoot = "https://www.lotonews.ru/local/ajax/api/arhive/?game=";
+    private const string Stamp = "# updatedAt=";
+    private const string LocalFormat = "yyyy-MM-dd HH:mm:ss";
+    private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
+    private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
+    private static readonly TimeSpan Moscow = TimeSpan.FromHours(3);
+    private readonly string seedPath, cachePath;
+    private readonly HttpClient http;
+    private readonly SemaphoreSlim writer = new SemaphoreSlim(1, 1);
+    private volatile string lastWarning;
+    private int nextGap;
+
+    private sealed class Draw
+    {
+        internal int id;
+        internal string date, time, digits, ticket;
+        internal int[] numbers;
+        internal decimal? price;
+        internal decimal[] payouts;
+
+        internal object Payload()
+        {
+            if (numbers != null) return new { id, date, time, numbers, price, payouts };
+            return new { id, date, time, digits, ticket };
+        }
+
+        internal string Fields()
+        {
+            if (numbers == null) return digits + "|" + ticket;
+            string values = String.Join(",", numbers.Select(n => n.ToString(Culture)));
+            return values + "|" + (price.HasValue ? price.Value.ToString(Culture) : "") + "|" +
+                (payouts == null ? "" : String.Join(",", payouts.Select(n => n.ToString(Culture))));
+        }
+
+        internal bool Conflicts(Draw earlier)
+        {
+            if (date != earlier.date || time != earlier.time || digits != earlier.digits ||
+                (ticket != null && earlier.ticket != null && ticket != earlier.ticket)) return true;
+            if (numbers == null) return earlier.numbers != null;
+            if (earlier.numbers == null || !numbers.SequenceEqual(earlier.numbers) ||
+                (price.HasValue && earlier.price.HasValue && price != earlier.price)) return true;
+            if (payouts != null && earlier.payouts != null)
+                for (int i = 0; i < payouts.Length; i++)
+                    if (payouts[i] > 0 && earlier.payouts[i] > 0 && payouts[i] != earlier.payouts[i]) return true;
+            return false;
+        }
+
+        // Missing optional data may be filled later. Never downgrade a published value.
+        internal bool EnrichFrom(Draw earlier)
+        {
+            if (numbers == null) return earlier.ticket == null && ticket != null;
+            if (!price.HasValue) price = earlier.price;
+            if (payouts == null) payouts = earlier.payouts;
+            if (payouts != null && earlier.payouts != null)
+                for (int i = 0; i < payouts.Length; i++)
+                    if (payouts[i] == 0) payouts[i] = earlier.payouts[i];
+            return price != earlier.price || (payouts != null &&
+                (earlier.payouts == null || !payouts.SequenceEqual(earlier.payouts)));
+        }
+    }
+
+    private sealed class State
+    {
+        internal readonly SortedDictionary<int, Draw> Rows = new SortedDictionary<int, Draw>();
+        internal readonly SortedDictionary<int, Draw> Delta = new SortedDictionary<int, Draw>();
+        internal readonly List<string> Warnings = new List<string>();
+        internal DateTime? Checked;
+        internal bool CacheUnreadable;
+        internal int Latest, Floor;
+
+        internal bool Merge(Draw draw, bool delta)
+        {
+            Draw previous;
+            if (Rows.TryGetValue(draw.id, out previous))
+            {
+                if (draw.Conflicts(previous))
+                {
+                    if (!Warnings.Any(w => w.StartsWith("Расхождение", StringComparison.Ordinal)))
+                        Warnings.Add("Расхождение по тиражу №" + draw.id + ". Сохранены прежние результаты.");
+                    return false;
+                }
+                if (!draw.EnrichFrom(previous)) return false;
+            }
+            Rows[draw.id] = draw;
+            if (delta) Delta[draw.id] = draw;
+            Latest = Math.Max(Latest, draw.id);
+            return true;
+        }
+    }
+
+    internal StolotoTop3Archive(string settingsDirectory, string seedDirectory, string game = "stoloto3")
+        : this(settingsDirectory, seedDirectory, new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            SslProtocols = SslProtocols.Tls12,
+            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
+        }, game) { }
+
+    internal StolotoTop3Archive(string settingsDirectory, string seedDirectory, HttpMessageHandler handler,
+        string game = "stoloto3")
+    {
+        if (game != "stoloto3" && game != "stolotoall") throw new ArgumentOutOfRangeException("game");
+        key = game;
+        all = game == "stolotoall";
+        title = all ? "«Всё или ничего»" : "«Топ-3»";
+        firstDraw = all ? 181086 : 267756;
+        epoch = all ? new DateTime(2026, 8, 5) : new DateTime(2026, 9, 8);
+        feed = FeedRoot + (all ? "vin" : "top-3") + "&count=" + PageSize.ToString(Culture) + "&page=1";
+        string file = all ? "stoloto-all" : "stoloto-top3";
+        if (String.IsNullOrEmpty(settingsDirectory))
+            settingsDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "FortuneCollector");
+        cachePath = Path.Combine(settingsDirectory, file + "-cache.txt");
+        seedPath = String.IsNullOrEmpty(seedDirectory) ? null : Path.Combine(seedDirectory, file + ".txt");
+        http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = 1024 * 1024 };
+        http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("FortuneCollector/1.0");
+    }
+
+    private static LotteryCalculatorResponse Response(int code, object value)
+    {
+        var json = new JavaScriptSerializer { MaxJsonLength = 128 * 1024 * 1024, RecursionLimit = 32 };
+        return new LotteryCalculatorResponse(code, json.Serialize(value));
+    }
+
+    internal async Task<LotteryCalculatorResponse> HandleAsync(string method, string path, string game, string body,
+        CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (game != key) return Response(400, new { error = "Выберите " + title + "." });
+        bool refresh = path == "/api/refresh";
+        if (!refresh && path != "/api/archive") return Response(404, new { error = "Адрес не найден." });
+        if (method != (refresh ? "POST" : "GET")) return Response(405, new { error = "Метод не поддерживается." });
+        LotteryCalculatorRefresh result = null;
+        if (refresh)
+        {
+            result = await RefreshLiveAsync(game, token).ConfigureAwait(false);
+            if (result.Busy) return Response(409, new { error = "Сверка " + title + " уже идёт." });
+        }
+        return await Task.Run(() =>
+        {
+            var state = Load(token);
+            int added = result == null ? 0 : result.NewCount;
+            string warning = result == null ? lastWarning : result.Message;
+            if (!String.IsNullOrEmpty(warning)) state.Warnings.Add(warning);
+            if (state.Rows.Count == 0)
+                return Response(503, new { draws = new Draw[0], updatedAt = (string)null, added = 0,
+                    error = "Нет сохранённых завершённых тиражей " + title + ". Повторите обновление при наличии сети." });
+            if (String.IsNullOrEmpty(warning))
+            {
+                if (!state.Checked.HasValue || state.Checked.Value < DateTime.UtcNow.AddMinutes(-5))
+                    state.Warnings.Add("Показан локальный архив. Свежие результаты ещё не проверены.");
+                else if (refresh && added == 0)
+                    state.Warnings.Add("Архив сверен с сайтом. Новых завершённых тиражей нет.");
+            }
+            var payload = new Dictionary<string, object>
+            {
+                { "draws", state.Rows.Values.Select(row => row.Payload()) }, { "updatedAt", state.Checked.HasValue ? state.Checked.Value.ToString("o", Culture) : null },
+                { "added", added }
+            };
+            if (state.Warnings.Count != 0) payload["warning"] = String.Join(" ", state.Warnings.Distinct());
+            return Response(200, payload);
+        }, token).ConfigureAwait(false);
+    }
+
+    internal async Task<LotteryCalculatorRefresh> RefreshLiveAsync(string gameKey, CancellationToken token)
+    {
+        if (gameKey != key) throw new ArgumentException("Выберите " + title + ".");
+        if (!await writer.WaitAsync(0, token).ConfigureAwait(false)) return new LotteryCalculatorRefresh { Busy = true };
+        try
+        {
+            var result = await Task.Run(() => UpdateAsync(token), token).ConfigureAwait(false);
+            if (!result.Busy) lastWarning = result.Message;
+            return result;
+        }
+        finally { writer.Release(); }
+    }
+
+    private async Task<LotteryCalculatorRefresh> UpdateAsync(CancellationToken token)
+    {
+        var result = new LotteryCalculatorRefresh { RequireRetry = true };
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(cachePath));
+            // File sharing also protects two processes using the same profile.
+            FileStream lease;
+            try
+            {
+                lease = new FileStream(cachePath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None,
+                    1, FileOptions.DeleteOnClose);
+            }
+            catch (IOException e)
+            {
+                if ((e.HResult & 0xFFFF) == 32 || (e.HResult & 0xFFFF) == 33)
+                    return new LotteryCalculatorRefresh { Busy = true };
+                throw;
+            }
+            using (lease)
+            {
+                var state = Load(token);
+                result.Latest = state.Latest;
+                result.Count = state.Rows.Count;
+                result.CheckedAtUtc = state.Checked;
+                if (state.CacheUnreadable) throw new IOException();
+                bool changed = false;
+                bool pending = false;
+                try
+                {
+                    using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(token))
+                    {
+                        deadline.CancelAfter(TimeSpan.FromSeconds(25));
+                        var latest = await FetchAsync(feed, firstDraw, Int32.MaxValue, deadline.Token).ConfigureAwait(false);
+                        if (latest.Count == 0 || latest.Max(d => d.id) < state.Latest) throw new InvalidDataException();
+                        result.WebsiteLatest = latest.Max(d => d.id);
+                        // A partial installation must not cause the client to replay months of older draws.
+                        if (state.Floor == 0) state.Floor = latest.Min(d => d.id);
+                        foreach (var draw in latest)
+                            if (draw.id >= state.Floor) changed |= state.Merge(draw, true);
+                        for (int page = 0; page < BackfillPages; page++)
+                        {
+                            int to = FindGap(state, nextGap);
+                            if (to < state.Floor) { nextGap = 0; break; }
+                            int from = Math.Max(state.Floor, to - PageSize + 1);
+                            nextGap = from - 1;
+                            string url = feed + "&from=" + from.ToString(Culture) + "&to=" + to.ToString(Culture);
+                            foreach (var draw in await FetchAsync(url, from, to, deadline.Token).ConfigureAwait(false))
+                                changed |= state.Merge(draw, true);
+                        }
+                    }
+                }
+                catch (Exception e)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (!(e is HttpRequestException || e is OperationCanceledException || e is WebException ||
+                          e is IOException || e is InvalidDataException || e is ArgumentException ||
+                          e is InvalidOperationException || e is DecoderFallbackException)) throw;
+                    if (result.WebsiteLatest == 0)
+                    {
+                        result.Message = "Не удалось получить свежие тиражи " + title + ". Показаны сохранённые результаты.";
+                        return result;
+                    }
+                    pending = true;
+                    state.Warnings.Add("Свежие тиражи получены. Не удалось завершить догрузку истории.");
+                }
+                pending |= FindGap(state, 0) >= state.Floor;
+                if (pending) state.Warnings.Add("В архиве есть пропуски. Догрузка продолжится при следующей проверке.");
+                state.Checked = DateTime.UtcNow;
+                Save(state, token);
+                result.NewCount = state.Rows.Count - result.Count;
+                result.Changed = changed;
+                result.Count = state.Rows.Count;
+                result.Latest = state.Latest;
+                result.CheckedAtUtc = state.Checked;
+                result.Succeeded = true;
+                result.RequireRetry = pending;
+                if (state.Warnings.Count > 0) result.Message = String.Join(" ", state.Warnings.Distinct());
+            }
+        }
+        catch (Exception e)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!(e is IOException || e is UnauthorizedAccessException || e is InvalidDataException)) throw;
+            result.Message = "Не удалось сохранить обновление " + title + ". Показан прежний локальный архив.";
+        }
+        return result;
+    }
+
+    private static int FindGap(State state, int cursor)
+    {
+        int upper = cursor == 0 ? state.Latest : Math.Min(cursor, state.Latest);
+        for (int i = upper; i >= state.Floor; i--) if (!state.Rows.ContainsKey(i)) return i;
+        return 0;
+    }
+
+    private static bool Digits(string text, int length)
+    {
+        return text != null && text.Length == length && text.All(c => c >= '0' && c <= '9');
+    }
+
+    private Draw MakeDraw(int id, DateTime local, string digits, string ticket, int[] numbers = null,
+        decimal? price = null, decimal[] payouts = null)
+    {
+        if (id < firstDraw || id > 9999999 || local < epoch || local > DateTime.UtcNow.Add(Moscow)) return null;
+        if (all ? numbers == null : !Digits(digits, 3) || (ticket != null && !Digits(ticket, 9))) return null;
+        return new Draw { id = id, date = local.ToString("yyyy-MM-dd", Culture),
+            time = local.ToString("HH:mm:ss", Culture), digits = digits, ticket = ticket,
+            numbers = numbers, price = price, payouts = payouts };
+    }
+
+    private static int[] ParseNumbers(object[] values)
+    {
+        if (values == null || values.Length != 12) return null;
+        var numbers = new int[12];
+        int used = 0;
+        for (int i = 0; i < values.Length; i++)
+        {
+            string item = values[i] as string;
+            int n;
+            if (item == null || (!Digits(item, 1) && !Digits(item, 2)) ||
+                !Int32.TryParse(item, NumberStyles.None, Culture, out n) || n < 1 || n > 24 ||
+                (used & (1 << n)) != 0) return null;
+            used |= 1 << n;
+            numbers[i] = n;
+        }
+        return numbers;
+    }
+
+    private static bool Money(object raw, out decimal amount)
+    {
+        amount = 0;
+        if (!(raw is int || raw is long || raw is decimal || raw is string)) return false;
+        string text = Convert.ToString(raw, Culture);
+        return text.Length > 0 && text.Length <= 15 && text[0] != '.' && text[text.Length - 1] != '.' &&
+            text.All(c => (c >= '0' && c <= '9') || c == '.') &&
+            Decimal.TryParse(text, NumberStyles.AllowDecimalPoint, Culture, out amount) &&
+            amount <= 99999999999m && Decimal.Round(amount, 2) == amount;
+    }
+
+    private static decimal? PositivePrice(object raw)
+    {
+        decimal price;
+        return Money(raw, out price) && price > 0 ? (decimal?)price : null;
+    }
+
+    // Index k represents the k or (12-k) category. A zero is an unavailable per-winner payout.
+    // The advertised jackpot and the total fund are never a substitute for a paid amount.
+    private static decimal[] ReadPayouts(object[] groups)
+    {
+        if (groups == null || groups.Length != 5) return null;
+        var amounts = new decimal[5];
+        int seen = 0;
+        foreach (var group in groups)
+        {
+            object index = Field(group, "number"), count = Field(group, "participants");
+            if (!(index is int) || !(count is int) || (int)count < 0) return null;
+            int category = (int)index - 1;
+            if (category < 0 || category >= 5 || (seen & (1 << category)) != 0) return null;
+            seen |= 1 << category;
+            decimal paid;
+            if ((int)count == 0 || !Money(Field(group, "amount"), out paid)) continue;
+            object cents = Field(group, "amountCents");
+            if (cents != null && (!(cents is int || cents is long) || Convert.ToDecimal(cents, Culture) != 100m * paid))
+                continue;
+            amounts[category] = paid;
+        }
+        return amounts;
+    }
+
+    private Draw ParseAllLine(int id, DateTime local, string[] parts)
+    {
+        int[] numbers = ParseNumbers(parts[2].Split(','));
+        decimal? price = null;
+        decimal[] payouts = null;
+        if (parts.Length >= 4 && parts[3].Length != 0)
+        {
+            price = PositivePrice(parts[3]);
+            if (!price.HasValue) return null;
+        }
+        if (parts.Length == 5 && parts[4].Length != 0)
+        {
+            string[] groups = parts[4].Split(',');
+            if (groups.Length != 5) return null;
+            payouts = new decimal[5];
+            for (int i = 0; i < groups.Length; i++) if (!Money(groups[i], out payouts[i])) return null;
+        }
+        return MakeDraw(id, local, null, null, numbers, price, payouts);
+    }
+
+    private State Load(CancellationToken token)
+    {
+        var state = new State();
+        if (seedPath != null) ReadFile(state, seedPath, false, token);
+        if (state.Rows.Count != 0) state.Floor = state.Rows.Keys.First();
+        ReadFile(state, cachePath, true, token);
+        if (state.Floor == 0 && state.Rows.Count != 0) state.Floor = state.Rows.Keys.First();
+        return state;
+    }
+
+    private void ReadFile(State state, string path, bool delta, CancellationToken token)
+    {
+        int invalid = 0;
+        try
+        {
+            using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+            using (var reader = new StreamReader(file, Utf8, false))
+            {
+                if (file.Length > 32 * 1024 * 1024) throw new InvalidDataException();
+                string line;
+                int index = 0;
+                while ((line = reader.ReadLine()) != null)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (++index == 1) line = line.TrimStart('\uFEFF');
+                    if (line.Length == 0) continue;
+                    if (index == 1 && delta && line.StartsWith(Stamp, StringComparison.Ordinal))
+                    {
+                        DateTime date;
+                        if (DateTime.TryParseExact(line.Substring(Stamp.Length), "o", Culture,
+                            DateTimeStyles.RoundtripKind, out date) && date.Kind == DateTimeKind.Utc &&
+                            date <= DateTime.UtcNow) state.Checked = date;
+                        else invalid++;
+                        continue;
+                    }
+                    if (line.Length > (all ? 180 : 64)) { invalid++; continue; }
+                    var parts = line.Split('|');
+                    int id;
+                    DateTime when;
+                    if ((parts.Length < 3 || parts.Length > (all ? 5 : 4)) ||
+                        !Int32.TryParse(parts[0], NumberStyles.None, Culture, out id) ||
+                        !DateTime.TryParseExact(parts[1], LocalFormat, Culture, DateTimeStyles.None, out when))
+                    { invalid++; continue; }
+                    var draw = all ? ParseAllLine(id, when, parts) :
+                        MakeDraw(id, when, parts[2], parts.Length == 4 && parts[3] != "" ? parts[3] : null);
+                    if (draw == null) { invalid++; continue; }
+                    state.Merge(draw, delta);
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            if (e is FileNotFoundException || e is DirectoryNotFoundException) return;
+            if (!(e is UnauthorizedAccessException || e is IOException || e is DecoderFallbackException ||
+                  e is InvalidDataException)) throw;
+            if (delta) state.CacheUnreadable = true;
+            state.Warnings.Add((delta ? "Кэш " : "Стартовый архив ") + title + " прочитан не полностью.");
+        }
+        if (invalid > 0) state.Warnings.Add("Пропущено повреждённых записей игры " + title + " — " + invalid + ".");
+    }
+
+    private void Save(State state, CancellationToken token)
+    {
+        string temporary = cachePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var output = new StreamWriter(file, Utf8))
+            {
+                output.WriteLine(Stamp + state.Checked.Value.ToString("o", Culture));
+                foreach (var row in state.Delta.Values)
+                {
+                    token.ThrowIfCancellationRequested();
+                    output.WriteLine(row.id.ToString(Culture) + "|" + row.date + " " + row.time + "|" + row.Fields());
+                }
+                output.Flush();
+                file.Flush(true);
+            }
+            token.ThrowIfCancellationRequested();
+            if (File.Exists(cachePath)) File.Replace(temporary, cachePath, null);
+            else File.Move(temporary, cachePath);
+        }
+        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+    }
+
+    private static object Field(object value, string name)
+    {
+        var map = value as IDictionary<string, object>;
+        object field;
+        return map != null && map.TryGetValue(name, out field) ? field : null;
+    }
+
+    private static bool ReadDate(string raw, out DateTimeOffset value)
+    {
+        if (raw != null && raw.Length == 24 && (raw[19] == '+' || raw[19] == '-')) raw = raw.Insert(22, ":");
+        return DateTimeOffset.TryParseExact(raw, "yyyy-MM-dd'T'HH:mm:sszzz", Culture, DateTimeStyles.None, out value);
+    }
+
+    private async Task<List<Draw>> FetchAsync(string url, int from, int to, CancellationToken token)
+    {
+        using (var response = await http.GetAsync(url, token).ConfigureAwait(false))
+        {
+            response.EnsureSuccessStatusCode();
+            var text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            object root = new JavaScriptSerializer { MaxJsonLength = 1024 * 1024, RecursionLimit = 32 }.DeserializeObject(text);
+            var rows = Field(root, "draws") as object[];
+            if ((Field(root, "requestStatus") as string) != "success" || rows == null || rows.Length > PageSize)
+                throw new InvalidDataException();
+            var accepted = new List<Draw>();
+            foreach (var raw in rows)
+            {
+                string game = Field(raw, "game") as string;
+                if (all ? game != "vin" && game != "1224" : game != "top3" && game != "top-3")
+                    throw new InvalidDataException();
+                if (!Object.Equals(Field(raw, "completed"), true) || (Field(raw, "status") as string) != "COMPLETED")
+                    continue;
+                object number = Field(raw, "number");
+                var parts = Field(raw, "winningCombination") as object[];
+                DateTimeOffset when, published;
+                if (!(number is int) || (int)number < from || (int)number > to ||
+                    !ReadDate(Field(raw, "date") as string, out when) ||
+                    !ReadDate(Field(raw, "datePublication") as string, out published) || parts == null)
+                    throw new InvalidDataException();
+                if (when > DateTimeOffset.UtcNow || published > DateTimeOffset.UtcNow) continue;
+                Draw draw;
+                var local = when.ToOffset(Moscow).DateTime;
+                if (all)
+                {
+                    var numbers = ParseNumbers(parts);
+                    var structured = Field(Field(raw, "combination"), "structured") as object[];
+                    if (numbers == null || (structured != null &&
+                        (structured.Length != 12 || !structured.Cast<object>().SequenceEqual(numbers.Cast<object>()))))
+                        throw new InvalidDataException();
+                    draw = MakeDraw((int)number, local, null, null, numbers, PositivePrice(Field(raw, "ticketPrice")),
+                        ReadPayouts(Field(raw, "winCategories") as object[]));
+                }
+                else
+                {
+                    if ((parts.Length != 12 && parts.Length != 3) || !parts.All(v => Digits(v as string, 1)))
+                        throw new InvalidDataException();
+                    string combination = String.Concat(parts.Cast<string>());
+                    draw = MakeDraw((int)number, local, combination.Substring(0, 3),
+                        parts.Length == 12 ? combination.Substring(3) : null);
+                }
+                if (draw == null) throw new InvalidDataException();
+                accepted.Add(draw);
+            }
+            return accepted;
+        }
+    }
+
+    public void Dispose() { http.Dispose(); }
+}

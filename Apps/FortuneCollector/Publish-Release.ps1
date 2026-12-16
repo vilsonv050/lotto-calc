@@ -17,9 +17,14 @@ if (-not $fromTag -and -not $fromMain) { throw "Run $tag or the main branch." }
 $calculator = Join-Path (Join-Path $root 'Scripts') '! Центр Сумма Фортуны !.html'
 $seed = Join-Path $root 'Scripts\DrawArchives\fortune\archive.txt'
 $lotteryAssets = @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs', 'generator.mjs', 'styles.css',
+    'stoloto3.html', 'stoloto3.mjs', 'stoloto3-math.mjs', 'stoloto3-tickets.mjs', 'stoloto.css',
+    'stoloto-logo.svg', 'stoloto3-logo.svg', 'stoloto-common.mjs',
+    'stolotoall.html', 'stolotoall.mjs', 'stolotoall-math.mjs', 'stolotoall-logo.svg', 'stolotoall.css',
     'eights.html', 'eights.mjs', 'eights-math.mjs', 'eights.css')
 $lotterySourcePaths = @($lotteryAssets | ForEach-Object { "Apps/LotteryCalculators/$_" })
 $lotterySeeds = [ordered]@{
+    'Seed\stoloto-all.txt' = 'Scripts/DrawArchives/stoloto-all/archive.txt'
+    'Seed\stoloto-top3.txt' = 'Scripts/DrawArchives/stoloto-top3/archive.txt'
     'Seed\top.txt' = 'Scripts/DrawArchives/top12/archive.txt'
     'Seed\trilogy.txt' = 'Scripts/DrawArchives/trilogy/archive.txt'
     'Seed\super8.txt' = 'Scripts/DrawArchives/super8/archive.txt'
