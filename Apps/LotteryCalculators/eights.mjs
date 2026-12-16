@@ -141,7 +141,7 @@ function renderArchive() {
   $('archive-rows').innerHTML = recentPage(rows, archive.page).map(row =>
     `<tr data-draw-id="${row.id}"><td><button class="link" type="button" data-draw="${row.id}">${idLabel(row.id)}</button></td>
     <td>${dateLabel(row.date, row.time)}</td><td>${balls(row.fields[0])}</td><td>${balls(row.fields[1], true)}</td>
-    <td>${row.verified ? 'Сверены' : 'Требуют сверки'}</td></tr>`).join('') ||
+    <td><span class="payout-state${row.verified ? ' checked' : ''}">${row.verified ? 'Сверены' : 'Требуют сверки'}</span></td></tr>`).join('') ||
     `<tr><td colspan="5">${archive.loaded ? 'За выбранный период тиражей нет.' : 'Архив ещё не загружен.'}</td></tr>`;
   setPagination('archive', archive.page, pages);
 }
@@ -178,6 +178,7 @@ function renderLive() {
   const checkedAt = new Date(live.checkedAt || NaN);
   const checked = Number.isFinite(checkedAt.getTime());
   status.dataset.checked = String(checked);
+  status.dataset.enabled = String(live.enabled !== false);
   status.dataset.cycle = String(live.cycle ?? 0);
   const fragments = [live.enabled === false ? 'Автообновление приостановлено.' : 'Автообновление включено.'];
   if (checked) fragments.push(`Последняя проверка в ${clock.format(checkedAt)}.`);
@@ -434,6 +435,9 @@ function configure() {
   document.body.dataset.game = game;
   document.title = `${profile.title} — FortuneCollector`;
   $('game-title').textContent = profile.title;
+  const wordmark = $('emblem-text');
+  wordmark.textContent = profile.title.replace(/ 8$/, '').toLocaleUpperCase('ru-RU');
+  wordmark.setAttribute('textLength', game === 'super8' ? 152 : game === 'big8' ? 165 : 198);
   tickets = readTickets();
   renderTickets();
   renderHelp(profile);
