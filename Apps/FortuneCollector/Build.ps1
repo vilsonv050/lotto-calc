@@ -78,6 +78,9 @@ try {
     [IO.File]::Copy((Join-Path $drawArchives 'stoloto-rapido-ultra\archive.txt'), (Join-Path $stage 'Seed\stoloto-rapido-ultra.txt'))
     [IO.File]::Copy((Join-Path $drawArchives 'stoloto-rapido-pro\archive.txt'), (Join-Path $stage 'Seed\stoloto-rapido-pro.txt'))
     [IO.File]::Copy((Join-Path $drawArchives 'stoloto-6x45\archive.txt'), (Join-Path $stage 'Seed\stoloto-6x45.txt'))
+    [IO.File]::Copy((Join-Path $drawArchives 'stoloto-4x20\archive.txt'), (Join-Path $stage 'Seed\stoloto-4x20.txt'))
+    [IO.File]::Copy((Join-Path $drawArchives 'stoloto-4x20mini\archive.txt'), (Join-Path $stage 'Seed\stoloto-4x20mini.txt'))
+    [IO.File]::Copy((Join-Path $drawArchives 'stoloto-7x49new\archive.txt'), (Join-Path $stage 'Seed\stoloto-7x49new.txt'))
     [IO.File]::Copy($calculator, (Join-Path $stage 'Calculators\SF-Center.html'))
     $lotterySource = Join-Path (Split-Path -Parent $PSScriptRoot) 'LotteryCalculators'
     foreach ($asset in @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs', 'generator.mjs', 'styles.css',
@@ -91,6 +94,10 @@ try {
     }
     # Keep the outer update within the 64-entry limit enforced by installed clients.
     $bundledAssets = @(
+        'stoloto-four-math.mjs', 'stoloto-four-ui.css', 'stoloto-four-ui.mjs',
+        'stolotofour-logo.png', 'stolotofour-math.mjs', 'stolotofour.html', 'stolotofour.mjs',
+        'stolotomini-logo.png', 'stolotomini-math.mjs', 'stolotomini.html', 'stolotomini.mjs',
+        'stolotoseven-logo.png', 'stolotoseven-math.mjs', 'stolotoseven.css', 'stolotoseven.html', 'stolotoseven.mjs',
         'stoloto-rapido-ui.mjs', 'stoloto-rapido-prices.mjs',
         'stolotoultra.html', 'stolotoultra.mjs', 'stolotoultra-math.mjs', 'stolotoultra-logo.png', 'stolotoultra.css',
         'stolotopro.html', 'stolotopro.mjs', 'stolotopro-math.mjs', 'stolotopro-logo.png', 'stolotopro.css',

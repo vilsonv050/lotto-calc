@@ -17,7 +17,9 @@ using System.Web.Script.Serialization;
 internal sealed class StolotoTop3Archive : IDisposable
 {
     private readonly string key, title, feed, source;
-    private readonly bool all, rapido, six, retryRange;
+    private readonly bool all, rapido, six, seven, paired, mini, retryRange;
+    // The order of symmetric match categories is shared by the two 4/20 games.
+    private static readonly string[] PairMatches = { "44", "43", "42", "41", "40", "33", "32", "31", "30", "22", "21", "20" };
     private readonly int firstDraw;
     private readonly DateTime epoch;
     private const int PageSize = 50;
@@ -33,18 +35,21 @@ internal sealed class StolotoTop3Archive : IDisposable
     private readonly SemaphoreSlim writer = new SemaphoreSlim(1, 1);
     private volatile string lastWarning;
     private int nextGap;
+    private const int SevenPlaceholder = 15154;
+    private DateTime retrySevenAfterUtc;
 
     private sealed class Draw
     {
         internal int id;
         internal string date, time, digits, ticket;
-        internal int[] numbers;
+        internal int[] numbers, second;
         internal int bonus;
         internal decimal? price;
         internal decimal[] payouts;
 
         internal object Payload()
         {
+            if (second != null) return new { id, date, time, numbers, second, price, payouts };
             if (bonus != 0) return new { id, date, time, numbers, bonus, price, payouts };
             if (numbers != null) return new { id, date, time, numbers, price, payouts };
             return new { id, date, time, digits, ticket };
@@ -54,6 +59,7 @@ internal sealed class StolotoTop3Archive : IDisposable
         {
             if (numbers == null) return digits + "|" + ticket;
             string values = String.Join(",", numbers.Select(n => n.ToString(Culture)));
+            if (second != null) values += "|" + String.Join(",", second.Select(n => n.ToString(Culture)));
             if (bonus != 0) values += "|" + bonus.ToString(Culture);
             return values + "|" + (price.HasValue ? price.Value.ToString(Culture) : "") + "|" +
                 (payouts == null ? "" : String.Join(",", payouts.Select(n => n.ToString(Culture))));
@@ -64,6 +70,8 @@ internal sealed class StolotoTop3Archive : IDisposable
             if (date != earlier.date || time != earlier.time || digits != earlier.digits ||
                 (ticket != null && earlier.ticket != null && ticket != earlier.ticket)) return true;
             if (numbers == null) return earlier.numbers != null;
+            if ((second == null) != (earlier.second == null) ||
+                (second != null && !second.SequenceEqual(earlier.second))) return true;
             if (earlier.numbers == null || bonus != earlier.bonus || !numbers.SequenceEqual(earlier.numbers) ||
                 (price.HasValue && earlier.price.HasValue && price != earlier.price)) return true;
             if (payouts != null && earlier.payouts != null)
@@ -164,6 +172,19 @@ internal sealed class StolotoTop3Archive : IDisposable
             case "stolotosix":
                 six = retryRange = true; source = "6x45"; file = "stoloto-6x45";
                 title = "«Спортлото 6 из 45»"; firstDraw = 4769; epoch = new DateTime(2019, 11, 20);
+                break;
+            case "stolotofour":
+                paired = retryRange = true; source = "4x20"; file = "stoloto-4x20";
+                title = "«Спортлото 4 из 20»"; firstDraw = 2015; epoch = new DateTime(2020, 7, 8);
+                break;
+            case "stolotomini":
+                mini = paired = retryRange = true; source = "4x20mini"; file = "stoloto-4x20mini";
+                title = "«Мини 4 из 20»"; firstDraw = 1; epoch = new DateTime(2026, 5, 20);
+                break;
+            case "stolotoseven":
+                // Historical and current series share the same 7x49 payload identifier.
+                seven = retryRange = true; source = "7x49"; file = "stoloto-7x49new";
+                title = "«Спортлото 7 из 49»"; firstDraw = 9763; epoch = new DateTime(2019, 10, 21);
                 break;
             default:
                 throw new ArgumentOutOfRangeException("game");
@@ -307,6 +328,9 @@ internal sealed class StolotoTop3Archive : IDisposable
                     state.Warnings.Add("Свежие тиражи получены. Не удалось завершить догрузку истории.");
                 }
                 pending |= FindGap(state, 0) >= state.Floor;
+                if (seven && state.Floor <= SevenPlaceholder && state.Latest >= SevenPlaceholder &&
+                    !state.Rows.ContainsKey(SevenPlaceholder) && retrySevenAfterUtc > DateTime.UtcNow)
+                    state.Warnings.Add("Источник не опубликовал числа тиража №15154. Прочие тиражи обновляются.");
                 if (pending) state.Warnings.Add("В архиве есть пропуски. Догрузка продолжится при следующей проверке.");
                 state.Checked = DateTime.UtcNow;
                 Save(state, token);
@@ -329,10 +353,14 @@ internal sealed class StolotoTop3Archive : IDisposable
         return result;
     }
 
-    private static int FindGap(State state, int cursor)
+    private int FindGap(State state, int cursor)
     {
         int upper = cursor == 0 ? state.Latest : Math.Min(cursor, state.Latest);
-        for (int i = upper; i >= state.Floor; i--) if (!state.Rows.ContainsKey(i)) return i;
+        for (int i = upper; i >= state.Floor; i--)
+        {
+            if (seven && i == SevenPlaceholder && retrySevenAfterUtc > DateTime.UtcNow) continue;
+            if (!state.Rows.ContainsKey(i)) return i;
+        }
         return 0;
     }
 
@@ -342,14 +370,15 @@ internal sealed class StolotoTop3Archive : IDisposable
     }
 
     private Draw MakeDraw(int id, DateTime local, string digits, string ticket, int[] numbers = null,
-        decimal? price = null, decimal[] payouts = null, int bonus = 0)
+        decimal? price = null, decimal[] payouts = null, int bonus = 0, int[] second = null)
     {
         if (id < firstDraw || id > 9999999 || local < epoch || local > DateTime.UtcNow.Add(Moscow)) return null;
         if (rapido && (bonus < 1 || bonus > 4)) return null;
-        if ((all || rapido || six) ? numbers == null : !Digits(digits, 3) || (ticket != null && !Digits(ticket, 9))) return null;
+        if (paired && second == null) return null;
+        if ((all || rapido || six || seven || paired) ? numbers == null : !Digits(digits, 3) || (ticket != null && !Digits(ticket, 9))) return null;
         return new Draw { id = id, date = local.ToString("yyyy-MM-dd", Culture),
             time = local.ToString("HH:mm:ss", Culture), digits = digits, ticket = ticket,
-            numbers = numbers, price = price, payouts = payouts, bonus = bonus };
+            numbers = numbers, second = second, price = price, payouts = payouts, bonus = bonus };
     }
 
     private static int[] ParseNumbers(object[] values, int count = 12, int max = 24)
@@ -387,12 +416,33 @@ internal sealed class StolotoTop3Archive : IDisposable
         return Money(raw, out price) && price > 0 ? (decimal?)price : null;
     }
 
+    private bool ValidCategoryCount(int count)
+    {
+        if (paired) return count == 12 || (mini && count == 11);
+        if (seven) return count == 5 || count == 6;
+        return count == 5 || (six && count == 4);
+    }
+
+    private bool CategoryMatches(object group, int category)
+    {
+        var label = Field(Field(group, "title"), "ru") as string;
+        if (label == null) return false;
+        if (six) return label.Replace(" ", "") == (6 - category).ToString(Culture) + "из6";
+        label = String.Concat(label.Where(c => !Char.IsWhiteSpace(c)));
+        if (seven) return label == (7 - category).ToString(Culture) + "из7";
+        string pair = PairMatches[category];
+        string separator = mini ? "X" : "+";
+        string expected = pair[0] + separator + pair[1];
+        if (pair[0] != pair[1]) expected += (mini ? "и" : "или") + pair[1] + separator + pair[0];
+        return label == expected;
+    }
+
     // All-or-nothing pairs k with 12-k. Six has either 6..3 or 6..2 winning matches.
     // A zero is an unavailable per-winner payout.
     // The advertised jackpot and the total fund are never a substitute for a paid amount.
     private decimal[] ReadPayouts(object[] groups)
     {
-        if (groups == null || (groups.Length != 5 && !(six && groups.Length == 4))) return null;
+        if (groups == null || !ValidCategoryCount(groups.Length)) return null;
         var amounts = new decimal[groups.Length];
         int seen = 0;
         foreach (var group in groups)
@@ -401,12 +451,7 @@ internal sealed class StolotoTop3Archive : IDisposable
             if (!(index is int) || !(count is int) || (int)count < 0) return null;
             int category = (int)index - 1;
             if (category < 0 || category >= groups.Length || (seen & (1 << category)) != 0) return null;
-            if (six)
-            {
-                var label = Field(Field(group, "title"), "ru") as string;
-                if (label == null || label.Replace(" ", "") != (6 - category).ToString(Culture) + "из6")
-                    return null;
-            }
+            if ((six || seven || paired) && !CategoryMatches(group, category)) return null;
             seen |= 1 << category;
             decimal paid;
             if ((int)count == 0 || !Money(Field(group, "amount"), out paid)) continue;
@@ -470,25 +515,34 @@ internal sealed class StolotoTop3Archive : IDisposable
         return MakeDraw(id, local, null, null, numbers, price, payouts, bonus);
     }
 
-    private Draw ParseSingleFieldLine(int id, DateTime local, string[] parts)
+    private int[] ParseMainField(object[] parts)
     {
-        if (six && parts.Length != 5) return null;
-        int[] numbers = six ? ParseNumbers(parts[2].Split(','), 6, 45) : ParseNumbers(parts[2].Split(','));
+        if (paired) return ParseNumbers(parts, 4, 20);
+        if (seven) return ParseNumbers(parts, 7, 49);
+        return six ? ParseNumbers(parts, 6, 45) : ParseNumbers(parts);
+    }
+
+    private Draw ParseNumberLine(int id, DateTime local, string[] parts)
+    {
+        int priceColumn = paired ? 4 : 3;
+        if (!all && parts.Length != priceColumn + 2) return null;
+        int[] numbers = ParseMainField(parts[2].Split(','));
+        int[] second = paired ? ParseMainField(parts[3].Split(',')) : null;
         decimal? price = null;
         decimal[] payouts = null;
-        if (parts.Length >= 4 && parts[3].Length != 0)
+        if (parts.Length > priceColumn && parts[priceColumn].Length != 0)
         {
-            price = PositivePrice(parts[3]);
+            price = PositivePrice(parts[priceColumn]);
             if (!price.HasValue) return null;
         }
-        if (parts.Length == 5 && parts[4].Length != 0)
+        if (parts.Length == priceColumn + 2 && parts[priceColumn + 1].Length != 0)
         {
-            string[] groups = parts[4].Split(',');
-            if (groups.Length != 5 && !(six && groups.Length == 4)) return null;
+            string[] groups = parts[priceColumn + 1].Split(',');
+            if (!ValidCategoryCount(groups.Length)) return null;
             payouts = new decimal[groups.Length];
             for (int i = 0; i < groups.Length; i++) if (!Money(groups[i], out payouts[i])) return null;
         }
-        return MakeDraw(id, local, null, null, numbers, price, payouts);
+        return MakeDraw(id, local, null, null, numbers, price, payouts, 0, second);
     }
 
     private State Load(CancellationToken token)
@@ -526,15 +580,16 @@ internal sealed class StolotoTop3Archive : IDisposable
                         else invalid++;
                         continue;
                     }
-                    if (line.Length > (rapido ? 240 : (all || six) ? 180 : 64)) { invalid++; continue; }
+                    if (line.Length > (paired ? 280 : rapido ? 240 : (all || six || seven) ? 180 : 64)) { invalid++; continue; }
                     var parts = line.Split('|');
                     int id;
                     DateTime when;
-                    if ((parts.Length < 3 || parts.Length > (rapido ? 6 : (all || six) ? 5 : 4)) ||
+                    if ((parts.Length < 3 || parts.Length > ((rapido || paired) ? 6 : (all || six || seven) ? 5 : 4)) ||
                         !Int32.TryParse(parts[0], NumberStyles.None, Culture, out id) ||
                         !DateTime.TryParseExact(parts[1], LocalFormat, Culture, DateTimeStyles.None, out when))
                     { invalid++; continue; }
-                    var draw = rapido ? ParseRapidoLine(id, when, parts) : (all || six) ? ParseSingleFieldLine(id, when, parts) :
+                    var draw = rapido ? ParseRapidoLine(id, when, parts) :
+                        (all || six || seven || paired) ? ParseNumberLine(id, when, parts) :
                         MakeDraw(id, when, parts[2], parts.Length == 4 && parts[3] != "" ? parts[3] : null);
                     if (draw == null) { invalid++; continue; }
                     state.Merge(draw, delta);
@@ -609,6 +664,14 @@ internal sealed class StolotoTop3Archive : IDisposable
                 if (!Object.Equals(Field(raw, "completed"), true) || (Field(raw, "status") as string) != "COMPLETED")
                     continue;
                 object number = Field(raw, "number");
+                if ((paired || seven) && number is string)
+                {
+                    int parsed;
+                    var textId = (string)number;
+                    if (textId.Length > 10 || !Int32.TryParse(textId, NumberStyles.None, Culture, out parsed))
+                        throw new InvalidDataException();
+                    number = parsed;
+                }
                 var parts = Field(raw, "winningCombination") as object[];
                 DateTimeOffset when, published;
                 if (!(number is int) || (int)number < from || (int)number > to ||
@@ -616,6 +679,14 @@ internal sealed class StolotoTop3Archive : IDisposable
                     !ReadDate(Field(raw, "datePublication") as string, out published) || parts == null)
                     throw new InvalidDataException();
                 if (when > DateTimeOffset.UtcNow || published > DateTimeOffset.UtcNow) continue;
+                // This historical row alone is returned as seven "00" placeholders.
+                // Never overwrite the seed, discard valid neighbours or retry it on every poll.
+                if (seven && (int)number == SevenPlaceholder && parts.Length == 7 &&
+                    parts.All(v => (v as string) == "00" || (v as string) == "0"))
+                {
+                    retrySevenAfterUtc = DateTime.UtcNow.AddDays(1);
+                    continue;
+                }
                 Draw draw;
                 var local = when.ToOffset(Moscow).DateTime;
                 if (rapido)
@@ -630,15 +701,20 @@ internal sealed class StolotoTop3Archive : IDisposable
                     draw = MakeDraw((int)number, local, null, null, numbers, PositivePrice(Field(raw, "ticketPrice")),
                         ReadRapidoPayouts(Field(raw, "winCategories") as object[]), bonus);
                 }
-                else if (all || six)
+                else if (all || six || seven || paired)
                 {
-                    var numbers = six ? ParseNumbers(parts, 6, 45) : ParseNumbers(parts);
+                    if (paired && parts.Length != 8) throw new InvalidDataException();
+                    // Validate uniqueness within each field, never across the two fields.
+                    var numbers = ParseMainField(paired ? parts.Take(4).ToArray() : parts);
+                    var second = paired ? ParseMainField(parts.Skip(4).ToArray()) : null;
+                    if (numbers == null || (paired && second == null)) throw new InvalidDataException();
                     var structured = Field(Field(raw, "combination"), "structured") as object[];
-                    if (numbers == null || (six && structured == null) ||
-                        (structured != null && !structured.SequenceEqual(numbers.Cast<object>())))
+                    var expected = paired ? numbers.Concat(second) : numbers;
+                    if ((!all && structured == null) ||
+                        (structured != null && !structured.SequenceEqual(expected.Cast<object>())))
                         throw new InvalidDataException();
                     draw = MakeDraw((int)number, local, null, null, numbers, PositivePrice(Field(raw, "ticketPrice")),
-                        ReadPayouts(Field(raw, "winCategories") as object[]));
+                        ReadPayouts(Field(raw, "winCategories") as object[]), 0, second);
                 }
                 else
                 {

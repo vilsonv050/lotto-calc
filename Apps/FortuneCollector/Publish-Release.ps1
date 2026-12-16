@@ -24,6 +24,10 @@ $lotteryAssets = @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs',
     'stolotodrive.html', 'stolotodrive.mjs', 'stolotodrive-math.mjs', 'stolotodrive-logo.png', 'stolotodrive.css',
     'eights.html', 'eights.mjs', 'eights-math.mjs', 'eights.css')
 $bundledAssets = @(
+        'stoloto-four-math.mjs', 'stoloto-four-ui.css', 'stoloto-four-ui.mjs',
+        'stolotofour-logo.png', 'stolotofour-math.mjs', 'stolotofour.html', 'stolotofour.mjs',
+        'stolotomini-logo.png', 'stolotomini-math.mjs', 'stolotomini.html', 'stolotomini.mjs',
+        'stolotoseven-logo.png', 'stolotoseven-math.mjs', 'stolotoseven.css', 'stolotoseven.html', 'stolotoseven.mjs',
         'stoloto-rapido-ui.mjs', 'stoloto-rapido-prices.mjs',
         'stolotoultra.html', 'stolotoultra.mjs', 'stolotoultra-math.mjs', 'stolotoultra-logo.png', 'stolotoultra.css',
         'stolotopro.html', 'stolotopro.mjs', 'stolotopro-math.mjs', 'stolotopro-logo.png', 'stolotopro.css',
@@ -37,6 +41,9 @@ $lotterySeeds = [ordered]@{
     'Seed\stoloto-rapido-ultra.txt' = 'Scripts/DrawArchives/stoloto-rapido-ultra/archive.txt'
     'Seed\stoloto-rapido-pro.txt' = 'Scripts/DrawArchives/stoloto-rapido-pro/archive.txt'
     'Seed\stoloto-6x45.txt' = 'Scripts/DrawArchives/stoloto-6x45/archive.txt'
+    'Seed\stoloto-4x20.txt' = 'Scripts/DrawArchives/stoloto-4x20/archive.txt'
+    'Seed\stoloto-4x20mini.txt' = 'Scripts/DrawArchives/stoloto-4x20mini/archive.txt'
+    'Seed\stoloto-7x49new.txt' = 'Scripts/DrawArchives/stoloto-7x49new/archive.txt'
     'Seed\stoloto-top3.txt' = 'Scripts/DrawArchives/stoloto-top3/archive.txt'
     'Seed\top.txt' = 'Scripts/DrawArchives/top12/archive.txt'
     'Seed\trilogy.txt' = 'Scripts/DrawArchives/trilogy/archive.txt'

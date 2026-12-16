@@ -97,6 +97,22 @@ try {
     Assert-Guard 'Драйв получает свою игровую страницу и архив' 0 $driveFiles[1] 'rapido-drive'
     Assert-Guard 'Старт не принимает файлы Драйва' 1 $driveFiles[0]
     foreach ($f in $driveFiles) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    $sportFiles = @('Apps/LotteryCalculators/stolotofour.mjs','Scripts/DrawArchives/stoloto-4x20/archive.txt',
+        'Apps/FortuneCollector/tests/Test-StolotoFourArchive.ps1','Apps/LotteryCalculators/stoloto-four-ui.mjs')
+    foreach ($f in $sportFiles) { Set-FixtureFile $client $f 'four' }
+    Assert-Guard 'Основной выпуск 4 из 20 с общим модулем' 0 $sportFiles[1] '4x20'
+    Assert-Guard 'Мини не принимает основную игру' 1 $sportFiles[0] '4x20mini'
+    Assert-Guard 'Выпуск Спортлото требует все три игры' 1 'нет изменений игры 4x20mini' 'sport-trio'
+    $moreSport = @('Apps/LotteryCalculators/stolotomini.html','Scripts/DrawArchives/stoloto-4x20mini/archive.txt',
+        'Apps/FortuneCollector/tests/Test-StolotoMiniArchive.ps1','Apps/LotteryCalculators/stolotoseven-logo.png',
+        'Scripts/DrawArchives/stoloto-7x49new/archive.txt','Apps/FortuneCollector/tests/StolotoSevenArchiveTests.cs')
+    foreach ($f in $moreSport) { Set-FixtureFile $client $f 'sport' }
+    Assert-Guard 'Только согласованные три Спортлото' 0 'для sport-trio пройдена' 'sport-trio'
+    Assert-Guard '7 из 49 не принимает общую логику двух полей' 1 $sportFiles[3] '7x49new'
+    Set-FixtureFile $client 'Apps/LotteryCalculators/stolotosix.html' 'unrelated'
+    Assert-Guard 'Три Спортлото не принимают 6 из 45' 1 'stolotosix.html' 'sport-trio'
+    Remove-Item -LiteralPath (Join-Path $client 'Apps/LotteryCalculators/stolotosix.html')
+    foreach ($f in ($sportFiles + $moreSport)) { Remove-Item -LiteralPath (Join-Path $client $f) }
     $ultraFiles = @('Apps/LotteryCalculators/stolotoultra.mjs','Scripts/DrawArchives/stoloto-rapido-ultra/archive.txt',
         'Apps/FortuneCollector/tests/Test-StolotoUltraArchive.ps1')
     foreach ($f in $ultraFiles) { Set-FixtureFile $client $f 'ultra' }

@@ -12,6 +12,10 @@
     Карта путей (маски внутри Apps/LotteryCalculators)
       rapido-start  stolotorapido*, архив stoloto-rapido-start, тесты *Rapido*
       rapido-drive  stolotodrive*, архив stoloto-rapido-drive, тесты *Drive*
+      sport-trio    только совместное обновление 4x20, 4x20mini и 7x49new
+      4x20          stolotofour*, архив stoloto-4x20, тесты *StolotoFour*
+      4x20mini      stolotomini*, архив stoloto-4x20mini, тесты *StolotoMini*
+      7x49new       stolotoseven*, архив stoloto-7x49new, тесты *StolotoSeven*
       stoloto-trio  только совместное обновление rapido-ultra, rapido-pro и 6x45
       rapido-pro    stolotopro*, архив stoloto-rapido-pro, тесты *StolotoPro*
       6x45          stolotosix*, архив stoloto-6x45, тесты *StolotoSix*
@@ -41,7 +45,7 @@
 param(
     [Alias('RepoRoot', 'Repository')]
     [string] $RepositoryRoot,
-    [ValidateSet('stoloto-trio','rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')]
+    [ValidateSet('sport-trio','stoloto-trio','rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')]
     [string] $Calculator,
     [switch] $BaseOnly
 )
@@ -211,7 +215,10 @@ function Get-PathOwner([string] $Path) {
             if ($Matches[1] -eq 'stoloto-rapido-ultra') { return 'rapido-ultra' }
             if ($Matches[1] -eq 'stoloto-rapido-pro') { return 'rapido-pro' }
             if ($Matches[1] -eq 'stoloto-6x45') { return '6x45' }
-            if ($Matches[1] -in $gameNames -and $Matches[1] -notin @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45')) { return $Matches[1] }
+            if ($Matches[1] -eq 'stoloto-4x20') { return '4x20' }
+            if ($Matches[1] -eq 'stoloto-4x20mini') { return '4x20mini' }
+            if ($Matches[1] -eq 'stoloto-7x49new') { return '7x49new' }
+            if ($Matches[1] -in $gameNames -and $Matches[1] -notin @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new')) { return $Matches[1] }
             return 'unknown'
         }
         '^Scripts/! (Центр Сумма Фортуны !\.html|Калькулятор Сумма Фортуны\.html|Архив Сумма Фортуны\.txt)$' { return 'fortune' }
@@ -220,6 +227,10 @@ function Get-PathOwner([string] $Path) {
         '^Apps/LotteryCalculators/stolotoultra[^/]*$' { return 'rapido-ultra' }
         '^Apps/LotteryCalculators/stolotopro[^/]*$' { return 'rapido-pro' }
         '^Apps/LotteryCalculators/stolotosix[^/]*$' { return '6x45' }
+        '^Apps/LotteryCalculators/stolotofour[^/]*$' { return '4x20' }
+        '^Apps/LotteryCalculators/stolotomini[^/]*$' { return '4x20mini' }
+        '^Apps/LotteryCalculators/stolotoseven[^/]*$' { return '7x49new' }
+        '^Apps/LotteryCalculators/stoloto-four-[^/]*$' { return 'four-pair' }
         '^Apps/LotteryCalculators/stoloto-rapido-(ui|prices)\.mjs$' { return 'rapido-pair' }
         '^Apps/LotteryCalculators/stolotorapido[^/]*$' { return 'rapido-start' }
         '^Apps/LotteryCalculators/stoloto3[^/]*$' { return 'stoloto-top3' }
@@ -234,6 +245,9 @@ function Get-PathOwner([string] $Path) {
         '^Apps/FortuneCollector/tests/[^/]*Ultra[^/]*$' { return 'rapido-ultra' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoPro[^/]*$' { return 'rapido-pro' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoSix[^/]*$' { return '6x45' }
+        '^Apps/FortuneCollector/tests/[^/]*StolotoFour[^/]*$' { return '4x20' }
+        '^Apps/FortuneCollector/tests/[^/]*StolotoMini[^/]*$' { return '4x20mini' }
+        '^Apps/FortuneCollector/tests/[^/]*StolotoSeven[^/]*$' { return '7x49new' }
         '^Apps/FortuneCollector/tests/[^/]*Rapido[^/]*$' { return 'rapido-start' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoTop3[^/]*$' { return 'stoloto-top3' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoAll[^/]*$' { return 'stoloto-all' }
@@ -271,10 +285,11 @@ function Read-ServerSnapshot {
     return @{ Hash = $mainHash; Versions = $versions; Latest = [string]$latestTag }
 }
 
-$gameNames = @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')
+$gameNames = @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')
 $families = @{
+    'four-pair' = @('4x20','4x20mini')
     'rapido-pair' = @('rapido-ultra','rapido-pro')
-    stoloto = @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','stoloto-top3','stoloto-all')
+    stoloto = @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','stoloto-top3','stoloto-all')
     pair = @('top12','trilogy')
     eights = @('big8','great8','super8','bank8')
 }
@@ -349,8 +364,12 @@ try {
             if ($indexVersion -ne $candidate) { $blocked += "В индексе VERSION $indexVersion, в рабочей копии $candidate." }
         }
         $selectedGames = @($Calculator)
-        if ($Calculator -eq 'stoloto-trio') {
-            $selectedGames = @('rapido-ultra','rapido-pro','6x45')
+        if ($Calculator -in @('stoloto-trio','sport-trio')) {
+            if ($Calculator -eq 'sport-trio') {
+                $selectedGames = @('4x20','4x20mini','7x49new')
+            } else {
+                $selectedGames = @('rapido-ultra','rapido-pro','6x45')
+            }
             $owners = @($paths | ForEach-Object { Get-PathOwner $_ })
             foreach ($member in $selectedGames) {
                 if ($owners -notcontains $member) { $blocked += "Для совместного выпуска нет изменений игры $member." }

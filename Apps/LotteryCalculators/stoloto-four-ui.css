@@ -1,0 +1,115 @@
+/* «Спортлото 4 из 20» и «Мини». Первое и второе поля различимы по форме и цвету. */
+:root {
+  --page:#111318; --panel:#1b1e24; --focus-panel:#252321; --inset:#282c34;
+  --accent-edge:#6f4a32; --quiet:#e2e4e9; --muted:#b8bdc6; --line:#363b44;
+  --link:#ffb179; --control:#282c33; --edge:#494f58; --wash:#493023;
+  --violet:#ff903e; --violet-hot:#ffa358; --hover:#383e45; --hover-row:#292e35;
+  --orange:#f1d560; --blue:#fa8b3b; --warm-ink:#ffe578; --warm-bg:#49401b;
+  --status:#f6a14c; --button-text:#191b20;
+}
+:root:has(body[data-game=stolotomini]) {
+  --focus-panel:#2d222b; --accent-edge:#744158; --wash:#502338;
+  --link:#ffa2c4; --violet:#fc86b1; --violet-hot:#ffa4c3;
+  --blue:#f071a3; --status:#fd82b3;
+}
+:root[data-theme=light] {
+  --page:#f5f5f7; --panel:#fff; --focus-panel:#fff8f1; --inset:#f1f3f5;
+  --accent-edge:#f3be94; --quiet:#454853; --muted:#585e67; --line:#dde0e5;
+  --link:#9a4000; --control:#fff; --edge:#c4c9d1; --wash:#ffe7d4;
+  --violet:#ff903e; --violet-hot:#ffa356; --hover:#ffe8d8; --hover-row:#fff8f2;
+  --orange:#ae7600; --blue:#ce5e00; --warm-ink:#674500; --warm-bg:#fff2ad;
+  --ink:#1f242a; --status:#b74e00;
+}
+:root[data-theme=light]:has(body[data-game=stolotomini]) {
+  --page:#f8f5f7; --focus-panel:#fff7fa; --accent-edge:#efbccf; --wash:#ffe1ed;
+  --link:#9a1046; --blue:#c22d65; --status:#ac1651; --hover:#ffe9f2; --hover-row:#fff7fa;
+}
+header { background:#ff8b38; color:#191b20 }
+.identity,.summary>div { border-color:#c56724 }
+.identity,.summary small { color:#351e0c; font-weight:600 }
+.identity .operator-logo { filter:brightness(0) }
+[data-game=stolotomini] header { background:#ac0e47; color:white }
+[data-game=stolotomini] .identity,[data-game=stolotomini] .summary>div { border-color:#e86b9a }
+[data-game=stolotomini] .identity,[data-game=stolotomini] .summary small { color:#fff6fa }
+[data-game=stolotomini] .identity .operator-logo { filter:brightness(0) invert(1) }
+[data-game=stolotomini] .mast { padding-block:6px }
+[data-game=stolotomini] .mast .game-logo { width:92px; height:92px }
+[data-game=stolotomini] h1 { display:flex; align-items:center; gap:9px; font-size:22px; line-height:1.15; letter-spacing:-.02em }
+[data-game=stolotomini] h1 small { font-size:17px; color:#ffdf4a; display:block; font-weight:700; margin-top:3px }
+.summary .digits { grid-template-columns:repeat(4,29px); gap:4px }
+.summary .digits b,.summary .digits b:last-child { background:#24262b; color:#fff; width:29px; height:29px; font-size:14px; box-shadow:inset 0 -3px 0 #07080a; margin:0; grid-column:auto; grid-row:auto }
+.summary .digits b:nth-child(n+5) { color:#292119; background:#ffe066; border-radius:30%; box-shadow:inset 0 -3px #be9214 }
+#refresh { background:#24262b; border-color:#24262b; color:#fff }
+#refresh svg { color:#ffe439 }
+#refresh:hover { background:#393c42; border-color:#393c42 }
+nav { background:#1b1e22; border-color:#353a40 }
+.tabs { padding-block:10px }
+#theme,#log-count { background:#373b42; color:#fff }
+.tabs button:not(:disabled):hover { background:#353941 }
+.tabs button[aria-current],.tabs button[aria-current]:not(:disabled):hover,
+.horizons .current>* { color:#191b20 }
+.tabs button[aria-current] #log-count { background:#23262b; color:#fff }
+.heat,.field-two .heat { grid-template-columns:repeat(10,minmax(0,1fr)); gap:6px }
+.heat .cell { padding:5px 1px 9px }
+.heat .cell[aria-pressed=true],.heat .cell[aria-pressed=true]:hover {
+  background:var(--wash); border-color:var(--blue); box-shadow:0 0 0 1px var(--blue) inset
+}
+.cell[aria-pressed=true] b,.cell[aria-pressed=true] span { color:var(--link) }
+.cell[aria-pressed=true] i { background:var(--blue) }
+.field-two .heat .cell[aria-pressed=true],.field-two .heat .cell[aria-pressed=true]:hover {
+  background:var(--warm-bg); border-color:var(--orange); box-shadow:0 0 0 1px var(--orange) inset
+}
+.field-two .cell[aria-pressed=true] b,.field-two .cell[aria-pressed=true] span { color:var(--warm-ink) }
+.field-two .cell i { background:var(--orange) }
+#detail .metrics { margin:22px 0; gap:17px }
+.pick-grid,.field-two .pick-grid { grid-template-columns:repeat(10,minmax(0,1fr)); gap:6px }
+.pick-grid button { font-size:16px; padding:8px 0; border-radius:11px }
+.pick-grid button[aria-pressed=true] { color:#17191c; box-shadow:inset 0 -3px #0003 }
+.field-two .pick-grid button[aria-pressed=true],.field-two .pick-grid button[aria-pressed=true]:hover { color:#17191c; background:#ffe066 }
+.picks b { position:relative }
+.picks b.other,#prediction b.other { color:var(--warm-ink); background:var(--warm-bg); border-radius:30%; border-color:var(--orange) }
+.picks b:nth-child(5) { margin-left:6px }
+.picks b.other.match { box-shadow:inset 0 0 0 1.5px var(--orange) }
+#prediction .picks { grid-template-columns:repeat(8,minmax(0,1fr)); max-width:479px; padding-right:7px; gap:8px }
+#prediction b { font-size:18px }
+#sort-numbers { accent-color:var(--blue) }
+.system .metrics,.price-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:18px 0 10px }
+.system .metrics b { font-size:clamp(17px,2vw,24px); overflow-wrap:anywhere }
+.system .metrics>div:first-child b,.system .metrics>div:nth-child(2) b { color:var(--link) }
+.price-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:10px }
+.price-span { display:grid; grid-template-columns:auto 1fr; gap:6px; align-items:center; text-align:left; height:auto; padding:14px; font-size:13px }
+.price-span:first-child { border-color:var(--accent-edge); background:var(--wash) }
+.price-span strong { color:var(--link); font-size:19px; line-height:1.2 }
+.price-span span { justify-self:end; font-weight:500; color:var(--quiet) }
+.price-span small { font-size:13px; font-weight:400; grid-column:1/-1; color:var(--muted) }
+.price-span:hover:not(:disabled) { border-color:var(--orange) }
+@media(max-width:1100px) {
+  .pick-grid,.field-two .pick-grid { grid-template-columns:repeat(5,minmax(0,1fr)) }
+  .summary .digits { grid-template-columns:repeat(4,26px) }
+  .summary .digits b,.summary .digits b:last-child { width:26px; height:26px; font-size:13px }
+  [data-game=stolotomini] .mast .game-logo { width:76px; height:76px }
+  [data-game=stolotomini] h1 { font-size:19px; gap:7px }
+  [data-game=stolotomini] h1 small { font-size:15px }
+}
+@media(min-width:821px) and (max-width:955px) {
+  [data-game=stolotomini] .mast .game-logo { width:61px; height:61px }
+}
+@media(max-width:850px) { .system .metrics { grid-template-columns:1fr 1fr } }
+@media(max-width:820px) {
+  #detail .metrics { margin:12px 0; gap:10px }
+  [data-game=stolotomini] .mast { padding-bottom:14px }
+}
+@media(max-width:720px) {
+  .heat,.field-two .heat { grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px }
+  .pick-grid button { padding:6px 0 }
+  #prediction b { font-size:15px }
+}
+@media(max-width:480px) {
+  [data-game=stolotomini] h1 span { display:none }
+  [data-game=stolotomini] .mast .game-logo { width:94px; height:83px }
+  #prediction .picks { grid-template-columns:repeat(4,minmax(0,1fr)); width:min(240px,100%); gap:7px }
+  #prediction .picks b:nth-child(5) { margin-left:0 }
+  #period { max-width:202px }
+  .summary .digits { grid-template-columns:repeat(4,24px); gap:3px }
+  .summary .digits b,.summary .digits b:last-child { width:24px; height:24px }
+}
