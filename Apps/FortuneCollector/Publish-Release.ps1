@@ -20,10 +20,12 @@ $lotteryAssets = @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs',
     'stoloto3.html', 'stoloto3.mjs', 'stoloto3-math.mjs', 'stoloto3-tickets.mjs', 'stoloto.css',
     'stoloto-logo.svg', 'stoloto3-logo.svg', 'stoloto-common.mjs',
     'stolotoall.html', 'stolotoall.mjs', 'stolotoall-math.mjs', 'stolotoall-logo.svg', 'stolotoall.css',
+    'stolotorapido.html', 'stolotorapido.mjs', 'stolotorapido-math.mjs', 'stolotorapido-logo.png', 'stolotorapido.css',
     'eights.html', 'eights.mjs', 'eights-math.mjs', 'eights.css')
 $lotterySourcePaths = @($lotteryAssets | ForEach-Object { "Apps/LotteryCalculators/$_" })
 $lotterySeeds = [ordered]@{
     'Seed\stoloto-all.txt' = 'Scripts/DrawArchives/stoloto-all/archive.txt'
+    'Seed\stoloto-rapido-start.txt' = 'Scripts/DrawArchives/stoloto-rapido-start/archive.txt'
     'Seed\stoloto-top3.txt' = 'Scripts/DrawArchives/stoloto-top3/archive.txt'
     'Seed\top.txt' = 'Scripts/DrawArchives/top12/archive.txt'
     'Seed\trilogy.txt' = 'Scripts/DrawArchives/trilogy/archive.txt'

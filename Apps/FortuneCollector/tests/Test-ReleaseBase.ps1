@@ -1,20 +1,44 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-    Сверяет кандидата FortuneCollector с локальным снимком origin/main и тегами.
+    Проверяет серверную базу и состав выпуска одного калькулятора FortuneCollector.
 .DESCRIPTION
-    Перед проверкой самостоятельно обновите origin/main и теги командой git fetch origin --tags.
-    Скрипт только читает локальные данные. Код 0 допускает предупреждения, 1 означает
-    конфликт выпуска, 2 означает, что исходные данные проверить не удалось.
+    Для выпуска обязателен -Calculator. Код 0 допускает предупреждения, 1 означает
+    конфликт выпуска, 2 — ошибку проверки, включая недоступность origin.
+    При каждом запуске обновляет только локальную ссылку origin/main через fetch,
+    читает теги с сервера через ls-remote. Ничего не публикует и не переключает.
+    Перед отправкой повторите проверку. Она не резервирует номер на сервере.
+
+    Карта путей (маски внутри Apps/LotteryCalculators)
+      rapido-start  stolotorapido*, архив stoloto-rapido-start, тесты *Rapido*
+      stoloto-top3  stoloto3*, архив stoloto-top3, тесты *StolotoTop3*
+      stoloto-all   stolotoall*, архив stoloto-all, тесты *StolotoAll*
+      top12         top.html, архив top12
+      trilogy       trilogy.html, архив trilogy
+      big8, great8, super8, bank8  общие eights*, у каждого свой архив
+      fortune       Scripts/! Центр Сумма Фортуны !.html и архив fortune
+    Архив каждой игры — Scripts/DrawArchives/<идентификатор>/archive.txt.
+    Общие файлы показываются для проверки вручную, включая сборку, окно приложения,
+    StolotoTop3Archive.cs и общие модули отдельных семейств игр. Содержимое общих
+    файлов нужно просмотреть отдельно, включая дневную запись Codex GPT/PROJECT_CONTEXT.md.
+    Серверные VERSION, latest.json, запись FortuneCollector в Apps/catalog.json и
+    старший тег должны совпадать. Оба JSON-файла обновляет выпускной процесс.
+    Проверяет локальные коммиты после общей базы, индекс, рабочие и новые файлы.
+    Изменения архивов, пришедшие с сервера, сами по себе не мешают выпуску.
+.PARAMETER BaseOnly
+    Диагностика уже опубликованной базы. Не проверяет новый номер и состав кандидата.
 .EXAMPLE
-    .\Apps\FortuneCollector\tests\Test-ReleaseBase.ps1
+    .\Apps\FortuneCollector\tests\Test-ReleaseBase.ps1 -Calculator rapido-start
 .EXAMPLE
-    .\Test-ReleaseBase.ps1 -RepositoryRoot 'C:\src\lotto-calc'
+    .\Test-ReleaseBase.ps1 -RepositoryRoot 'C:\src\lotto-calc' -BaseOnly
 #>
 [CmdletBinding()]
 param(
     [Alias('RepoRoot', 'Repository')]
-    [string] $RepositoryRoot
+    [string] $RepositoryRoot,
+    [ValidateSet('rapido-start','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')]
+    [string] $Calculator,
+    [switch] $BaseOnly
 )
 
 if (-not $RepositoryRoot) { $RepositoryRoot = [IO.Path]::Combine($PSScriptRoot, '..', '..', '..') }
@@ -22,12 +46,14 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $versionFile = 'Apps/FortuneCollector/VERSION'
 $manifestFile = 'Apps/FortuneCollector/latest.json'
+$catalogFile = 'Apps/catalog.json'
+$contextFile = 'Codex GPT/PROJECT_CONTEXT.md'
 $versionPattern = '\A(0|[1-9][0-9]{0,3})(\.(0|[1-9][0-9]{0,3})){2}\z'
 $utf8 = [Text.UTF8Encoding]::new($false, $true)
 
 # Аргументы — только константы, проверенные версии и хеши Git. Пути рабочих
 # каталогов передаются отдельно. NUL-разделители сохраняют пробелы и кириллицу.
-function Read-LocalGit([string] $Directory, [string] $Command) {
+function Read-ReleaseGit([string] $Directory, [string] $Command, [switch] $Remote) {
     $start = [Diagnostics.ProcessStartInfo]::new()
     $start.FileName = 'git'
     $start.WorkingDirectory = $Directory
@@ -40,13 +66,20 @@ function Read-LocalGit([string] $Directory, [string] $Command) {
     $start.Arguments = '--no-pager --no-optional-locks -c core.fsmonitor=false -c core.quotepath=false ' + $Command
     $start.EnvironmentVariables['GIT_TERMINAL_PROMPT'] = '0'
     $start.EnvironmentVariables['GIT_NO_LAZY_FETCH'] = '1'
-    $start.EnvironmentVariables['GIT_ALLOW_PROTOCOL'] = ''
+    if (-not $Remote) { $start.EnvironmentVariables['GIT_ALLOW_PROTOCOL'] = '' }
+    $start.EnvironmentVariables['GCM_INTERACTIVE'] = 'Never'
     $process = [Diagnostics.Process]::Start($start)
     try {
         $stdout = $process.StandardOutput.ReadToEndAsync()
         $stderr = $process.StandardError.ReadToEndAsync()
-        $process.WaitForExit()
+        if (-not $process.WaitForExit(90000)) {
+            try { $process.Kill() } catch {}
+            throw 'Время ожидания Git истекло. Проверьте подключение к origin.'
+        }
         $message = $stderr.GetAwaiter().GetResult().Trim()
+        if ($Remote -and $process.ExitCode -ne 0) {
+            throw 'Не удалось получить свежие данные origin. Проверьте сеть и доступ к репозиторию.'
+        }
         if ($process.ExitCode -ne 0) {
             throw "Не удалось выполнить git $Command. $message"
         }
@@ -72,12 +105,12 @@ function Test-ArchivePath([string] $Path) {
 
 function Get-ChangedNames([string] $From, [string] $To) {
     if ($From -eq $To) { return }
-    $raw = Read-LocalGit $root "diff --no-ext-diff --no-textconv --name-only --no-renames -z $From $To --"
+    $raw = Read-ReleaseGit $root "diff --no-ext-diff --no-textconv --name-only --no-renames -z $From $To --"
     $raw.Split([char[]]@([char]0), [StringSplitOptions]::RemoveEmptyEntries)
 }
 
 function Get-PendingNames([string] $Directory) {
-    $raw = Read-LocalGit $Directory 'status --porcelain=v1 -z --no-renames --untracked-files=all --ignore-submodules=all'
+    $raw = Read-ReleaseGit $Directory 'status --porcelain=v1 -z --no-renames --untracked-files=all --ignore-submodules=none'
     foreach ($entry in $raw.Split([char[]]@([char]0), [StringSplitOptions]::RemoveEmptyEntries)) {
         $entry.Substring(3)
     }
@@ -109,7 +142,7 @@ function Test-DifferentContent([string] $Directory, [string] $Path) {
 }
 
 function Show-ParallelWarnings {
-    $listing = Read-LocalGit $root 'worktree list --porcelain -z'
+    $listing = Read-ReleaseGit $root 'worktree list --porcelain -z'
     foreach ($record in ($listing -split '\x00\x00')) {
         $fields = $record.Split([char]0)
         if ($fields[0] -notlike 'worktree *' -or $fields -contains 'bare') { continue }
@@ -147,7 +180,7 @@ function Show-ParallelWarnings {
             $otherCommitted = @()
             if ($otherHead) {
                 $otherHash = $otherHead.Substring(5)
-                $otherBase = (Read-LocalGit $root "merge-base $otherHash $main").Trim()
+                $otherBase = (Read-ReleaseGit $root "merge-base $otherHash $main").Trim()
                 $otherCommitted = @(Get-ChangedNames $otherBase $otherHash)
             }
             $shared = @(($otherFiles + $otherCommitted) | Where-Object { $ownFiles -contains $_ } | Sort-Object -Unique)
@@ -162,64 +195,173 @@ function Show-ParallelWarnings {
     }
 }
 
-try {
-    if ($RepositoryRoot -match '^[\\/]{2}') { throw 'Укажите локальный каталог репозитория.' }
-    $directory = (Resolve-Path -LiteralPath $RepositoryRoot).ProviderPath
-    $root = [IO.Path]::GetFullPath((Read-LocalGit $directory 'rev-parse --show-toplevel').Trim())
-    $head = (Read-LocalGit $root 'rev-parse --verify HEAD^{commit}').Trim()
-    $main = (Read-LocalGit $root 'rev-parse --verify refs/remotes/origin/main^{commit}').Trim()
-    $base = (Read-LocalGit $root "merge-base $head $main").Trim()
-    $manifest = (Read-LocalGit $root "show ${main}:$manifestFile").TrimStart([char]0xFEFF) | ConvertFrom-Json
-    $published = [string]$manifest.version
-    $candidate = Read-CandidateVersion $root
-    Write-Output "Локальный снимок без обращения к сети. Перед проверкой обновите origin/main и теги."
-    Write-Output "HEAD        $head"
-    Write-Output "origin/main $main"
-    Write-Output "Опубликовано $published. Кандидат $candidate."
-    if ($published -notmatch $versionPattern) { throw "Некорректная версия в origin/main, $manifestFile." }
-    $blocked = @()
-    if ($candidate -notmatch $versionPattern) {
-        $blocked += "Отсутствует или некорректен $versionFile. Нужен формат X.Y.Z."
-    } else {
-        if ([version]$candidate -le [version]$published) {
-            $blocked += "Кандидат $candidate должен быть выше опубликованной версии $published."
+# Каждому конкретному файлу соответствует одна игра, группа или приложение.
+# Неизвестные пути требуют явного расширения карты, чтобы новая игра не попала
+# в чужой выпуск. Внутри общего файла проверка строк остаётся за автором.
+function Get-PathOwner([string] $Path) {
+    switch -Regex ($Path) {
+        '^Scripts/DrawArchives/([^/]+)/archive\.txt$' {
+            if ($Matches[1] -eq 'stoloto-rapido-start') { return 'rapido-start' }
+            if ($Matches[1] -in $gameNames -and $Matches[1] -ne 'rapido-start') { return $Matches[1] }
+            return 'unknown'
         }
-        $tag = "fortune-collector-v$candidate"
-        if ((Read-LocalGit $root "tag --list $tag").Trim()) {
-            $blocked += "Тег $tag уже существует локально."
+        '^Scripts/! (Центр Сумма Фортуны !\.html|Калькулятор Сумма Фортуны\.html|Архив Сумма Фортуны\.txt)$' { return 'fortune' }
+        '^Scripts/! Калькулятор (Восьмерки\.html|Восьмёрки/.*)$' { return 'eights' }
+        '^Apps/LotteryCalculators/stolotorapido[^/]*$' { return 'rapido-start' }
+        '^Apps/LotteryCalculators/stoloto3[^/]*$' { return 'stoloto-top3' }
+        '^Apps/LotteryCalculators/stolotoall[^/]*$' { return 'stoloto-all' }
+        '^Apps/LotteryCalculators/(stoloto-common\.mjs|stoloto-logo\.svg|stoloto\.css)$' { return 'stoloto' }
+        '^Apps/LotteryCalculators/eights[^/]*$' { return 'eights' }
+        '^Apps/LotteryCalculators/top\.html$' { return 'top12' }
+        '^Apps/LotteryCalculators/trilogy\.html$' { return 'trilogy' }
+        '^Apps/LotteryCalculators/((math|generator|ui|help)(\.test)?\.mjs|styles\.css)$' { return 'pair' }
+        '^Apps/LotteryCalculators/(launch\.ps1|server\.mjs|Start\.cmd)$' { return 'common' }
+        '^Apps/FortuneCollector/tests/[^/]*Rapido[^/]*$' { return 'rapido-start' }
+        '^Apps/FortuneCollector/tests/[^/]*StolotoTop3[^/]*$' { return 'stoloto-top3' }
+        '^Apps/FortuneCollector/tests/[^/]*StolotoAll[^/]*$' { return 'stoloto-all' }
+        '^Apps/FortuneCollector/tests/[^/]*Eights[^/]*$' { return 'eights' }
+        '^Apps/FortuneCollector/tests/[^/]*Top12[^/]*$' { return 'top12' }
+        '^Apps/FortuneCollector/tests/[^/]*Trilogy[^/]*$' { return 'trilogy' }
+        '^Apps/FortuneCollector/tests/[^/]*(SharedArchive|OnlinePolling|ReleaseBase)[^/]*$' { return 'common' }
+        '^Apps/FortuneCollector/(ArchiveStore|ArchiveSynchronization|CollectorBrowser|FortuneCollector|GitHubArchive|LotteryCalculatorArchive|LotteryCalculatorWindow|LotterySharedArchive|ProgramUpdates|PublisherSettings|Setup|StolotoTop3Archive)\.cs$' { return 'common' }
+        '^Apps/FortuneCollector/(VERSION|BrowserArchive\.js|Build(Setup)?\.ps1|Publish-Release\.ps1|FortuneCollector\.ico|profiles\.json|README\.md|setup\.manifest)$' { return 'common' }
+        '^Apps/(FortuneCollector/latest|catalog)\.json$' { return 'manifest' }
+        '^Codex GPT/PROJECT_CONTEXT\.md$' { return 'common' }
+        '^\.github/workflows/fortune-collector-release\.yml$' { return 'common' }
+        '^((Apps(/FortuneCollector(/tests)?|/LotteryCalculators)?|Scripts|\.github(/workflows)?)/)?AGENTS\.md$' { return 'common' }
+    }
+    return 'unknown'
+}
+
+function Read-ServerSnapshot {
+    # Список тегов читаем на сервере. Принудительно заменять локальные теги нельзя.
+    $null = Read-ReleaseGit $root 'fetch --no-tags --no-recurse-submodules --no-write-fetch-head --no-auto-maintenance origin +refs/heads/main:refs/remotes/origin/main' -Remote
+    $mainHash = (Read-ReleaseGit $root 'rev-parse --verify refs/remotes/origin/main^{commit}').Trim()
+    $refs = Read-ReleaseGit $root 'ls-remote --refs origin refs/heads/main refs/tags/fortune-collector-v*' -Remote
+    $confirmed = $false
+    $versions = @()
+    foreach ($line in ($refs -split '\r?\n')) {
+        if ($line -cmatch '^([a-f0-9]{40,64})\s+refs/heads/main$') {
+            $confirmed = ($Matches[1] -ceq $mainHash)
+        } elseif ($line -cmatch '^[a-f0-9]{40,64}\s+refs/tags/fortune-collector-v([0-9.]+)$') {
+            $v = $Matches[1]
+            if ($v -match $versionPattern) { $versions += $v }
         }
     }
+    if (-not $confirmed) { throw 'Серверная main изменилась в ходе проверки или недоступна. Повторите проверку.' }
+    $latestTag = $versions | Sort-Object { [version]$_ } -Descending | Select-Object -First 1
+    return @{ Hash = $mainHash; Versions = $versions; Latest = [string]$latestTag }
+}
 
-    # Считаем только то, что пришло на main после общей базы и ещё отличается
-    # в HEAD. Локальные коммиты и уже перенесённые файлы не дают ложных конфликтов.
+$gameNames = @('rapido-start','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')
+$families = @{
+    stoloto = @('rapido-start','stoloto-top3','stoloto-all')
+    pair = @('top12','trilogy')
+    eights = @('big8','great8','super8','bank8')
+}
+
+try {
+    if (-not $BaseOnly -and -not $Calculator) { throw 'Для выпуска укажите -Calculator, например -Calculator rapido-start.' }
+    if ($BaseOnly -and $Calculator) { throw 'Выберите проверку выпуска с -Calculator либо диагностику -BaseOnly.' }
+    if ($RepositoryRoot -match '^[\\/]{2}') { throw 'Укажите локальный каталог репозитория.' }
+    $directory = (Resolve-Path -LiteralPath $RepositoryRoot).ProviderPath
+    $root = [IO.Path]::GetFullPath((Read-ReleaseGit $directory 'rev-parse --show-toplevel').Trim())
+    $head = (Read-ReleaseGit $root 'rev-parse --verify HEAD^{commit}').Trim()
+    $server = Read-ServerSnapshot
+    $main = $server.Hash
+    $base = (Read-ReleaseGit $root "merge-base $head $main").Trim()
+    $manifest = (Read-ReleaseGit $root "show ${main}:$manifestFile").TrimStart([char]0xFEFF) | ConvertFrom-Json
+    $published = [string]$manifest.version
+    $catalog = (Read-ReleaseGit $root "show ${main}:$catalogFile").TrimStart([char]0xFEFF) | ConvertFrom-Json
+    $entries = @($catalog.apps | Where-Object { $_.name -ceq 'FortuneCollector' })
+    if ($catalog.schema -ne 1 -or $entries.Count -ne 1) {
+        throw "В $catalogFile на origin/main ожидается схема 1 и ровно одна запись FortuneCollector."
+    }
+    $catalogVersion = [string]$entries[0].version
+    $mainVersion = (Read-ReleaseGit $root "show ${main}:$versionFile").TrimStart([char]0xFEFF).Trim()
+    Write-Output "HEAD        $head"
+    Write-Output "origin/main $main"
+    Write-Output "Сервер — VERSION $mainVersion, latest.json $published, $catalogFile $catalogVersion, последний тег $($server.Latest)."
+    if ($published -notmatch $versionPattern -or $mainVersion -notmatch $versionPattern -or $catalogVersion -notmatch $versionPattern) {
+        throw 'Некорректная версия в VERSION, latest.json или Apps/catalog.json на origin/main.'
+    }
+    $blocked = @()
+    if ($mainVersion -ne $published -or $server.Latest -ne $published -or $catalogVersion -ne $published) {
+        $blocked += 'Серверные VERSION, latest.json, Apps/catalog.json и последний тег не согласованы. Проверьте незавершённый выпуск.'
+    }
     $incoming = @(Get-ChangedNames $base $main)
     $different = @(Get-ChangedNames $head $main)
     $behind = @($incoming | Where-Object { $different -ccontains $_ })
     $conflicts = @($behind | Where-Object { Test-ReleasePath $_ })
     if ($conflicts.Count) {
-        $blocked += "В origin/main есть изменения файлов выпуска, отсутствующие в HEAD."
+        $blocked += 'В origin/main есть изменения файлов выпуска, отсутствующие в HEAD.'
         foreach ($path in $conflicts) { Write-Output "  Требует сверки — $path" }
-    }
-    $pending = @(Get-PendingNames $root)
-    $localChanges = @($pending | Where-Object { -not (Test-ArchivePath $_) })
-    if ($localChanges.Count) {
-        Write-Warning "В текущем каталоге есть незакоммиченные изменения ($($localChanges.Count))."
     }
     foreach ($path in $behind) {
         if (Test-ArchivePath $path) { Write-Output "Архив обновлён в origin/main — $path" }
+        if ($path -eq $contextFile) { Write-Warning "В origin/main обновлён $path. Сохраните новые записи при добавлении своей." }
     }
-    foreach ($path in $pending) {
-        if (Test-ArchivePath $path) { Write-Output "Архив изменён локально — $path" }
-    }
-    $ownFiles = @(($pending + @(Get-ChangedNames $base $head)) | Where-Object { Test-ReleasePath $_ })
-    try { Show-ParallelWarnings } catch {
-        Write-Warning "Не удалось проверить другие рабочие каталоги. $($_.Exception.Message)"
+    if (-not $BaseOnly) {
+        $candidate = Read-CandidateVersion $root
+        Write-Output "Калькулятор $Calculator. Кандидат $candidate."
+        if ($candidate -notmatch $versionPattern) {
+            $blocked += "Отсутствует или некорректен $versionFile. Нужен формат X.Y.Z."
+        } else {
+            if ([version]$candidate -le [version]$published -or [version]$candidate -le [version]$mainVersion) {
+                $blocked += "Кандидат $candidate должен быть выше серверной версии."
+            }
+            $tag = "fortune-collector-v$candidate"
+            if ($server.Versions -contains $candidate) {
+                $blocked += "Тег $tag уже существует на сервере."
+            } elseif ((Read-ReleaseGit $root "tag --list $tag").Trim()) {
+                $blocked += "Тег $tag уже существует локально."
+            }
+        }
+
+        # Porcelain без объединения переименований показывает обе стороны перемещения,
+        # включая изменения, добавленные в индекс и затем отменённые в рабочей копии.
+        $pending = @(Get-PendingNames $root)
+        $committed = @(Get-ChangedNames $base $head | Where-Object { $different -ccontains $_ })
+        $paths = @(($pending + $committed) | Sort-Object -Unique -CaseSensitive)
+        if ($pending.Count) { Write-Warning "Есть незакоммиченные изменения ($($pending.Count))." }
+        if ((Read-ReleaseGit $root 'ls-files --unmerged -z')) { $blocked += 'В индексе остались неразрешённые конфликты.' }
+        if ((Read-ReleaseGit $root "diff --cached --name-only --no-renames -- $versionFile").Trim()) {
+            $indexVersion = (Read-ReleaseGit $root "show :$versionFile").TrimStart([char]0xFEFF).Trim()
+            if ($indexVersion -ne $candidate) { $blocked += "В индексе VERSION $indexVersion, в рабочей копии $candidate." }
+        }
+        $warnedCommon = $false
+        foreach ($path in $paths) {
+            $owner = Get-PathOwner $path
+            if ($owner -eq $Calculator) {
+                Write-Output "  Файл $Calculator — $path"
+            } elseif ($owner -eq 'common' -or ($families.ContainsKey($owner) -and $families[$owner] -contains $Calculator)) {
+                if (-not $warnedCommon) {
+                    Write-Warning 'Изменены общие файлы. Перед выпуском проверьте, что правки относятся только к выбранному калькулятору и его выпуску.'
+                    $warnedCommon = $true
+                }
+                Write-Output "  Общий файл, проверьте изменения — $path"
+            } elseif ($owner -eq 'manifest') {
+                $blocked += "Файл $path формируется при публикации. Уберите его из кандидата."
+            } elseif ($owner -eq 'unknown') {
+                $blocked += "Путь вне карты файлов выпуска — $path"
+            } else {
+                $blocked += "Файл другой игры или группы ($owner) — $path"
+            }
+        }
+        $ownFiles = @($paths | Where-Object { Test-ReleasePath $_ })
+        try { Show-ParallelWarnings } catch {
+            Write-Warning "Не удалось проверить другие рабочие каталоги. $($_.Exception.Message)"
+        }
     }
     if ($blocked.Count) {
         foreach ($reason in $blocked) { Write-Output "Выпуск заблокирован. $reason" }
         exit 1
     }
-    Write-Output 'Проверка локальной базы выпуска пройдена.'
+    if ($BaseOnly) {
+        Write-Output 'Проверена только серверная база. Кандидат на выпуск не проверялся.'
+    } else {
+        Write-Output "Проверка состава и версии $candidate для $Calculator пройдена."
+    }
     exit 0
 } catch {
     Write-Output "Не удалось проверить базу выпуска. $($_.Exception.Message)"

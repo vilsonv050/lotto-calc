@@ -1,0 +1,178 @@
+﻿#requires -Version 5.1
+<#
+.SYNOPSIS
+    Проверяет Test-ReleaseBase.ps1 на двух новых локальных Git-репозиториях.
+.DESCRIPTION
+    Сеть не используется. Временный каталог удаляется после проверки.
+    Пример запуска в PowerShell 5.1 и 7
+    .\Test-ReleaseBase.Tests.ps1
+#>
+[CmdletBinding()]
+param()
+
+Set-StrictMode -Version 2.0
+$ErrorActionPreference = 'Stop'
+$guard = Join-Path $PSScriptRoot 'Test-ReleaseBase.ps1'
+$utf8 = [Text.UTF8Encoding]::new($false)
+$prefix = 'release-guard-' + [Guid]::NewGuid().ToString('N')
+$temp = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $prefix))
+$server = Join-Path $temp 'origin'
+$client = Join-Path $temp 'candidate'
+$version = 'Apps/FortuneCollector/VERSION'
+$latest = 'Apps/FortuneCollector/latest.json'
+$catalog = 'Apps/catalog.json'
+$catalogOk = '{"schema":1,"apps":[{"name":"Other","version":"8.8.8"},{"name":"FortuneCollector","version":"1.3.10"}]}'
+$context = 'Codex GPT/PROJECT_CONTEXT.md'
+$common = 'Apps/FortuneCollector/StolotoTop3Archive.cs'
+$foreign = 'Apps/LotteryCalculators/stoloto3.mjs'
+$own = 'Apps/LotteryCalculators/stolotorapido.mjs'
+$foreignSeed = 'Scripts/DrawArchives/stoloto-all/archive.txt'
+$personalSeed = 'Scripts/DrawArchives/stoloto-rapido-start/archive.txt'
+$script:passed = 0
+
+function Invoke-FixtureGit([string] $Folder, [string[]] $Arguments) {
+    $out = & git -C $Folder -c user.name=ReleaseTest -c user.email=release@example.invalid -c commit.gpgSign=false -c tag.gpgSign=false @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "Git $($Arguments -join ' ') завершился с ошибкой. $out" }
+}
+
+function Set-FixtureFile([string] $Folder, [string] $Name, [string] $Content) {
+    $path = Join-Path $Folder $Name
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path))
+    [IO.File]::WriteAllText($path, $Content, $utf8)
+}
+
+function Save-Fixture([string] $Folder) {
+    Invoke-FixtureGit $Folder @('add','--all')
+    Invoke-FixtureGit $Folder @('commit','--quiet','-m','test')
+}
+
+function Assert-Guard([string] $Name, [int] $Code, [string] $Contains = '', [string] $Game = 'rapido-start') {
+    $options = @{ RepositoryRoot = $client }
+    if ($Game -eq 'base') { $options.BaseOnly = $true }
+    elseif ($Game) { $options.Calculator = $Game }
+    $output = @(& $guard @options *>&1)
+    $actual = $LASTEXITCODE
+    $message = $output -join [Environment]::NewLine
+    if ($actual -ne $Code -or ($Contains -and -not $message.Contains($Contains))) {
+        throw "$Name. Ожидался код $Code и текст '$Contains'. Получено $actual. $message"
+    }
+    $script:passed++
+    Write-Output "OK $Name"
+}
+
+# Изолируем тесты от родительского Git, глобальных хуков и перенаправлений URL.
+$prior = @{}
+$envKeys = @('GIT_DIR','GIT_WORK_TREE','GIT_INDEX_FILE','GIT_COMMON_DIR','GIT_OBJECT_DIRECTORY',
+    'GIT_ALTERNATE_OBJECT_DIRECTORIES','GIT_CONFIG_COUNT','GIT_CONFIG_PARAMETERS','GIT_CONFIG_GLOBAL',
+    'GIT_CONFIG_NOSYSTEM','GIT_ALLOW_PROTOCOL','GIT_TEMPLATE_DIR')
+foreach ($key in $envKeys) { $prior[$key] = [Environment]::GetEnvironmentVariable($key) }
+try {
+    [void][IO.Directory]::CreateDirectory($temp)
+    foreach ($key in $envKeys) { Remove-Item -LiteralPath "Env:$key" -ErrorAction SilentlyContinue }
+    $env:GIT_CONFIG_GLOBAL = Join-Path $temp 'empty.config'
+    $env:GIT_CONFIG_NOSYSTEM = '1'
+    $env:GIT_ALLOW_PROTOCOL = 'file'
+    $env:GIT_TEMPLATE_DIR = Join-Path $temp 'empty-template'
+    [void][IO.Directory]::CreateDirectory($env:GIT_TEMPLATE_DIR)
+    Invoke-FixtureGit $temp @('init','--quiet','--initial-branch=main',$server)
+    Set-FixtureFile $server $version '1.3.10'
+    Set-FixtureFile $server $latest '{"version":"1.3.10"}'
+    Set-FixtureFile $server $catalog $catalogOk
+    Set-FixtureFile $server $context 'log'
+    Set-FixtureFile $server $common 'common'
+    Set-FixtureFile $server $foreign 'top3'
+    Set-FixtureFile $server $foreignSeed 'old'
+    Set-FixtureFile $server 'Scripts/! Центр Сумма Фортуны !.html' 'fortune'
+    Save-Fixture $server
+    Invoke-FixtureGit $server @('tag','fortune-collector-v1.3.9')
+    Invoke-FixtureGit $server @('tag','-a','fortune-collector-v1.3.10','-m','test')
+    Invoke-FixtureGit $temp @('clone','--quiet','--no-local',$server,$client)
+    Assert-Guard 'Согласованная база, числовая сортировка тегов' 0 '1.3.10' 'base'
+    Assert-Guard 'Выбор игры обязателен' 2 '-Calculator' ''
+    Assert-Guard 'Номер уже опубликован' 1 'fortune-collector-v1.3.10'
+    Set-FixtureFile $client $version '1.3.11'
+    Set-FixtureFile $client $own 'rapido'
+    Set-FixtureFile $client $personalSeed 'seed'
+    Set-FixtureFile $client $common 'shared'
+    Set-FixtureFile $client 'Apps/FortuneCollector/tests/Test-RapidoArchive.ps1' 'test'
+    Set-FixtureFile $client 'Apps/FortuneCollector/tests/Test-ReleaseBase.Tests.ps1' 'self'
+    Assert-Guard 'Свой архив, тесты, новые файлы и общий C# разрешены' 0 $common
+    Set-FixtureFile $client $context 'log and daily update'
+    Assert-Guard 'Дневная запись разрешена и перечислена среди общих файлов' 0 "Общий файл, проверьте изменения — $context"
+    Assert-Guard 'Предупреждение о ручной проверке общих файлов' 0 'Изменены общие файлы.'
+    Set-FixtureFile $client $catalog ($catalogOk.Replace('1.3.10','1.3.11'))
+    Invoke-FixtureGit $client @('add','--',$catalog)
+    Assert-Guard 'Ручная правка каталога в индексе запрещена' 1 "Файл $catalog формируется при публикации."
+    Invoke-FixtureGit $client @('restore','--source=HEAD','--staged','--worktree','--',$catalog)
+    Assert-Guard 'Игра выбрана неправильно' 1 $own 'stoloto-all'
+    Set-FixtureFile $client 'Apps/LotteryCalculators/stolotoall-new.mjs' 'foreign'
+    Assert-Guard 'Чужой неотслеживаемый файл' 1 'stolotoall-new.mjs'
+    Remove-Item -LiteralPath (Join-Path $client 'Apps/LotteryCalculators/stolotoall-new.mjs')
+    Set-FixtureFile $client $foreignSeed 'wrong'
+    Assert-Guard 'Изменён чужой архив' 1 $foreignSeed
+    Invoke-FixtureGit $client @('restore','--',$foreignSeed)
+    Set-FixtureFile $client $foreign 'foreign'
+    Invoke-FixtureGit $client @('add','--',$foreign)
+    Set-FixtureFile $client $foreign 'top3'
+    Assert-Guard 'Чужой файл в индексе, рабочая копия восстановлена' 1 $foreign
+    Invoke-FixtureGit $client @('restore','--staged','--',$foreign)
+    Invoke-FixtureGit $client @('mv',$foreign,'Apps/LotteryCalculators/stolotorapido-old.mjs')
+    Assert-Guard 'Переименование чужого файла' 1 $foreign
+    Invoke-FixtureGit $client @('restore','--source=HEAD','--staged','--worktree','--',$foreign,'Apps/LotteryCalculators/stolotorapido-old.mjs')
+    Set-FixtureFile $client $latest '{"version":"1.3.11"}'
+    Assert-Guard 'Предварительная правка latest.json' 1 $latest
+    Invoke-FixtureGit $client @('restore','--',$latest)
+    Invoke-FixtureGit $client @('add','--',$version)
+    Set-FixtureFile $client $version '1.3.12'
+    Assert-Guard 'Номера в индексе и рабочей копии не совпадают' 1 '1.3.12'
+    Set-FixtureFile $client $version '1.3.11'
+    Save-Fixture $client
+    Assert-Guard 'Свой коммит без незакоммиченных изменений' 0 $own
+    Set-FixtureFile $client $foreign 'foreign commit'
+    Save-Fixture $client
+    Assert-Guard 'Чужой коммит после общей базы' 1 $foreign
+    Set-FixtureFile $client $foreign 'top3'
+    Save-Fixture $client
+    Set-FixtureFile $server $foreignSeed 'fresh'
+    Save-Fixture $server
+    Assert-Guard 'Изменения архивов на сервере только информационные' 0 $foreignSeed
+    Invoke-FixtureGit $client @('tag','fortune-collector-v1.3.11')
+    Assert-Guard 'Номер занят локальным тегом' 1 'fortune-collector-v1.3.11'
+    Invoke-FixtureGit $client @('tag','-d','fortune-collector-v1.3.11')
+    Invoke-FixtureGit $server @('tag','fortune-collector-v1.3.11')
+    Assert-Guard 'Свежий серверный тег без манифеста' 1 'fortune-collector-v1.3.11'
+    Invoke-FixtureGit $server @('tag','-d','fortune-collector-v1.3.11')
+    Set-FixtureFile $server $catalog ($catalogOk.Replace('1.3.10','1.3.9'))
+    Save-Fixture $server
+    Assert-Guard 'В каталоге устаревшая версия при совпадении остальных источников' 1 'не согласованы' 'base'
+    Set-FixtureFile $server $catalog ($catalogOk.Replace('"Other"','"FortuneCollector"'))
+    Save-Fixture $server
+    Assert-Guard 'Две записи FortuneCollector в каталоге' 2 'ровно одна запись' 'base'
+    Set-FixtureFile $server $catalog ($catalogOk.Replace('"FortuneCollector"','"Another"'))
+    Save-Fixture $server
+    Assert-Guard 'В каталоге отсутствует FortuneCollector' 2 'ровно одна запись' 'base'
+    Set-FixtureFile $server $catalog $catalogOk
+    Set-FixtureFile $server $context 'log and server update'
+    Save-Fixture $server
+    Assert-Guard 'Параллельная запись в дневнике требует сверки' 0 "В origin/main обновлён $context"
+    Set-FixtureFile $server $common 'server change'
+    Save-Fixture $server
+    Assert-Guard 'Обновление общих файлов на сервере' 1 $common
+    Set-FixtureFile $server $version '1.3.11'
+    Save-Fixture $server
+    Assert-Guard 'Серверный VERSION разошёлся с манифестом и тегом' 1 'не согласованы' 'base'
+    Invoke-FixtureGit $client @('remote','set-url','origin',(Join-Path $temp 'offline'))
+    Assert-Guard 'Сервер недоступен, кеш не используется' 2 'origin'
+    Write-Output "Пройдено проверок — $script:passed."
+} finally {
+    foreach ($key in $envKeys) {
+        if ($null -eq $prior[$key]) { Remove-Item -LiteralPath "Env:$key" -ErrorAction SilentlyContinue }
+        else { [Environment]::SetEnvironmentVariable($key, $prior[$key]) }
+    }
+    $resolved = [IO.Path]::GetFullPath($temp)
+    if ([IO.Directory]::Exists($resolved) -and [IO.Path]::GetFileName($resolved) -ceq $prefix -and
+        [IO.Path]::GetDirectoryName($resolved) -eq [IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\','/')) {
+        Remove-Item -LiteralPath $resolved -Recurse -Force
+    }
+}
+exit 0

@@ -1,0 +1,131 @@
+/* «Рапидо Старт» — фирменный бирюзовый знак на тёмном фоне в обеих темах. */
+:root {
+  --page:#08181d; --panel:#10272d; --focus-panel:#123238; --inset:#1a373e;
+  --accent-edge:#28515a; --quiet:#e2f5f4; --muted:#aacaCE; --line:#26474e;
+  --link:#62dfd3; --control:#163238; --edge:#3a5960; --wash:#154440;
+  --violet:#08756f; --violet-hot:#066660; --hover:#22484b; --hover-row:#163238;
+  --orange:#f4c469; --blue:#25bbae; --warm-ink:#ffdb91; --warm-bg:#48371b; --status:#40d6be;
+}
+:root[data-theme=light] {
+  --page:#edf5f5; --focus-panel:#f6fbfb; --line:#d3e4e6; --accent-edge:#b7d9d9;
+  --link:#00675e; --warm-ink:#75470c; --warm-bg:#fff2ce; --inset:#e5f1f1;
+  --blue:#108778; --orange:#c98318; --wash:#d8efea; --hover:#d9ecee; --hover-row:#eff7f7;
+  --ink:#102f36; --quiet:#2b4c52; --muted:#48636a; --edge:#b2cdd0; --status:#007c72;
+}
+header,nav { background:#091e24 }
+header .mast { gap:16px; padding-block:14px }
+.mast .brand { gap:18px }
+.mast .game-logo { width:clamp(162px,18vw,208px); height:auto }
+.identity { display:grid; border-left:1px solid #335259; padding-left:19px; color:#bcd8dc; font-size:12px; font-weight:600 }
+.identity .operator-logo { width:104px; height:auto }
+.summary>div { padding-inline:16px; border-color:#335259 }
+.summary>div:first-child { padding-left:0 }
+.summary>div:last-child { padding-right:0 }
+.summary .digits { display:grid; grid-template-columns:repeat(4,28px) 36px; gap:4px }
+.summary .digits b { background:#ecfffa; color:#113839; width:28px; height:28px; font-size:14px; box-shadow:inset 0 -3px 0 #5bc4ba }
+.summary .digits b:last-child { grid-column:5; grid-row:1/3; margin-left:6px; color:#432701; background:#ffdb91; box-shadow:inset 0 -3px #d29d40 }
+.summary small { color:#c2dfe0 }
+.summary strong { font-size:29px }
+#log-count,#theme { background:#23454c }
+#refresh { background:#193f46; color:white; border-color:#37636c }
+#refresh:hover,.tabs button:not(:disabled):hover { background:#27545a }
+.tabs button[aria-current]:not(:disabled):hover { background:var(--violet-hot) }
+.heat,.pick-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px }
+.field-two { margin-top:17px }
+.field-two .heat,.field-two .pick-grid { grid-template-columns:repeat(4,minmax(0,1fr)) }
+#detail { align-self:stretch }
+#detail .metrics { gap:21px 10px; margin-block:24px }
+#detail .band { margin-top:22px }
+#detail .hero { font-size:clamp(23px,3vw,32px) }
+.heat .cell {
+  position:relative; overflow:hidden; padding:6px 1px 9px;
+  border:1px solid var(--line); background:var(--inset);
+  display:grid; justify-items:center; gap:0; border-radius:11px;
+}
+.cell b { font-size:18px; font-weight:750; line-height:1.28 }
+.cell span { font-size:12px; font-weight:500; color:var(--quiet) }
+.cell i { height:4px; background:var(--blue); position:absolute; bottom:0; left:0; border-radius:0 3px 3px 0 }
+.heat .cell[aria-pressed=true],.heat .cell[aria-pressed=true]:hover {
+  background:var(--warm-bg); border-color:var(--orange); box-shadow:0 0 0 1px var(--orange) inset;
+}
+.cell[aria-pressed=true] b,.cell[aria-pressed=true] span { color:var(--warm-ink) }
+.cell[aria-pressed=true] i { background:var(--orange) }
+.pick-grid { gap:8px; margin-block:13px }
+.pick-grid button { font-weight:700; font-size:17px; padding:10px 0; border-radius:13px }
+.pick-grid button[aria-pressed=true] { background:var(--violet); border-color:transparent; color:white; box-shadow:inset 0 -3px #034c46 }
+.pick-grid button[aria-pressed=true]:hover { background:var(--violet-hot) }
+.pick-grid button:disabled { opacity:.64 }
+.picks { display:flex; gap:5px; align-items:center; flex-wrap:nowrap }
+.picks b { display:grid; place-items:center; background:var(--inset); color:var(--ink); width:27px; height:27px; font-size:13px; border-radius:50%; font-weight:650 }
+.picks b.match { background:var(--wash); color:var(--link); box-shadow:inset 0 0 0 1.5px var(--blue); font-weight:800 }
+#prediction .picks { margin:19px 0 14px; gap:clamp(4px,.62vw,10px); display:grid; grid-template-columns:repeat(9,minmax(0,1fr)) }
+#prediction b {
+  background:var(--wash); border:1px solid var(--blue); color:var(--ink);
+  width:100%; max-width:47px; height:auto; aspect-ratio:1; font-size:17px; font-weight:750;
+}
+#archive-rows td { padding:9px 8px }
+#archive-rows th { padding:10px 8px }
+#archive-rows .quiet { font-size:12px }
+#search { width:315px }
+#sort-numbers { min-height:0; width:16px; height:16px; accent-color:var(--violet) }
+#journal { font-size:13px }
+#journal td { padding-inline:8px }
+#journal .series { text-align:left }
+#detail .band strong,.accent .hero { color:var(--warm-ink) }
+#detail h2 { overflow-wrap:anywhere }
+.accent .tag { background:var(--wash); color:var(--link) }
+#events td:first-child .link { text-align:left }
+#saved-sets td:first-child button { word-spacing:.25em }
+
+.picks b.bonus,#prediction b.bonus { margin-left:4px; background:var(--warm-bg); color:var(--warm-ink); border:1px solid var(--orange); border-radius:28% }
+.picks b.bonus.match { color:#382407; background:#f6c572; box-shadow:inset 0 0 0 2px #b07511 }
+.picks b.match::after { content:""; position:absolute; width:5px; height:3px; border-radius:4px; background:currentColor; bottom:2px }
+.picks b.match { position:relative }
+.choice-line { display:flex; align-items:center; justify-content:space-between; margin-block:12px; gap:8px }
+.choice-line strong { font-size:16px }
+#detail .note { margin-bottom:15px }
+#forecast-label { margin-top:15px; color:var(--muted); font-size:13px }
+#prediction .picks { margin-top:7px }
+@media(max-width:1050px) {
+  .mast .brand { gap:10px }
+  .identity { padding-left:11px }
+  .summary>div { padding-inline:10px }
+  .summary .digits { gap:3px; grid-template-columns:repeat(4,24px) 30px }
+  .summary .digits b { width:24px; height:24px; font-size:13px }
+}
+@media(min-width:821px) and (max-width:955px) {
+  .mast .brand { flex-direction:column; gap:1px }
+  .identity { display:flex; align-items:center; border:0; gap:9px; padding:0; font-size:11px }
+  .identity .operator-logo { width:77px }
+  .mast .game-logo { width:145px }
+}
+@media(max-width:820px) {
+  .summary>div { padding:0 }
+  .summary>div:first-child { align-self:center }
+  .mast .game-logo { width:180px }
+  .mast .brand { gap:14px }
+  #prediction b { font-size:15px }
+  #detail .metrics { margin:12px 0; gap:10px }
+}
+@media(max-width:555px){
+  .summary { gap:9px }
+  .mast .game-logo { width:150px }
+  .summary .digits { grid-template-columns:repeat(4,25px) 31px }
+  .summary .digits b { width:25px; height:25px }
+  .heat,.pick-grid { gap:5px }
+  .heat .cell { padding:5px 1px 8px }
+  .cell b { font-size:16px }
+  .cell span { font-size:11px }
+  #search { max-width:100% }
+  .pick-grid button { font-size:16px; padding:7px 0 }
+  .tabs { grid-template-columns:1fr 1fr 1.15fr }
+  #prediction .picks { gap:3px }
+  #prediction b { font-size:13px }
+}
+@media(max-width:365px) {
+  .identity .operator-logo { width:83px }
+  .mast .game-logo { width:130px }
+  .tabs { grid-template-columns:1fr 1fr }
+  .summary .digits { grid-template-columns:repeat(4,21px) 26px; gap:2px }
+  .summary .digits b { width:21px; height:21px; font-size:12px }
+}

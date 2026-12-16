@@ -73,12 +73,14 @@ try {
     }
     [IO.File]::Copy((Join-Path $drawArchives 'stoloto-top3\archive.txt'), (Join-Path $stage 'Seed\stoloto-top3.txt'))
     [IO.File]::Copy((Join-Path $drawArchives 'stoloto-all\archive.txt'), (Join-Path $stage 'Seed\stoloto-all.txt'))
+    [IO.File]::Copy((Join-Path $drawArchives 'stoloto-rapido-start\archive.txt'), (Join-Path $stage 'Seed\stoloto-rapido-start.txt'))
     [IO.File]::Copy($calculator, (Join-Path $stage 'Calculators\SF-Center.html'))
     $lotterySource = Join-Path (Split-Path -Parent $PSScriptRoot) 'LotteryCalculators'
     foreach ($asset in @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs', 'generator.mjs', 'styles.css',
     'stoloto3.html', 'stoloto3.mjs', 'stoloto3-math.mjs', 'stoloto3-tickets.mjs', 'stoloto.css',
     'stoloto-logo.svg', 'stoloto3-logo.svg', 'stoloto-common.mjs',
     'stolotoall.html', 'stolotoall.mjs', 'stolotoall-math.mjs', 'stolotoall-logo.svg', 'stolotoall.css',
+    'stolotorapido.html', 'stolotorapido.mjs', 'stolotorapido-math.mjs', 'stolotorapido-logo.png', 'stolotorapido.css',
     'eights.html', 'eights.mjs', 'eights-math.mjs', 'eights.css')) {
         [IO.File]::Copy((Join-Path $lotterySource $asset), (Join-Path $stage "Calculators\Lottery\$asset"))
     }
