@@ -16,6 +16,10 @@ internal sealed class LotteryCalculatorWindow : Form
     private const string ContentPolicy = "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
     private static readonly Dictionary<string, string> Assets = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        { "/eights.html", "text/html; charset=utf-8" },
+        { "/eights.mjs", "text/javascript; charset=utf-8" },
+        { "/eights-math.mjs", "text/javascript; charset=utf-8" },
+        { "/eights.css", "text/css; charset=utf-8" },
         { "/top.html", "text/html; charset=utf-8" },
         { "/trilogy.html", "text/html; charset=utf-8" },
         { "/ui.mjs", "text/javascript; charset=utf-8" },
@@ -34,7 +38,7 @@ internal sealed class LotteryCalculatorWindow : Form
 
     internal LotteryCalculatorWindow(string game, LotteryCalculatorArchive archive, bool verification)
     {
-        if (game != "top" && game != "trilogy") throw new ArgumentOutOfRangeException("game");
+        if (!Titles.ContainsKey(game)) throw new ArgumentOutOfRangeException("game");
         this.game = game;
         this.archive = archive;
         Text = GameTitle(game) + " — FortuneCollector";
@@ -51,7 +55,21 @@ internal sealed class LotteryCalculatorWindow : Form
         Controls.Add(view);
     }
 
-    internal static string GameTitle(string game) { return game == "top" ? "Топ 12х24" : "Трилогия"; }
+    internal static readonly string[] Eights = { "super8", "great8", "big8", "bank8" };
+    private static readonly Dictionary<string, string> Titles = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        { "top", "Топ 12х24" }, { "trilogy", "Трилогия" },
+        { "super8", "Супер 8" }, { "great8", "Великолепная 8" },
+        { "big8", "Большая 8" }, { "bank8", "Накопительная 8" }
+    };
+
+    internal static bool IsEight(string key) { return Array.IndexOf(Eights, key) >= 0; }
+    internal static string GameTitle(string key) { return Titles[key]; }
+
+    private static string DocumentPath(string key)
+    {
+        return IsEight(key) ? "/eights.html?game=" + key : "/" + key + ".html";
+    }
 
     internal async Task StartAsync(Task<CoreWebView2Environment> environment)
     {
@@ -70,7 +88,7 @@ internal sealed class LotteryCalculatorWindow : Form
         core.AddWebResourceRequestedFilter("https://*", CoreWebView2WebResourceContext.All);
         core.AddWebResourceRequestedFilter("http://*", CoreWebView2WebResourceContext.All);
         core.WebResourceRequested += HandleRequest;
-        core.Navigate("https://" + Host + "/" + game + ".html");
+        core.Navigate("https://" + Host + DocumentPath(game));
         await WebViewConfiguration.WithTimeout(ready.Task, TimeSpan.FromSeconds(45), lifetime.Token);
     }
 
@@ -82,15 +100,13 @@ internal sealed class LotteryCalculatorWindow : Form
     private void NavigationStarting(object sender, CoreWebView2NavigationStartingEventArgs args)
     {
         Uri uri;
-        if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out uri) || !IsLocal(uri) ||
-            (uri.AbsolutePath != "/top.html" && uri.AbsolutePath != "/trilogy.html"))
-        {
-            args.Cancel = true;
-            return;
-        }
-        string target = uri.AbsolutePath == "/top.html" ? "top" : "trilogy";
-        if (target == game) return;
         args.Cancel = true;
+        if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out uri) || !IsLocal(uri)) return;
+        string target = null;
+        foreach (var key in Titles.Keys)
+            if (uri.PathAndQuery == DocumentPath(key)) { target = key; break; }
+        if (target == null) return;
+        if (target == game) { args.Cancel = false; return; }
         var handler = CalculatorRequested;
         if (handler != null) BeginInvoke(handler, target);
     }
@@ -101,8 +117,7 @@ internal sealed class LotteryCalculatorWindow : Form
         Uri uri;
         if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out uri) || uri.Scheme != "https" ||
             uri.Host != "nloto.ru" || !uri.IsDefaultPort || uri.UserInfo.Length != 0 ||
-            (!IsOperatorLotteryPage(uri.AbsolutePath, "/lottery/digital-12x24") &&
-             !IsOperatorLotteryPage(uri.AbsolutePath, "/lottery/digital-trilogy"))) return;
+            !IsOperatorLotteryPage(uri.AbsolutePath, "/lottery/" + archive.GetSlug(game))) return;
         try { Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }); }
         catch (System.ComponentModel.Win32Exception error)
         {
@@ -154,7 +169,7 @@ internal sealed class LotteryCalculatorWindow : Form
                 args.Response = Response(engine, 404, "", "text/plain; charset=utf-8");
                 return;
             }
-            string activeGame = uri.Query == "?game=top" ? "top" : uri.Query == "?game=trilogy" ? "trilogy" : "";
+            string activeGame = uri.Query == "?game=" + game ? game : "";
             string method = args.Request.Method;
             if (method == "POST" && !(args.Request.Headers.GetHeader("Content-Type") ?? "")
                 .StartsWith("application/json", StringComparison.OrdinalIgnoreCase))
@@ -228,14 +243,16 @@ internal sealed class LotteryCalculatorWindow : Form
             TimeSpan.FromSeconds(10), lifetime.Token);
     }
 
-    internal async Task<int> VerifyLiveArchiveAsync(int expected)
+    internal async Task<int> VerifyLiveArchiveAsync(int expected, int count, int cycle)
     {
         var core = view.CoreWebView2;
         var deadline = DateTime.UtcNow.AddSeconds(35);
         while (DateTime.UtcNow < deadline)
         {
             string value = await WebViewConfiguration.WithTimeout(core.ExecuteScriptAsync(
-                "document.querySelector('#lottery-live-status[data-checked=\"true\"]') ? Number(document.querySelector('#archive-state').dataset.latest) : 0"),
+                "(() => {const a=document.querySelector('#archive-state'), s=document.querySelector('#lottery-live-status');" +
+                "return s?.dataset.checked==='true' && Number(s.dataset.cycle)>=" + cycle +
+                " && Number(a?.dataset.count)>=" + count + " ? Number(a.dataset.latest) : 0;})()"),
                 TimeSpan.FromSeconds(10), lifetime.Token);
             int last;
             if (Int32.TryParse(value, out last) && last >= expected) return last;
@@ -244,8 +261,98 @@ internal sealed class LotteryCalculatorWindow : Form
         throw new TimeoutException("Открытый калькулятор не отобразил результат фоновой сверки.");
     }
 
+    private async Task<object> VerifyEightAsync()
+    {
+        const string probe = @"(() => {
+            const status = document.querySelector('#archive-status')?.dataset.state;
+            if (status === 'error') return {error: document.querySelector('#archive-status').textContent};
+            if (status !== 'ready') return null;
+            const count = Number(document.querySelector('#archive-count')?.dataset.value);
+            const last = Number(document.querySelector('#latest-draw')?.dataset.drawId);
+            const visible = Boolean(document.querySelector('#archive-rows tr[data-draw-id]'));
+            const tabs = ['archive','sets','generator','stats','help'].every(id => document.getElementById('tab-' + id));
+            return visible && count && last ? {game: document.body.dataset.game, count, last, tabs} : null;
+        })()";
+        var deadline = DateTime.UtcNow.AddSeconds(55);
+        while (DateTime.UtcNow < deadline)
+        {
+            string value = await WebViewConfiguration.WithTimeout(view.CoreWebView2.ExecuteScriptAsync(probe),
+                TimeSpan.FromSeconds(10), lifetime.Token);
+            if (value != "null")
+            {
+                var info = WebViewConfiguration.CreateSerializer().Deserialize<Dictionary<string, object>>(value);
+                if (info.ContainsKey("error")) throw new IOException(Convert.ToString(info["error"]));
+                if (Convert.ToString(info["game"]) != game || !Convert.ToBoolean(info["tabs"]) ||
+                    Convert.ToInt32(info["count"]) < 1 || Convert.ToInt32(info["last"]) < Convert.ToInt32(info["count"]))
+                    throw new InvalidDataException("Проверка вкладок и тиражей не пройдена: " + GameTitle(game));
+                await VerifyEightActionsAsync();
+                info["savedAndChecked"] = true;
+                info["generatorAndHelp"] = true;
+                return info;
+            }
+            await Task.Delay(150, lifetime.Token);
+        }
+        throw new TimeoutException("В окне нет тиражей: " + GameTitle(game));
+    }
+
+    // Only the isolated verification profile reaches this routine.
+    private async Task VerifyEightActionsAsync()
+    {
+        const string script = @"window.__eightCheck = null;
+(async () => {
+    const get = id => document.getElementById(id);
+    const assert = (condition, name) => { if (!condition) throw new Error(name); };
+    const tab = async name => {
+        get('tab-' + name).click();
+        for (let i=0; i<100 && get('panel-' + name).hidden; i++) await new Promise(resolve => setTimeout(resolve, 30));
+        assert(!get('panel-' + name).hidden, 'tab ' + name);
+    };
+    const key = 'fortune.eights.v1.' + document.body.dataset.game;
+    const saved = localStorage.getItem(key);
+    try {
+        await tab('help');
+        assert(get('panel-help').querySelectorAll('details[data-help-topic]').length >= 5, 'help');
+        await tab('generator');
+        const generator = get('generator-form').elements;
+        generator.includeMain.value = '1 3';
+        generator.count.value = '2';
+        generator.seed.value = 'test-' + document.body.dataset.game;
+        get('generate').click();
+        assert(get('generated-sets').children.length === 2, 'generator');
+        get('save-generated').click();
+        const lines = JSON.parse(localStorage.getItem(key) || '[]');
+        assert(lines.length >= 2 && lines.slice(-2).every(t => t.main.includes(1) && t.main.includes(3)), 'storage');
+        await tab('sets');
+        get('archive-period').value = '100';
+        get('archive-period').dispatchEvent(new Event('change'));
+        get('run-check').click();
+        assert(!get('report').hidden && get('report').querySelector('table'), 'calculation');
+        await tab('stats');
+        assert(get('statistics').querySelectorAll('table').length >= 2, 'statistics');
+        get('archive-period').value = 'all';
+        get('archive-period').dispatchEvent(new Event('change'));
+        await tab('archive');
+    } finally {
+        if (saved === null) localStorage.removeItem(key); else localStorage.setItem(key, saved);
+    }
+})().then(() => window.__eightCheck = 'ok', e => window.__eightCheck = String(e));";
+        var core = view.CoreWebView2;
+        await WebViewConfiguration.WithTimeout(core.ExecuteScriptAsync(script), TimeSpan.FromSeconds(10), lifetime.Token);
+        var deadline = DateTime.UtcNow.AddSeconds(25);
+        while (DateTime.UtcNow < deadline)
+        {
+            string answer = await WebViewConfiguration.WithTimeout(core.ExecuteScriptAsync("window.__eightCheck"),
+                TimeSpan.FromSeconds(10), lifetime.Token);
+            if (answer == "\"ok\"") return;
+            if (answer != "null") throw new InvalidDataException(GameTitle(game) + ": " + answer);
+            await Task.Delay(120, lifetime.Token);
+        }
+        throw new TimeoutException("Не завершилась проверка вкладок: " + GameTitle(game));
+    }
+
     internal async Task<object> VerifyAsync()
     {
+        if (IsEight(game)) return await VerifyEightAsync();
         var core = view.CoreWebView2;
         var archiveDeadline = DateTime.UtcNow.AddSeconds(35);
         for (;;)

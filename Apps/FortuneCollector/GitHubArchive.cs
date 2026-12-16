@@ -284,7 +284,7 @@ internal sealed class GitHubArchive : IDisposable
         catch (DecoderFallbackException) { throw new InvalidDataException("Архив GitHub не является корректным UTF-8."); }
     }
 
-    private static string ComputeBlobSha(byte[] bytes)
+    internal static string ComputeBlobSha(byte[] bytes)
     {
         byte[] prefix = Encoding.ASCII.GetBytes("blob " + bytes.Length.ToString(CultureInfo.InvariantCulture) + "\0");
         using (var sha = SHA1.Create())

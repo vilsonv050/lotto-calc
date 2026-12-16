@@ -16,11 +16,16 @@ if (-not $fromTag -and -not $fromMain) { throw "Run $tag or the main branch." }
 
 $calculator = Join-Path (Join-Path $root 'Scripts') '! Центр Сумма Фортуны !.html'
 $seed = Join-Path $root 'Scripts\DrawArchives\fortune\archive.txt'
-$lotteryAssets = @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs', 'generator.mjs', 'styles.css')
+$lotteryAssets = @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs', 'generator.mjs', 'styles.css',
+    'eights.html', 'eights.mjs', 'eights-math.mjs', 'eights.css')
 $lotterySourcePaths = @($lotteryAssets | ForEach-Object { "Apps/LotteryCalculators/$_" })
 $lotterySeeds = [ordered]@{
     'Seed\top.txt' = 'Scripts/DrawArchives/top12/archive.txt'
     'Seed\trilogy.txt' = 'Scripts/DrawArchives/trilogy/archive.txt'
+    'Seed\super8.txt' = 'Scripts/DrawArchives/super8/archive.txt'
+    'Seed\great8.txt' = 'Scripts/DrawArchives/great8/archive.txt'
+    'Seed\big8.txt' = 'Scripts/DrawArchives/big8/archive.txt'
+    'Seed\bank8.txt' = 'Scripts/DrawArchives/bank8/archive.txt'
 }
 $lotterySeedSourcePaths = @($lotterySeeds.Values)
 $artifacts = Join-Path $env:RUNNER_TEMP ('fortune-collector-' + [guid]::NewGuid().ToString('N'))

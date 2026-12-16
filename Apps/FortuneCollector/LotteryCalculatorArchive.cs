@@ -31,17 +31,22 @@ internal sealed class LotteryCalculatorRefresh
     internal bool Changed { get; set; }
     internal int Latest { get; set; }
     internal int NewCount { get; set; }
+    internal int Count { get; set; }
+    internal int WebsiteLatest { get; set; }
     internal DateTime? CheckedAtUtc { get; set; }
     internal string Message { get; set; }
     internal bool RequireRetry { get; set; }
 }
 
-internal sealed class LotteryCalculatorArchive : IDisposable
+internal sealed partial class LotteryCalculatorArchive : IDisposable
 {
     private const int DrawLimit = 999999;
     private const int SettlementLimit = 20;
     private const int RefreshLimit = 8;
+    private const int RecentGapWindow = 250;
+    private const int HistoryPageSize = 200;
     private const int MaxFileBytes = 16 * 1024 * 1024;
+    private const int MaxArchiveBytes = 128 * 1024 * 1024;
     private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
     private static readonly Regex DataLine = new Regex(@"\A([0-9]{4})([0-9]{2})([0-9]{2})[0-9]{3}\s*=\s*([0-9]{1,6})\s*,\s*(.*)\z",
         RegexOptions.CultureInvariant);
@@ -74,7 +79,17 @@ internal sealed class LotteryCalculatorArchive : IDisposable
         internal readonly Source[] Sources;
         internal readonly SemaphoreSlim Operation = new SemaphoreSlim(1);
         internal Task<LocalArchive> Seed;
+        internal LocalArchive CombinedBase;
+        internal DateTime SharedModified;
+        internal long SharedLength = -1;
+        internal bool SharedInvalidated = true;
+        internal readonly Dictionary<int, Draw> VerifiedIniSamples = new Dictionary<int, Draw>();
+        internal readonly Dictionary<int, DateTime> HistoricalRetryAt = new Dictionary<int, DateTime>();
         internal int NextGap;
+        internal volatile bool PreferOfficialJson;
+        internal int HistoryPages;
+        internal int LastHistoricalPage = -1;
+        internal bool IsEight { get { return Sizes[0] == 8; } }
 
         internal Game(string id, string product, string slug, int[] sizes, int[] maximums, params Source[] sources)
         {
@@ -96,6 +111,7 @@ internal sealed class LotteryCalculatorArchive : IDisposable
         public decimal? price { get; set; }
         public decimal? jackpot { get; set; }
         public bool verified { get; set; }
+        public bool confirmedOnline { get; set; }
         public Dictionary<string, decimal> payouts { get; set; }
         public JackpotShare jackpotSettlement { get; set; }
     }
@@ -133,14 +149,13 @@ internal sealed class LotteryCalculatorArchive : IDisposable
         internal readonly List<object> Sources;
         internal readonly List<string> Warnings = new List<string>();
         internal int Latest;
-        internal int SeedLatest;
 
         internal LocalArchive(LocalArchive seed = null)
         {
             Rows = seed == null ? new Dictionary<int, Draw>() : new Dictionary<int, Draw>(seed.Rows);
             Sources = seed == null ? new List<object>() : new List<object>(seed.Sources);
             Latest = seed == null ? 0 : seed.Latest;
-            SeedLatest = seed == null ? 0 : seed.SeedLatest;
+            if (seed != null) Warnings.AddRange(seed.Warnings);
         }
     }
 
@@ -157,8 +172,19 @@ internal sealed class LotteryCalculatorArchive : IDisposable
             new Source("topHistory", "Топ 12х24 · ранняя история", true),
             new Source("topCurrent", "Топ 12х24 · основной архив")) },
         { "trilogy", new Game("trilogy", "102141", "digital-trilogy", new[] { 4, 2, 1 }, new[] { 24, 8, 3 },
-            new Source("trilogy", "Трилогия · основной архив")) }
+            new Source("trilogy", "Трилогия · основной архив")) },
+        { "super8", Eight("super8", "108031", "digital-8x20-super8", "Супер 8") },
+        { "great8", Eight("great8", "109031", "digital-8x20", "Великолепная 8") },
+        { "big8", Eight("big8", "103151", "digital-8x20-big8", "Большая 8") },
+        { "bank8", Eight("bank8", "112031", "digital-8x20-bank8", "Накопительная 8") }
     };
+
+    private static Game Eight(string id, string product, string slug, string name)
+    {
+        return new Game(id, product, slug, new[] { 8, 1 }, new[] { 20, 4 },
+            new Source(id + "History", name + " · ранняя история", true),
+            new Source(id + "Current", name + " · основной архив"));
+    }
 
     private readonly string directory;
     private readonly string seedDirectory;
@@ -219,6 +245,8 @@ internal sealed class LotteryCalculatorArchive : IDisposable
             throw new ArgumentException("Укажите полный путь к файлу INI.");
         var parsed = await ReadArchiveFileAsync(absolutePath, game, token).ConfigureAwait(false);
         if (parsed.Rows.Count == 0) throw new InvalidDataException("В файле нет завершённых тиражей этой лотереи.");
+        await VerifyIniIdentityAsync(game, parsed, await LoadBaseArchiveAsync(game, token).ConfigureAwait(false),
+            token).ConfigureAwait(false);
         await writingSettings.WaitAsync(token).ConfigureAwait(false);
         try
         {
@@ -298,6 +326,7 @@ internal sealed class LotteryCalculatorArchive : IDisposable
             var local = await ReadLocalAsync(game, warnings, token).ConfigureAwait(false);
             var state = await Task.Run(() => ReadOfficialState(game, warnings), token).ConfigureAwait(false);
             int previousLatest = LatestDraw(local, state);
+            int previousCount = local.Rows.Count + state.Official.Keys.Count(id => !local.Rows.ContainsKey(id));
             var report = new Dictionary<string, object>();
             var refreshed = await RefreshAsync(game, local, state, report, warnings, token).ConfigureAwait(false);
             var persisted = refreshed && await PersistOfficialAsync(game, state, warnings, token).ConfigureAwait(false);
@@ -306,9 +335,11 @@ internal sealed class LotteryCalculatorArchive : IDisposable
                 Succeeded = persisted,
                 Latest = persisted ? LatestDraw(local, state) : previousLatest,
                 NewCount = persisted ? Integer(Value(report, "newCount")) : 0,
-                RequireRetry = !persisted || HasMissingDraws(local, state),
+                RequireRetry = !persisted || HasRecentGaps(local, state),
                 Message = warnings.LastOrDefault()
             };
+            result.Count = previousCount + result.NewCount;
+            result.WebsiteLatest = persisted ? Integer(Value(report, "websiteLatest")) : 0;
             DateTime checkedAt;
             if (persisted && DateTime.TryParse(state.Checked, CultureInfo.InvariantCulture,
                 DateTimeStyles.AdjustToUniversal, out checkedAt)) result.CheckedAtUtc = checkedAt;
@@ -341,6 +372,11 @@ internal sealed class LotteryCalculatorArchive : IDisposable
         return new JavaScriptSerializer { MaxJsonLength = MaxFileBytes, RecursionLimit = 100 };
     }
 
+    private static JavaScriptSerializer ArchiveSerializer()
+    {
+        return new JavaScriptSerializer { MaxJsonLength = MaxArchiveBytes, RecursionLimit = 100 };
+    }
+
     private static LotteryCalculatorResponse Error(int code, string message)
     {
         return new LotteryCalculatorResponse(code, Serializer().Serialize(new { error = message }));
@@ -353,16 +389,32 @@ internal sealed class LotteryCalculatorArchive : IDisposable
         return game;
     }
 
-    private static string ReadLocalText(string path)
+    internal string GetSlug(string gameKey)
+    {
+        Game game;
+        if (gameKey == null || !games.TryGetValue(gameKey, out game))
+            throw new ArgumentException("Выберите лотерею.");
+        return game.Slug;
+    }
+
+    internal void InvalidateSharedArchive(string gameKey)
+    {
+        Game game;
+        if (gameKey != null && games.TryGetValue(gameKey, out game))
+            lock (game) game.SharedInvalidated = true;
+    }
+
+    private static string ReadLocalText(string path, int maximumBytes = MaxFileBytes)
     {
         using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
         {
-            if (stream.Length > MaxFileBytes) throw new InvalidDataException("Слишком большой файл.");
-            var bytes = new byte[MaxFileBytes < stream.Length + 1 ? MaxFileBytes : (int)stream.Length + 1];
+            long length = stream.Length;
+            if (length > maximumBytes) throw new InvalidDataException("Слишком большой файл.");
+            var bytes = new byte[(int)Math.Min(length + 1, maximumBytes)];
             int count = 0;
             int read;
             while (count < bytes.Length && (read = stream.Read(bytes, count, bytes.Length - count)) > 0) count += read;
-            if (count == bytes.Length && stream.ReadByte() >= 0)
+            if (count < length || (count == bytes.Length && stream.ReadByte() >= 0))
                 throw new IOException("Файл изменился в процессе чтения. Повторите попытку.");
             return Utf8.GetString(bytes, 0, count).TrimStart('\uFEFF');
         }
@@ -398,15 +450,8 @@ internal sealed class LotteryCalculatorArchive : IDisposable
 
     private async Task<LocalArchive> ReadLocalAsync(Game game, List<string> warnings, CancellationToken token)
     {
-        Task<LocalArchive> loading;
-        lock (game)
-        {
-            if (game.Seed == null) game.Seed = Task.Run(() => ReadSeed(game));
-            loading = game.Seed;
-        }
-        var seed = await loading.ConfigureAwait(false);
-        token.ThrowIfCancellationRequested();
-        warnings.AddRange(seed.Warnings);
+        var archive = await LoadBaseArchiveAsync(game, token).ConfigureAwait(false);
+        warnings.AddRange(archive.Warnings);
         Dictionary<string, string> settings;
         try
         {
@@ -416,18 +461,18 @@ internal sealed class LotteryCalculatorArchive : IDisposable
         {
             if (!IsLocalDataError(error)) throw;
             warnings.Add("Не удалось прочитать локальные настройки архивов: " + settingsPath + ".");
-            return seed;
+            return archive;
         }
         string configured;
-        if (seed.Rows.Count > 0 && !game.Sources.Any(source =>
-            settings.TryGetValue(source.Setting, out configured) && !String.IsNullOrWhiteSpace(configured))) return seed;
-        var result = new LocalArchive(seed);
+        if (archive.Rows.Count > 0 && !game.Sources.Any(source =>
+            settings.TryGetValue(source.Setting, out configured) && !String.IsNullOrWhiteSpace(configured))) return archive;
+        var result = new LocalArchive(archive);
         foreach (var source in game.Sources)
         {
             string path;
             if (!settings.TryGetValue(source.Setting, out path) || String.IsNullOrWhiteSpace(path))
             {
-                if (!source.Optional && seed.Rows.Count == 0)
+                if (!source.Optional && archive.Rows.Count == 0)
                     warnings.Add(source.Name + ": выберите файл INI в настройках архива.");
                 continue;
             }
@@ -439,6 +484,7 @@ internal sealed class LotteryCalculatorArchive : IDisposable
             try
             {
                 var file = await ReadArchiveFileAsync(path, game, token).ConfigureAwait(false);
+                await VerifyIniIdentityAsync(game, file, archive, token).ConfigureAwait(false);
                 int conflicts = 0;
                 foreach (var row in file.Rows.Values)
                 {
@@ -464,52 +510,154 @@ internal sealed class LotteryCalculatorArchive : IDisposable
         return result;
     }
 
+    private async Task<LocalArchive> LoadBaseArchiveAsync(Game game, CancellationToken token)
+    {
+        Task<LocalArchive> loading;
+        lock (game)
+        {
+            if (game.Seed == null) game.Seed = Task.Run(() => ReadSeed(game));
+            loading = game.Seed;
+        }
+        var seed = await loading.ConfigureAwait(false);
+        return await Task.Run(() => ReadSharedArchive(game, seed), token).ConfigureAwait(false);
+    }
+
+    private LocalArchive ReadSharedArchive(Game game, LocalArchive seed)
+    {
+        lock (game)
+        {
+            var file = new FileInfo(Path.Combine(directory, game.Id + "-shared.txt"));
+            if (!file.Exists)
+            {
+                game.SharedInvalidated = true;
+                return game.CombinedBase ?? seed;
+            }
+            if (!game.SharedInvalidated && game.SharedLength == file.Length && game.SharedModified == file.LastWriteTimeUtc)
+                return game.CombinedBase;
+            try
+            {
+                var shared = ParseArchiveFile(game, file.FullName);
+                var result = new LocalArchive(seed);
+                int conflicts = 0;
+                foreach (var row in shared.Rows.Values)
+                {
+                    Draw previous;
+                    if (!result.Rows.TryGetValue(row.id, out previous)) result.Rows.Add(row.id, row);
+                    else if (!SameDraw(previous, row)) conflicts++;
+                }
+                result.Latest = Math.Max(result.Latest, shared.Latest);
+                if (conflicts > 0)
+                    result.Warnings.Add("Общий архив GitHub: несовпадающих результатов пропущено — " + conflicts + ".");
+                result.Sources.Add(new { name = "Общий архив GitHub", path = "", count = shared.Rows.Count,
+                    first = shared.Rows.Keys.Min(), last = shared.Latest });
+                game.CombinedBase = result;
+                game.SharedLength = file.Length;
+                game.SharedModified = file.LastWriteTimeUtc;
+                game.SharedInvalidated = false;
+                return game.CombinedBase;
+            }
+            catch (Exception error)
+            {
+                if (!IsLocalDataError(error)) throw;
+                var lastValid = new LocalArchive(game.CombinedBase ?? seed);
+                lastValid.Warnings.Add("Общий архив GitHub не прочитан. Показаны сохранённые данные.");
+                return lastValid;
+            }
+        }
+    }
+
     private LocalArchive ReadSeed(Game game)
     {
-        var seed = new LocalArchive();
-        if (String.IsNullOrEmpty(seedDirectory)) return seed;
+        if (String.IsNullOrEmpty(seedDirectory)) return new LocalArchive();
         try
         {
-            var path = Path.Combine(seedDirectory, game.Id + ".txt");
-            using (var reader = new StringReader(ReadLocalText(path)))
-            {
-                string text;
-                int lineNumber = 0;
-                int first = 0;
-                while ((text = reader.ReadLine()) != null)
-                {
-                    lineNumber++;
-                    if (String.IsNullOrWhiteSpace(text)) continue;
-                    string[] parts = text.Split(new[] { ',' }, 3);
-                    int id;
-                    DateTime date;
-                    if (parts.Length != 3 || !Int32.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out id) ||
-                        id <= seed.Latest || !DateTime.TryParseExact(parts[1], "dd.MM.yyyy", CultureInfo.InvariantCulture,
-                            DateTimeStyles.None, out date)) throw InvalidSeedLine(lineNumber);
-                    var row = new Draw { id = id, date = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), fields = SplitFields(parts[2], game) };
-                    if (!ValidDraw(row, game)) throw InvalidSeedLine(lineNumber);
-                    if (first == 0) first = id;
-                    seed.Rows.Add(id, row);
-                    seed.Latest = id;
-                }
-                if (first == 0) throw new InvalidDataException("В комплекте нет завершённых тиражей.");
-                seed.SeedLatest = seed.Latest;
-                seed.Sources.Add(new { name = "Архив из установщика", path = "", count = seed.Rows.Count, first, last = seed.Latest });
-            }
+            var seed = ParseArchiveFile(game, Path.Combine(seedDirectory, game.Id + ".txt"));
+            seed.Sources.Add(new { name = "Архив из установщика", path = "", count = seed.Rows.Count,
+                first = seed.Rows.Keys.Min(), last = seed.Latest });
             return seed;
         }
         catch (Exception error)
         {
             if (!IsLocalDataError(error)) throw;
-            seed = new LocalArchive();
+            var seed = new LocalArchive();
             seed.Warnings.Add("Стартовый архив установки не прочитан: " + error.Message);
             return seed;
         }
     }
 
+    private LocalArchive ParseArchiveFile(Game game, string path)
+    {
+        return ParseArchiveText(game, ReadLocalText(path));
+    }
+
+    private LocalArchive ParseArchiveText(Game game, string text)
+    {
+        var archive = new LocalArchive();
+        using (var reader = new StringReader(text.TrimStart('\uFEFF')))
+        {
+            string line;
+            int lineNumber = 0;
+            while ((line = reader.ReadLine()) != null)
+            {
+                lineNumber++;
+                if (String.IsNullOrWhiteSpace(line)) continue;
+                string[] parts = line.Split(new[] { ',' }, 3);
+                int id;
+                DateTime date;
+                if (parts.Length != 3 || !Int32.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out id) ||
+                    id <= archive.Latest || !DateTime.TryParseExact(parts[1], "dd.MM.yyyy", CultureInfo.InvariantCulture,
+                        DateTimeStyles.None, out date)) throw InvalidSeedLine(lineNumber);
+                var row = new Draw { id = id, date = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    fields = SplitFields(parts[2], game) };
+                if (!ValidDraw(row, game)) throw InvalidSeedLine(lineNumber);
+                archive.Rows.Add(id, row);
+                archive.Latest = id;
+            }
+        }
+        if (archive.Rows.Count == 0) throw new InvalidDataException("В архиве нет завершённых тиражей.");
+        return archive;
+    }
+
     private static InvalidDataException InvalidSeedLine(int lineNumber)
     {
         return new InvalidDataException("Неизвестный формат или повтор номера в строке " + lineNumber + ".");
+    }
+
+    private async Task VerifyIniIdentityAsync(Game game, ParsedFile file, LocalArchive archive, CancellationToken token)
+    {
+        if (!game.IsEight || file.Rows.Count == 0) return;
+        bool overlap = false;
+        foreach (var row in file.Rows.Values)
+        {
+            Draw known;
+            if (!archive.Rows.TryGetValue(row.id, out known)) continue;
+            if (!SameDraw(known, row))
+                throw new InvalidDataException("Тиражи INI расходятся с проверенным архивом этой лотереи.");
+            overlap = true;
+        }
+        if (overlap) return;
+
+        var samples = file.Rows.Values.OrderByDescending(row => row.id).Take(3).ToArray();
+        foreach (var sample in samples)
+        {
+            Draw known;
+            lock (game) game.VerifiedIniSamples.TryGetValue(sample.id, out known);
+            if (known == null) continue;
+            if (SameDraw(known, sample)) return;
+            throw new InvalidDataException("Тиражи INI расходятся с официальными результатами этой лотереи.");
+        }
+        var details = await Task.WhenAll(samples.Select(row => TryDetailAsync(game, row.id, token))).ConfigureAwait(false);
+        bool confirmed = false;
+        for (int index = 0; index < samples.Length; index++)
+        {
+            var detail = details[index];
+            if (detail == null) continue;
+            if (!SameDraw(detail, samples[index]))
+                throw new InvalidDataException("Тиражи INI расходятся с официальными результатами этой лотереи.");
+            lock (game) game.VerifiedIniSamples[detail.id] = detail;
+            confirmed = true;
+        }
+        if (!confirmed) throw new InvalidDataException("Нет общих тиражей для сверки INI. Проверьте подключение к сайту НЛОТО.");
     }
 
     private static async Task<ParsedFile> ReadArchiveFileAsync(string path, Game game, CancellationToken token)
@@ -629,8 +777,9 @@ internal sealed class LotteryCalculatorArchive : IDisposable
 
     private static bool SameDraw(Draw first, Draw second)
     {
+        // The archive may list the winning numbers in a different order within each field.
         return first.date == second.date && first.fields.Select((field, index) =>
-            field.SequenceEqual(second.fields[index])).All(same => same);
+            field.SequenceEqual(second.fields[index]) || field.All(second.fields[index].Contains)).All(same => same);
     }
 
     private static int? NumberOrNull(int value) { return value > 0 ? (int?)value : null; }
@@ -645,14 +794,16 @@ internal sealed class LotteryCalculatorArchive : IDisposable
         {
             try
             {
-                var stored = Serializer().Deserialize<StoredArchive>(ReadLocalText(path));
+                var stored = ArchiveSerializer().Deserialize<StoredArchive>(ReadLocalText(path, MaxArchiveBytes));
                 if (stored == null || stored.version != 1 || stored.rows == null)
                     throw new InvalidDataException("Неизвестный формат кэша.");
                 foreach (var row in stored.rows.Where(item => ValidDraw(item, game)))
                 {
+                    if (path == standalone) row.confirmedOnline = false;
                     Draw previous;
-                    state.Official[row.id] = state.Official.TryGetValue(row.id, out previous) && SameDraw(previous, row)
-                        ? Merge(previous, row) : row;
+                    if (!state.Official.TryGetValue(row.id, out previous)) state.Official[row.id] = row;
+                    else if (SameDraw(previous, row)) state.Official[row.id] = Merge(previous, row);
+                    else if (!previous.confirmedOnline) state.Official[row.id] = row;
                     state.Latest = Math.Max(state.Latest, row.id);
                 }
                 if (stored.latestOfficial.HasValue && ValidId(stored.latestOfficial.Value))
@@ -673,7 +824,7 @@ internal sealed class LotteryCalculatorArchive : IDisposable
 
     private void SaveOfficialState(Game game, State state)
     {
-        AtomicWrite(NativeCachePath(game), Serializer().Serialize(new StoredArchive
+        AtomicWrite(NativeCachePath(game), ArchiveSerializer().Serialize(new StoredArchive
         {
             version = 1, latestOfficial = NumberOrNull(state.Latest), lastChecked = state.Checked,
             rows = state.Official.Values.OrderBy(row => row.id).ToArray()
@@ -687,6 +838,7 @@ internal sealed class LotteryCalculatorArchive : IDisposable
             id = next.id, date = next.date, fields = next.fields,
             time = next.time ?? previous.time, price = next.price ?? previous.price,
             jackpot = next.jackpot ?? previous.jackpot, verified = next.verified || previous.verified,
+            confirmedOnline = next.confirmedOnline || previous.confirmedOnline,
             payouts = next.verified ? next.payouts : previous.payouts,
             jackpotSettlement = next.verified ? next.jackpotSettlement : previous.jackpotSettlement
         };
@@ -696,6 +848,20 @@ internal sealed class LotteryCalculatorArchive : IDisposable
     {
         var address = new Uri("https://nloto.ru/lottery/" + game.Slug + "/history" +
             (id.HasValue ? "/" + id.Value.ToString("D6", CultureInfo.InvariantCulture) : ""));
+        var html = await OfficialResponseAsync(address, token).ConfigureAwait(false);
+        var match = EmbeddedPageData.Match(html);
+        if (!match.Success) throw new InvalidDataException("На официальной странице нет данных тиражей.");
+        return Map(Value(Value(Serializer().DeserializeObject(match.Groups[1].Value), "props"), "pageProps"));
+    }
+
+    private async Task<Dictionary<string, object>> OfficialJsonAsync(Game game, string path, CancellationToken token)
+    {
+        var address = new Uri("https://static.nationallottery.ru/_next/image/napi/v2/products/" + game.Product + "/draws/" + path);
+        return Map(Serializer().DeserializeObject(await OfficialResponseAsync(address, token).ConfigureAwait(false)));
+    }
+
+    private async Task<string> OfficialResponseAsync(Uri address, CancellationToken token)
+    {
         using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(token))
         {
             deadline.CancelAfter(TimeSpan.FromSeconds(10));
@@ -713,9 +879,7 @@ internal sealed class LotteryCalculatorArchive : IDisposable
                         if (output.Length + read > MaxFileBytes) throw new InvalidDataException("Слишком длинная страница.");
                         output.Write(buffer, 0, read);
                     }
-                    var match = EmbeddedPageData.Match(Utf8.GetString(output.ToArray()));
-                    if (!match.Success) throw new InvalidDataException("На официальной странице нет данных тиражей.");
-                    return Map(Value(Value(Serializer().DeserializeObject(match.Groups[1].Value), "props"), "pageProps"));
+                    return Utf8.GetString(output.ToArray());
                 }
             }
         }
@@ -778,23 +942,93 @@ internal sealed class LotteryCalculatorArchive : IDisposable
         return ValidDraw(row, game) ? row : null;
     }
 
-    private async Task<Draw[]> RecentAsync(Game game, CancellationToken token)
+    private async Task<Draw[]> RecentAsync(Game game, int latestKnown, CancellationToken token)
+    {
+        bool jsonFirst = game.PreferOfficialJson;
+        var first = await TryRecentSourceAsync(game, jsonFirst, token).ConfigureAwait(false);
+        if (first != null && first.Last().id >= latestKnown && IsRecent(first.Last())) return first;
+        var second = await TryRecentSourceAsync(game, !jsonFirst, token).ConfigureAwait(false);
+        if (first == null && second == null)
+            throw new InvalidDataException("На сайте не найдено завершённых тиражей.");
+        if (first != null && (second == null || first.Last().id > second.Last().id ||
+            (first.Last().id == second.Last().id && first.Length >= second.Length))) return first;
+        game.PreferOfficialJson = !jsonFirst;
+        return second;
+    }
+
+    private async Task<Draw[]> TryRecentSourceAsync(Game game, bool json, CancellationToken token)
+    {
+        try
+        {
+            if (json) return await HistoryJsonAsync(game, 0, token).ConfigureAwait(false);
+            return await RecentPageAsync(game, token).ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            if (!IsOfficialError(error)) throw;
+            token.ThrowIfCancellationRequested();
+            return null;
+        }
+    }
+
+    private static bool IsRecent(Draw draw)
+    {
+        DateTime time;
+        return DateTime.TryParseExact(draw.date + " " + draw.time, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out time) && time >= DateTime.UtcNow.AddHours(3).AddMinutes(-20);
+    }
+
+    private async Task<Draw[]> HistoryJsonAsync(Game game, int page, CancellationToken token)
+    {
+        var json = await OfficialJsonAsync(game,
+            String.Format(CultureInfo.InvariantCulture, "history?page={0}&size={1}", page, HistoryPageSize), token).ConfigureAwait(false);
+        if (page == 0) game.HistoryPages = Integer(Value(json, "totalPages"));
+        return DecodeHistory(game, ArrayValue(Value(json, "content")));
+    }
+
+    private static Draw[] DecodeHistory(Game game, IEnumerable<object> content)
+    {
+        var rows = content.Select(row => DecodeOfficial(row, game, false)).Where(row => row != null)
+            .OrderBy(row => row.id).ToArray();
+        if (rows.Length == 0) throw new InvalidDataException("На сайте не найдено завершённых тиражей.");
+        return rows;
+    }
+
+    private async Task<Draw[]> RecentPageAsync(Game game, CancellationToken token)
     {
         var props = await OfficialPageAsync(game, null, token).ConfigureAwait(false);
         string queryName = "/api/v2/products/" + game.Product + "/draws/history";
         var entry = ArrayValue(Value(Value(props, "dehydratedState"), "queries")).FirstOrDefault(query =>
             Text(ArrayValue(Value(query, "queryKey")).FirstOrDefault()) == queryName);
         var pages = ArrayValue(Value(Value(Value(entry, "state"), "data"), "pages"));
-        var rows = pages.SelectMany(page => ArrayValue(Value(page, "content"))).Select(row => DecodeOfficial(row, game, false))
-            .Where(row => row != null).OrderBy(row => row.id).ToArray();
-        if (rows.Length == 0) throw new InvalidDataException("На сайте не найдено завершённых тиражей.");
-        return rows;
+        return DecodeHistory(game, pages.SelectMany(page => ArrayValue(Value(page, "content"))));
     }
 
     private async Task<Draw> DetailAsync(Game game, int id, CancellationToken token)
     {
-        var props = await OfficialPageAsync(game, id, token).ConfigureAwait(false);
-        var record = Value(props, "drawHistory");
+        if (game.PreferOfficialJson) return await DetailJsonAsync(game, id, token).ConfigureAwait(false);
+        try
+        {
+            var props = await OfficialPageAsync(game, id, token).ConfigureAwait(false);
+            return DecodeDetail(game, id, Value(props, "drawHistory"));
+        }
+        catch (Exception error)
+        {
+            if (!IsOfficialError(error)) throw;
+            token.ThrowIfCancellationRequested();
+        }
+        return await DetailJsonAsync(game, id, token).ConfigureAwait(false);
+    }
+
+    private async Task<Draw> DetailJsonAsync(Game game, int id, CancellationToken token)
+    {
+        var record = await OfficialJsonAsync(game,
+            id.ToString("D6", CultureInfo.InvariantCulture) + "/details", token).ConfigureAwait(false);
+        return DecodeDetail(game, id, record);
+    }
+
+    private static Draw DecodeDetail(Game game, int id, object record)
+    {
         var row = DecodeOfficial(record, game, true);
         if (row == null || row.id != id) throw new InvalidDataException("Карточка не подтвердила завершённый тираж.");
         var details = ArrayValue(Value(record, "digitalDetails"));
@@ -821,9 +1055,13 @@ internal sealed class LotteryCalculatorArchive : IDisposable
             else
             {
                 int second = Integer(Value(category, "guessedNumberAdditionalFieldCount"), -1);
-                int third = Integer(Value(category, "guessedNumberThirdFieldCount"), -1);
-                if (second < 0 || second > game.Sizes[1] || third < 0 || third > game.Sizes[2]) continue;
-                row.payouts[String.Join("+", first, second, third)] = amount.Value;
+                if (second < 0 || second > game.Sizes[1]) continue;
+                if (game.IsEight) row.payouts[String.Join("+", first, second)] = amount.Value;
+                else
+                {
+                    int third = Integer(Value(category, "guessedNumberThirdFieldCount"), -1);
+                    if (third >= 0 && third <= game.Sizes[2]) row.payouts[String.Join("+", first, second, third)] = amount.Value;
+                }
             }
         }
         return row;
@@ -855,10 +1093,11 @@ internal sealed class LotteryCalculatorArchive : IDisposable
     {
         Draw original, previous;
         if (local.Rows.TryGetValue(row.id, out original) && !SameDraw(original, row)) return false;
+        row.confirmedOnline = true;
         if (state.Official.TryGetValue(row.id, out previous))
         {
-            if (!SameDraw(previous, row)) return false;
-            row = Merge(previous, row);
+            if (SameDraw(previous, row)) row = Merge(previous, row);
+            else if (previous.confirmedOnline) return false;
         }
         state.Official[row.id] = row;
         state.Latest = Math.Max(state.Latest, row.id);
@@ -901,7 +1140,7 @@ internal sealed class LotteryCalculatorArchive : IDisposable
         List<string> warnings, CancellationToken token)
     {
         Draw[] recent;
-        try { recent = await RecentAsync(game, token).ConfigureAwait(false); }
+        try { recent = await RecentAsync(game, Math.Max(local.Latest, state.Latest), token).ConfigureAwait(false); }
         catch (Exception error)
         {
             if (!IsOfficialError(error)) throw;
@@ -916,22 +1155,70 @@ internal sealed class LotteryCalculatorArchive : IDisposable
         var known = new HashSet<int>(local.Rows.Keys.Concat(state.Official.Keys));
         int conflicts = recent.Count(row => !RecordOfficial(state, row, local));
         int nextId = Math.Max(local.Latest, state.Latest) + 1;
-        int direct = 0;
+        report["websiteLatest"] = recent.Last().id;
+        int direct = 0, directRequests = 0;
         if (ValidId(nextId))
         {
+            directRequests++;
             var row = await TryDetailAsync(game, nextId, token).ConfigureAwait(false);
-            if (row != null && RecordOfficial(state, row, local) && row.verified) direct = 1;
+            if (row != null && RecordOfficial(state, row, local))
+            {
+                report["websiteLatest"] = row.id;
+                if (row.verified) direct = 1;
+            }
         }
-        var gaps = BackfillBatch(game, local, state, RefreshLimit - direct);
-        var additional = recent.Reverse().Select(row => row.id).Where(id => !HasSettlement(state, id))
-            .Distinct().Take(Math.Max(0, RefreshLimit - gaps.Count - direct));
-        var enrichment = await EnrichAsync(game, gaps.Concat(additional), local, state, token).ConfigureAwait(false);
-        if (conflicts + enrichment.Conflicts > 0) warnings.Add("Найдены несовпадающие результаты. Загруженные ранее тиражи сохранены.");
-        if (enrichment.Unresolved.Count > 0)
-            warnings.Add("Нет подтверждённых карточек или выплат по " + enrichment.Unresolved.Count + " запрошенным тиражам.");
+        var urgent = RecentGaps(local, state).Take(2).ToArray();
+        var pending = recent.Reverse().Select(row => row.id).Where(id => !HasSettlement(state, id)).Distinct().ToArray();
+        var newest = pending.Take(3).ToArray();
+        var priority = new HashSet<int>(urgent.Concat(newest));
+        if (directRequests > 0) priority.Add(nextId);
+        var gaps = BackfillBatch(game, local, state, RefreshLimit - directRequests - urgent.Length - newest.Length, priority);
+        // Check fresh results and their payouts before any request for older archive gaps.
+        var enrichment = await EnrichAsync(game, urgent.Concat(newest), local, state, token).ConfigureAwait(false);
+        int historyRequests = await TryBulkBackfillAsync(game, recent.Last().id, gaps, local, state, token).ConfigureAwait(false);
+        var remainingGaps = gaps.Where(id => !state.Official.ContainsKey(id)).Take(gaps.Count - historyRequests).ToArray();
+        int remaining = RefreshLimit - directRequests - urgent.Length - newest.Length - historyRequests - remainingGaps.Length;
+        var older = await EnrichAsync(game, remainingGaps.Concat(pending.Skip(newest.Length).Take(remaining)), local, state, token)
+            .ConfigureAwait(false);
+        foreach (int id in remainingGaps)
+        {
+            if (state.Official.ContainsKey(id)) game.HistoricalRetryAt.Remove(id);
+            else if (id <= Math.Max(local.Latest, state.Latest) - RecentGapWindow)
+                game.HistoricalRetryAt[id] = DateTime.UtcNow.AddHours(12);
+        }
+        if (conflicts + enrichment.Conflicts + older.Conflicts > 0)
+            warnings.Add("Найдены несовпадающие результаты. Загруженные ранее тиражи сохранены.");
+        int unresolvedRecent = enrichment.Unresolved.Count + older.Unresolved.Count(id => !remainingGaps.Contains(id));
+        if (unresolvedRecent > 0)
+            warnings.Add("Нет подтверждённых карточек или выплат по " + unresolvedRecent + " недавним тиражам.");
         report["newCount"] = state.Official.Keys.Count(id => !known.Contains(id));
-        report["enrichedCount"] = enrichment.Added + direct;
+        report["enrichedCount"] = enrichment.Added + older.Added + direct;
         return true;
+    }
+
+    private async Task<int> TryBulkBackfillAsync(Game game, int officialHead, List<int> gaps, LocalArchive local,
+        State state, CancellationToken token)
+    {
+        if (gaps.Count < 2 || gaps[0] > officialHead) return 0;
+        int page = (officialHead - gaps[0]) / HistoryPageSize;
+        if (page == game.LastHistoricalPage || (game.HistoryPages > 0 && page >= game.HistoryPages)) return 0;
+        int last = officialHead - page * HistoryPageSize;
+        int first = Math.Max(1, last - HistoryPageSize + 1);
+        if (Enumerable.Range(first, last - first + 1)
+            .Where(id => !local.Rows.ContainsKey(id) && !state.Official.ContainsKey(id)).Take(15).Count() < 15) return 0;
+        game.LastHistoricalPage = page;
+        try
+        {
+            var history = await HistoryJsonAsync(game, page, token).ConfigureAwait(false);
+            foreach (var row in history.Where(row => !local.Rows.ContainsKey(row.id) && !state.Official.ContainsKey(row.id)))
+                RecordOfficial(state, row, local);
+        }
+        catch (Exception error)
+        {
+            if (!IsOfficialError(error)) throw;
+            token.ThrowIfCancellationRequested();
+        }
+        return 1;
     }
 
     private static int LatestDraw(LocalArchive local, State state)
@@ -939,32 +1226,34 @@ internal sealed class LotteryCalculatorArchive : IDisposable
         return Math.Max(local.Latest, state.Official.Keys.DefaultIfEmpty(0).Max());
     }
 
-    private static int ArchiveBase(LocalArchive local, State state)
+    private static bool HasRecentGaps(LocalArchive local, State state)
     {
-        if (local.SeedLatest > 0) return local.SeedLatest;
-        if (local.Latest > 0) return local.Latest;
-        return state.Official.Keys.DefaultIfEmpty(state.Latest).Min();
+        return RecentGaps(local, state).Any();
     }
 
-    private static bool HasMissingDraws(LocalArchive local, State state)
+    private static IEnumerable<int> RecentGaps(LocalArchive local, State state)
     {
-        int first = ArchiveBase(local, state) + 1;
-        for (int id = first; id <= state.Latest; id++)
-            if (!local.Rows.ContainsKey(id) && !state.Official.ContainsKey(id)) return true;
-        return false;
+        int latest = Math.Max(local.Latest, state.Latest);
+        int first = Math.Max(1, latest - RecentGapWindow + 1);
+        for (int id = latest; id >= first; id--)
+            if (!local.Rows.ContainsKey(id) && !state.Official.ContainsKey(id)) yield return id;
     }
 
-    private static List<int> BackfillBatch(Game game, LocalArchive local, State state, int limit)
+    private static List<int> BackfillBatch(Game game, LocalArchive local, State state, int limit, HashSet<int> priority)
     {
         var gaps = new List<int>();
-        int first = ArchiveBase(local, state) + 1;
-        if (first > state.Latest || limit <= 0) return gaps;
-        int start = game.NextGap >= first && game.NextGap <= state.Latest ? game.NextGap : first;
+        const int first = 1;
+        int latest = Math.Max(local.Latest, state.Latest);
+        if (first > latest || limit <= 0) return gaps;
+        int start = game.NextGap >= first && game.NextGap <= latest ? game.NextGap : first;
         int id = start;
+        var now = DateTime.UtcNow;
         do
         {
-            if (!local.Rows.ContainsKey(id) && !state.Official.ContainsKey(id)) gaps.Add(id);
-            id = id == state.Latest ? first : id + 1;
+            DateTime retryAt;
+            if (!local.Rows.ContainsKey(id) && !state.Official.ContainsKey(id) && !priority.Contains(id) &&
+                (!game.HistoricalRetryAt.TryGetValue(id, out retryAt) || retryAt <= now)) gaps.Add(id);
+            id = id == latest ? first : id + 1;
         }
         while (id != start && gaps.Count < limit);
         // Continue beyond a temporarily unavailable draw on the next poll.
@@ -1002,8 +1291,8 @@ internal sealed class LotteryCalculatorArchive : IDisposable
         }
         if (conflicts > 0) warnings.Add("Числа из стартового или локального архива отличаются от сайта в " + conflicts + " тиражах. В выборке оставлены загруженные ранее записи.");
         var rows = merged.Values.OrderBy(row => row.id).ToArray();
-        int baseId = ArchiveBase(local, state);
-        int missing = Math.Max(0, state.Latest - baseId) - rows.Count(row => row.id > baseId && row.id <= state.Latest);
+        int latest = Math.Max(local.Latest, state.Latest);
+        int missing = Math.Max(0, latest - rows.Length);
         report["game"] = game.Id;
         report["rows"] = rows;
         report["sources"] = local.Sources;
@@ -1013,7 +1302,7 @@ internal sealed class LotteryCalculatorArchive : IDisposable
         report["lastChecked"] = state.Checked;
         report["missingCount"] = missing;
         report["pendingSettlements"] = rows.Count(row => !row.verified);
-        return new LotteryCalculatorResponse(200, Serializer().Serialize(report));
+        return new LotteryCalculatorResponse(200, ArchiveSerializer().Serialize(report));
     }
 
     public void Dispose()

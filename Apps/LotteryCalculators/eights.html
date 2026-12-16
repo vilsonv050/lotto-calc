@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Восьмёрки — FortuneCollector</title>
+  <link rel="stylesheet" href="/eights.css">
+  <script type="module" src="/eights.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">К содержанию</a>
+  <header class="topbar">
+    <div class="shell masthead">
+      <div>
+        <p class="product">FortuneCollector</p>
+        <h1 id="game-title">Восьмёрки</h1>
+        <p class="subtitle">8 из 20 <span aria-hidden="true">·</span> 1 из 4</p>
+      </div>
+      <div class="summary" id="archive-state">
+        <div><span>Тиражей в архиве</span><strong id="archive-count" data-value="0">—</strong></div>
+        <div><span>Последний тираж</span><strong id="latest-draw">—</strong></div>
+      </div>
+    </div>
+  </header>
+  <main class="shell" id="workspace">
+    <nav class="tabs" aria-label="Разделы калькулятора">
+      <a id="tab-archive" href="#archive">Архив</a>
+      <a id="tab-sets" href="#sets">Мои наборы</a>
+      <a id="tab-generator" href="#generator">Генератор</a>
+      <a id="tab-stats" href="#stats">Статистика</a>
+      <a id="tab-help" href="#help">Справка</a>
+    </nav>
+    <div id="archive-status" data-state="loading" role="status" class="status">Читаю архив…</div>
+    <div class="period" id="period-toolbar">
+      <label>Период для расчётов
+        <select id="archive-period">
+          <option value="all">Весь архив</option>
+          <option value="1000">Последние 1 000</option>
+          <option value="100">Последние 100</option>
+          <option value="day">Последний день с тиражами</option>
+          <option value="month">Последний месяц с тиражами</option>
+          <option value="year">Последний год с тиражами</option>
+          <option value="range">Диапазон дат</option>
+        </select>
+      </label>
+      <div id="date-range" class="actions" hidden>
+        <label>С даты <input id="period-from" type="date"></label>
+        <label>По дату <input id="period-to" type="date"></label>
+      </div>
+      <span class="muted" id="period-count"></span>
+    </div>
+    <p id="action-message" class="status" role="status" hidden></p>
+
+    <section id="panel-archive" data-panel="archive" aria-labelledby="tab-archive">
+      <div class="card sync">
+        <div class="section-heading">
+          <h2>Источники и обновление</h2>
+          <div class="actions">
+            <button type="button" class="secondary help-short" data-help="archive" aria-label="Справка об архиве">?</button>
+            <button type="button" class="secondary" id="archive-refresh">Сверить с НЛОТО</button>
+          </div>
+        </div>
+        <p id="lottery-live-status" role="status"></p>
+        <p id="shared-archive-status" class="muted" hidden></p>
+        <p id="archive-sources" class="muted"></p>
+        <div id="archive-warnings"></div>
+      </div>
+      <div class="card">
+        <div class="section-heading">
+          <h2>Тиражи</h2>
+          <form id="draw-search" class="actions">
+            <label for="draw-query" class="sr-only">Номер тиража</label>
+            <input id="draw-query" name="draw" type="search" inputmode="numeric" pattern="[0-9]+" placeholder="Номер тиража" required>
+            <button type="submit" class="secondary">Найти</button>
+          </form>
+        </div>
+        <div class="table-scroll">
+          <table><thead><tr><th scope="col">Тираж</th><th scope="col">Дата</th><th scope="col">Поле 1</th><th scope="col">Поле 2</th><th scope="col">Выплаты</th></tr></thead>
+          <tbody id="archive-rows"><tr><td colspan="5">Загрузка…</td></tr></tbody></table>
+        </div>
+        <div class="pagination" aria-label="Страницы архива">
+          <button type="button" class="secondary" data-page="archive-first">К новым</button>
+          <button type="button" class="secondary" data-page="archive-newer">Предыдущая</button>
+          <span id="archive-pagination"></span>
+          <button type="button" class="secondary" data-page="archive-older">Следующая</button>
+          <button type="button" class="secondary" data-page="archive-last">К ранним</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-sets" data-panel="sets" aria-labelledby="tab-sets" hidden>
+      <div class="card">
+        <div class="section-heading"><h2 id="set-heading">Добавить набор</h2><button type="button" class="secondary help-short" data-help="sets" aria-label="Справка о наборах">?</button></div>
+        <form id="set-form" class="fields">
+          <label>Название <input name="name" maxlength="60" placeholder="Например, набор А"></label>
+          <label>Поле 1 · от 8 до 20 чисел <input name="main" placeholder="1 2 3 4 5 6 7 8" required></label>
+          <label>Поле 2 · от 1 до 4 чисел <input name="extra" placeholder="1" required></label>
+          <div class="actions full"><button type="submit" id="set-save">Сохранить набор</button><button type="button" id="cancel-edit" class="secondary" hidden>Отменить правку</button></div>
+        </form>
+        <p class="muted">Расширенный набор автоматически раскладывается на линии по 8 + 1 числу.</p>
+      </div>
+      <div class="card">
+        <div class="section-heading"><h2>Сохранённые наборы</h2><div class="actions"><button type="button" class="secondary help-short" data-help="check" aria-label="Справка о проверке">?</button><button type="button" id="run-check">Проверить на архиве</button></div></div>
+        <div id="saved-sets" class="set-list"></div>
+      </div>
+      <div class="card" id="report" hidden></div>
+    </section>
+
+    <section id="panel-generator" data-panel="generator" aria-labelledby="tab-generator" hidden>
+      <div class="card">
+        <div class="section-heading"><h2>Условия генерации</h2><button type="button" class="secondary help-short" data-help="generator" aria-label="Справка о генераторе">?</button></div>
+        <form id="generator-form" class="fields">
+          <label>Количество наборов <input name="count" type="number" min="1" max="100" value="10" required></label>
+          <label>Чисел в поле 1 <input name="mainSize" type="number" min="8" max="20" value="8" required></label>
+          <label>Чисел в поле 2 <input name="extraSize" type="number" min="1" max="4" value="1" required></label>
+          <details class="full filters">
+            <summary>Дополнительные условия</summary>
+            <div class="fields">
+              <label>Включить в поле 1 <input name="includeMain" placeholder="Например, 2 7"></label>
+              <label>Исключить из поля 1 <input name="excludeMain"></label>
+              <label>Включить в поле 2 <input name="includeExtra"></label>
+              <label>Исключить из поля 2 <input name="excludeExtra"></label>
+              <label>Сумма поля 1 от <input type="number" min="1" max="210" name="minSum"></label>
+              <label>Сумма поля 1 до <input type="number" min="1" max="210" name="maxSum"></label>
+              <label>Нечётных в поле 1 <input type="number" min="0" max="10" name="oddCount"></label>
+              <label>Ключ повторения <input name="seed" maxlength="80"></label>
+            </div>
+          </details>
+          <div class="actions full"><button type="submit" id="generate">Сгенерировать</button><button type="reset" id="reset-generator" class="secondary">Сбросить условия</button></div>
+        </form>
+      </div>
+      <div class="card" id="generation-results" hidden>
+        <div class="section-heading"><h2>Полученные наборы</h2><button type="button" class="secondary" id="save-generated">Сохранить все</button></div>
+        <div id="generated-sets" class="set-list"></div>
+      </div>
+    </section>
+
+    <section id="panel-stats" data-panel="stats" aria-labelledby="tab-stats" hidden>
+      <div class="card" id="statistics"></div>
+    </section>
+
+    <section id="panel-help" data-panel="help" aria-labelledby="tab-help" hidden>
+      <div class="card help" id="help-content"></div>
+    </section>
+    <noscript>Для расчёта нужен JavaScript.</noscript>
+  </main>
+  <dialog id="draw-detail" aria-labelledby="draw-detail-title">
+    <div class="section-heading"><h2 id="draw-detail-title">Тираж</h2><button type="button" class="secondary" id="close-draw">Закрыть</button></div>
+    <p id="draw-detail-status" class="status" role="status" hidden></p>
+    <div id="draw-detail-content"></div>
+  </dialog>
+</body>
+</html>

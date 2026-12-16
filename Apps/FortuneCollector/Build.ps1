@@ -68,9 +68,13 @@ try {
     $drawArchives = Join-Path $repoRoot 'Scripts\DrawArchives'
     [IO.File]::Copy((Join-Path $drawArchives 'top12\archive.txt'), (Join-Path $stage 'Seed\top.txt'))
     [IO.File]::Copy((Join-Path $drawArchives 'trilogy\archive.txt'), (Join-Path $stage 'Seed\trilogy.txt'))
+    foreach ($game in @('super8','great8','big8','bank8')) {
+        [IO.File]::Copy((Join-Path $drawArchives "$game\archive.txt"), (Join-Path $stage "Seed\$game.txt"))
+    }
     [IO.File]::Copy($calculator, (Join-Path $stage 'Calculators\SF-Center.html'))
     $lotterySource = Join-Path (Split-Path -Parent $PSScriptRoot) 'LotteryCalculators'
-    foreach ($asset in @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs', 'generator.mjs', 'styles.css')) {
+    foreach ($asset in @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs', 'generator.mjs', 'styles.css',
+    'eights.html', 'eights.mjs', 'eights-math.mjs', 'eights.css')) {
         [IO.File]::Copy((Join-Path $lotterySource $asset), (Join-Path $stage "Calculators\Lottery\$asset"))
     }
     foreach ($asset in @('profiles.json', 'BrowserArchive.js')) {
@@ -96,6 +100,7 @@ try {
         (Join-Path $PSScriptRoot 'PublisherSettings.cs'),
         (Join-Path $PSScriptRoot 'CollectorBrowser.cs'),
         (Join-Path $PSScriptRoot 'LotteryCalculatorArchive.cs'),
+        (Join-Path $PSScriptRoot 'LotterySharedArchive.cs'),
         (Join-Path $PSScriptRoot 'LotteryCalculatorWindow.cs'),
         (Join-Path $PSScriptRoot 'FortuneCollector.cs')
     )

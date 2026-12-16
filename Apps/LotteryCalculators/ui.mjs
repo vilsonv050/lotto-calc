@@ -167,18 +167,22 @@ function startCalculator() {
     const last = state.archive.rows.at(-1);
     const pill = document.getElementById('archive-state');
     pill.dataset.latest = String(last?.id ?? 0);
+    pill.dataset.count = String(state.archive.rows.length);
     pill.textContent = state.loaded
       ? last ? `${num(state.archive.rows.length)} тиражей · ${idLabel(last.id)}` : 'Архив пуст'
       : state.pending ? 'Читаю архив…' : 'Ожидает загрузки';
     const notice = document.getElementById('lottery-live-status');
     if (!notice || !state.live) return;
-    const { enabled, checkedAt, message } = state.live;
+    const { enabled, checkedAt, message, cycle, websiteLatest, added, sharedMessage } = state.live;
+    notice.dataset.cycle = String(cycle ?? 0);
     const timestamp = checkedAt ? new Date(checkedAt) : null;
     const checked = timestamp && Number.isFinite(timestamp.getTime());
     notice.hidden = false;
     notice.dataset.checked = String(Boolean(checked));
     const parts = [enabled ? 'Фоновая сверка с НЛОТО включена.' : 'Фоновая сверка приостановлена в трее.'];
-    if (checked) parts.push(`Последняя проверка в ${liveTime.format(timestamp)}.`);
+    if (checked) parts.push('К ' + liveTime.format(timestamp) + ' на НЛОТО ' + idLabel(websiteLatest) +
+      (added ? '. Добавлено тиражей за проверку — ' + num(added) + '.' : '.'));
+    if (sharedMessage) parts.push(sharedMessage + '.');
     if (enabled && message) parts.push(message);
     if (state.liveLoadError) parts.push('Окно повторит загрузку архива при следующей проверке.');
     notice.textContent = parts.join(' ');

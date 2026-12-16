@@ -31,6 +31,14 @@ $requiredFiles = @(
     'BrowserArchive.js',
     'Seed\fortune.txt',
     'Seed\top.txt',
+    'Seed\super8.txt',
+    'Seed\great8.txt',
+    'Seed\big8.txt',
+    'Seed\bank8.txt',
+    'Calculators\Lottery\eights.html',
+    'Calculators\Lottery\eights.mjs',
+    'Calculators\Lottery\eights-math.mjs',
+    'Calculators\Lottery\eights.css',
     'Seed\trilogy.txt',
     'Calculators\SF-Center.html',
     'Calculators\Lottery\top.html',
@@ -82,7 +90,7 @@ function Copy-ReleaseArtifact($source, $destination) {
     $pending = $destination + '.' + [Guid]::NewGuid().ToString('N') + '.tmp'
     try {
         [IO.File]::Copy($source, $pending)
-        if ([IO.File]::Exists($destination)) { [IO.File]::Replace($pending, $destination, $null) }
+        if ([IO.File]::Exists($destination)) { [IO.File]::Replace($pending, $destination, [System.Management.Automation.Language.NullString]::Value) }
         else { [IO.File]::Move($pending, $destination) }
     } finally {
         if ([IO.File]::Exists($pending)) { [IO.File]::Delete($pending) }
