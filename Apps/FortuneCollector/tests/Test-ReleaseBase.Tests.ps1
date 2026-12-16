@@ -97,6 +97,22 @@ try {
     Assert-Guard 'Драйв получает свою игровую страницу и архив' 0 $driveFiles[1] 'rapido-drive'
     Assert-Guard 'Старт не принимает файлы Драйва' 1 $driveFiles[0]
     foreach ($f in $driveFiles) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    $huntFiles = @('Apps/LotteryCalculators/stolotohunt.mjs','Scripts/DrawArchives/stoloto-oxota/archive.txt',
+        'Apps/FortuneCollector/tests/Test-StolotoHuntArchive.ps1','Apps/LotteryCalculators/stoloto-hunt-ui.mjs')
+    foreach ($f in $huntFiles) { Set-FixtureFile $client $f 'hunt' }
+    Assert-Guard 'Охота со своим архивом и общим модулем' 0 $huntFiles[1] 'oxota'
+    Assert-Guard 'Вызов не принимает соседнюю Охоту' 1 $huntFiles[0] 'oxota-vyzov'
+    Assert-Guard 'Охота и КЕНО не выпускаются неполной группой' 1 'нет изменений игры oxota-vyzov' 'hunt-trio'
+    $moreHunt = @('Apps/LotteryCalculators/stolotochallenge-simple-logo.png','Scripts/DrawArchives/stoloto-oxota-vyzov/archive.txt',
+        'Apps/FortuneCollector/tests/Test-StolotoChallengeArchive.ps1','Apps/LotteryCalculators/stolotokeno.html',
+        'Scripts/DrawArchives/stoloto-keno2/archive.txt','Apps/FortuneCollector/tests/StolotoKenoArchiveTests.cs')
+    foreach ($f in $moreHunt) { Set-FixtureFile $client $f 'keno' }
+    Assert-Guard 'Согласованная тройка Охота и КЕНО' 0 'для hunt-trio пройдена' 'hunt-trio'
+    Assert-Guard 'КЕНО не принимает общий модуль Охоты' 1 $huntFiles[3] 'keno2'
+    Set-FixtureFile $client 'Apps/LotteryCalculators/stolotofour.html' 'unrelated'
+    Assert-Guard 'Охота не включает 4 из 20' 1 'stolotofour.html' 'hunt-trio'
+    Remove-Item -LiteralPath (Join-Path $client 'Apps/LotteryCalculators/stolotofour.html')
+    foreach ($f in ($huntFiles + $moreHunt)) { Remove-Item -LiteralPath (Join-Path $client $f) }
     $sixPlus = @('Apps/LotteryCalculators/stolotosixplus.mjs','Scripts/DrawArchives/stoloto-6x45plus/archive.txt',
         'Apps/FortuneCollector/tests/Test-StolotoSixPlusArchive.ps1','Apps/LotteryCalculators/stoloto-plus-ui.mjs')
     foreach ($f in $sixPlus) { Set-FixtureFile $client $f 'sixplus' }

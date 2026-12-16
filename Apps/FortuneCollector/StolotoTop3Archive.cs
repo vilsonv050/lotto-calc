@@ -17,14 +17,16 @@ using System.Web.Script.Serialization;
 internal sealed class StolotoTop3Archive : IDisposable
 {
     private readonly string key, title, feed, source;
-    private readonly bool all, rapido, six, seven, paired, mini, bigSport, retryRange;
+    private readonly bool all, rapido, six, seven, paired, mini, bigSport, hunt, challenge, keno, retryRange;
+    private const int KenoCategories = 56;
+    private static readonly string[] ChallengeLabels = { "2+2", "1+2", "2+1", "0+2", "2+0", "1+1", "1+0", "0+1" };
     private readonly int plusSize;
     private bool IsPlus { get { return plusSize != 0; } }
     // Category order is not lexicographic: 2+2 precedes 3+1, 1+2 precedes 2+1.
     private static readonly string[] BigSportLabels = {
         "5+2", "5+1", "5+0", "4+2", "4+1", "4+0", "3+2", "2+2", "3+1", "3+0", "1+2", "2+1", "2+0", "1+1", "1+0"
     };
-    // The order of symmetric match categories is shared by the two 4/20 games.
+    // The order of symmetric match categories is shared by 4/20, Mini and Hunt.
     private static readonly string[] PairMatches = { "44", "43", "42", "41", "40", "33", "32", "31", "30", "22", "21", "20" };
     private readonly int firstDraw;
     private readonly DateTime epoch;
@@ -49,12 +51,14 @@ internal sealed class StolotoTop3Archive : IDisposable
         internal int id;
         internal string date, time, digits, ticket;
         internal int[] numbers, second;
-        internal int bonus;
+        internal int bonus, column;
+        internal string parity;
         internal decimal? price;
         internal decimal[] payouts;
 
         internal object Payload()
         {
+            if (column != 0) return new { id, date, time, digits, numbers, column, parity, price, payouts };
             if (second != null) return new { id, date, time, numbers, second, price, payouts };
             if (bonus != 0) return new { id, date, time, numbers, bonus, price, payouts };
             if (numbers != null) return new { id, date, time, numbers, price, payouts };
@@ -65,6 +69,7 @@ internal sealed class StolotoTop3Archive : IDisposable
         {
             if (numbers == null) return digits + "|" + ticket;
             string values = String.Join(",", numbers.Select(n => n.ToString(Culture)));
+            if (column != 0) values = digits + "|" + values + "|" + column.ToString(Culture) + "|" + parity;
             if (second != null) values += "|" + String.Join(",", second.Select(n => n.ToString(Culture)));
             if (bonus != 0) values += "|" + bonus.ToString(Culture);
             return values + "|" + (price.HasValue ? price.Value.ToString(Culture) : "") + "|" +
@@ -75,6 +80,7 @@ internal sealed class StolotoTop3Archive : IDisposable
         {
             if (date != earlier.date || time != earlier.time || digits != earlier.digits ||
                 (ticket != null && earlier.ticket != null && ticket != earlier.ticket)) return true;
+            if (column != earlier.column || parity != earlier.parity) return true;
             if (numbers == null) return earlier.numbers != null;
             if ((second == null) != (earlier.second == null) ||
                 (second != null && !second.SequenceEqual(earlier.second))) return true;
@@ -204,6 +210,19 @@ internal sealed class StolotoTop3Archive : IDisposable
                 bigSport = paired = retryRange = true; source = "5x2"; file = "stoloto-5x2";
                 title = "«Большое Спортлото»"; firstDraw = 1; epoch = new DateTime(2022, 4, 12);
                 break;
+            case "stolotohunt":
+                hunt = paired = retryRange = true; source = "oxota"; file = "stoloto-oxota";
+                title = "«Охота»"; firstDraw = 35182; epoch = new DateTime(2026, 2, 28);
+                break;
+            case "stolotochallenge":
+                // The same drawing appears under dvazhdydva. Use only one feed and cache.
+                challenge = paired = retryRange = true; source = "oxota-vyzov"; file = "stoloto-oxota-vyzov";
+                title = "«Охота. Вызов»"; firstDraw = 332110; epoch = new DateTime(2026, 7, 8);
+                break;
+            case "stolotokeno":
+                keno = retryRange = true; source = "keno2"; file = "stoloto-keno2";
+                title = "«КЕНО»"; firstDraw = 318643; epoch = new DateTime(2026, 2, 28);
+                break;
             default:
                 throw new ArgumentOutOfRangeException("game");
         }
@@ -213,7 +232,7 @@ internal sealed class StolotoTop3Archive : IDisposable
                 "FortuneCollector");
         cachePath = Path.Combine(settingsDirectory, file + "-cache.txt");
         seedPath = String.IsNullOrEmpty(seedDirectory) ? null : Path.Combine(seedDirectory, file + ".txt");
-        http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = 1024 * 1024 };
+        http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = (keno ? 2 : 1) * 1024 * 1024 };
         http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         http.DefaultRequestHeaders.UserAgent.ParseAdd("FortuneCollector/1.0");
     }
@@ -388,30 +407,37 @@ internal sealed class StolotoTop3Archive : IDisposable
     }
 
     private Draw MakeDraw(int id, DateTime local, string digits, string ticket, int[] numbers = null,
-        decimal? price = null, decimal[] payouts = null, int bonus = 0, int[] second = null)
+        decimal? price = null, decimal[] payouts = null, int bonus = 0, int[] second = null,
+        int column = 0, string parity = null)
     {
         if (id < firstDraw || id > 9999999 || local < epoch || local > DateTime.UtcNow.Add(Moscow)) return null;
         if ((rapido || IsPlus) && (bonus < 1 || bonus > 4)) return null;
         if (paired && second == null) return null;
-        if ((all || rapido || six || seven || paired || IsPlus) ? numbers == null : !Digits(digits, 3) || (ticket != null && !Digits(ticket, 9))) return null;
+        if (keno)
+        {
+            if (!Digits(digits, 9) || !KenoOutcome(numbers, column, parity)) return null;
+        }
+        else if ((all || rapido || six || seven || paired || IsPlus) ? numbers == null :
+            !Digits(digits, 3) || (ticket != null && !Digits(ticket, 9))) return null;
         return new Draw { id = id, date = local.ToString("yyyy-MM-dd", Culture),
             time = local.ToString("HH:mm:ss", Culture), digits = digits, ticket = ticket,
-            numbers = numbers, second = second, price = price, payouts = payouts, bonus = bonus };
+            numbers = numbers, second = second, price = price, payouts = payouts, bonus = bonus,
+            column = column, parity = parity };
     }
 
     private static int[] ParseNumbers(object[] values, int count = 12, int max = 24)
     {
         if (values == null || values.Length != count) return null;
         var numbers = new int[count];
-        long used = 0;
+        // Keno spans 1..80, so a single 64-bit bitset would alias e.g. 1 with 65.
+        var used = new bool[max + 1];
         for (int i = 0; i < values.Length; i++)
         {
             string item = values[i] as string;
             int n;
             if (item == null || (!Digits(item, 1) && !Digits(item, 2)) ||
-                !Int32.TryParse(item, NumberStyles.None, Culture, out n) || n < 1 || n > max ||
-                (used & (1L << n)) != 0) return null;
-            used |= 1L << n;
+                !Int32.TryParse(item, NumberStyles.None, Culture, out n) || n < 1 || n > max || used[n]) return null;
+            used[n] = true;
             numbers[i] = n;
         }
         return numbers;
@@ -437,6 +463,7 @@ internal sealed class StolotoTop3Archive : IDisposable
     private bool ValidCategoryCount(int count)
     {
         if (IsPlus) return count == plusSize || (plusSize == 5 && count == 4);
+        if (challenge) return count == ChallengeLabels.Length;
         if (bigSport) return count >= 13 && count <= BigSportLabels.Length;
         if (paired) return count == 12 || (mini && count == 11);
         if (seven) return count == 5 || count == 6;
@@ -450,6 +477,7 @@ internal sealed class StolotoTop3Archive : IDisposable
         if (six) return label.Replace(" ", "") == (6 - category).ToString(Culture) + "из6";
         label = String.Concat(label.Where(c => !Char.IsWhiteSpace(c)));
         if (bigSport) return label == BigSportLabels[category];
+        if (challenge) return label == ChallengeLabels[category];
         if (IsPlus)
         {
             // The bonus separates only the two highest categories.
@@ -458,9 +486,9 @@ internal sealed class StolotoTop3Archive : IDisposable
         }
         if (seven) return label == (7 - category).ToString(Culture) + "из7";
         string pair = PairMatches[category];
-        string separator = mini ? "X" : "+";
+        string separator = (mini || hunt) ? "X" : "+";
         string expected = pair[0] + separator + pair[1];
-        if (pair[0] != pair[1]) expected += (mini ? "и" : "или") + pair[1] + separator + pair[0];
+        if (pair[0] != pair[1]) expected += ((mini || hunt) ? "и" : "или") + pair[1] + separator + pair[0];
         return label == expected;
     }
 
@@ -609,10 +637,138 @@ internal sealed class StolotoTop3Archive : IDisposable
         return MakeDraw(id, local, null, null, numbers, price, payouts, bonus);
     }
 
+    // The winning column is the first one to reach the final maximum.
+    // Count in draw order, including column 10 for 10, 20, ... 80.
+    private static bool KenoOutcome(int[] numbers, int column, string parity)
+    {
+        if (numbers == null || numbers.Length != 20) return false;
+        int even = 0, highest = 0, winningColumn = 0;
+        var counts = new int[10];
+        foreach (int value in numbers)
+        {
+            if (value % 2 == 0) even++;
+            int index = (value - 1) % 10;
+            if (++counts[index] > highest) { highest = counts[index]; winningColumn = index + 1; }
+        }
+        return column == winningColumn && parity == (even == 10 ? "FIFTY_FIFTY" : even > 10 ? "EVEN" : "ODD");
+    }
+
+    private static bool KenoCategory(int group, int code, int column, string parity, string title)
+    {
+        if (String.IsNullOrEmpty(title)) return false;
+        if (group == 1) return code == (parity == "EVEN" ? 44 : parity == "ODD" ? 45 : 46);
+        if (group == 2) return code == 46 + column && title == "Столбец " + column.ToString(Culture);
+        // Group 3 is a ten-number selection, group 12 a one-number selection.
+        if (group < 3 || group > 12 || code < 2 || code > 43) return false;
+        string label = String.Concat(title.Where(c => !Char.IsWhiteSpace(c)));
+        return label == KenoLabels[code] && label.EndsWith("из" + (13 - group).ToString(Culture), StringComparison.Ordinal);
+    }
+
+    // Indexed by the operator's category number, not by the position within a group.
+    // The first round is separate from the 1..10 number selections.
+    private static readonly string[] KenoLabels = {
+        null, null, "10из10", "9из10", "9из9", "8из10", "8из9", "8из8",
+        "7из10", "7из9", "7из8", "7из7", "6из10", "6из9", "6из8", "6из7", "6из6",
+        "5из10", "5из9", "5из8", "5из7", "5из6", "5из5", "4из7", "4из6", "4из5", "4из4",
+        "3из6", "3из5", "3из4", "3из3", "2из4", "2из3", "2из2", "1из1",
+        "0из10", "0из9", "0из8", "0из7", "4из10", "4из9", "4из8", "3из7", "1из2"
+    };
+
+    private static bool KenoPayoutShape(decimal[] amounts, int column, string parity)
+    {
+        int parityCode = parity == "EVEN" ? 44 : parity == "ODD" ? 45 : 46;
+        for (int code = 44; code <= KenoCategories; code++)
+            if (amounts[code - 1] > 0m && code != parityCode && code != 46 + column) return false;
+        return true;
+    }
+
+    private static decimal[] ReadKenoPayouts(object raw, int column, string parity)
+    {
+        // Only winning categories are listed. Missing slots mean "not reported".
+        var groups = Field(raw, "groupedCategories") as object[];
+        if (groups == null || groups.Length == 0 || groups.Length > 12) return null;
+        var amounts = new decimal[KenoCategories];
+        var seen = new bool[13];
+        decimal sum = 0m;
+        foreach (var group in groups)
+        {
+            object index = Field(group, "group");
+            var rows = Field(group, "categories") as object[];
+            if (!(index is int) || (int)index < 1 || (int)index > 12 || seen[(int)index] ||
+                rows == null || rows.Length == 0 || rows.Length > KenoCategories) return null;
+            seen[(int)index] = true;
+            foreach (var row in rows)
+            {
+                object code = Field(row, "number"), count = Field(row, "participants");
+                if (!(code is int) || (int)code < 1 || (int)code > KenoCategories || amounts[(int)code - 1] != 0m ||
+                    !(count is int) || (int)count <= 0 ||
+                    !KenoCategory((int)index, (int)code, column, parity, Field(Field(row, "title"), "ru") as string))
+                    return null;
+                decimal paid, total;
+                if (!Money(Field(row, "amount"), out paid) || paid <= 0m ||
+                    !Money(Field(row, "totalAmount"), out total) || total != paid * (int)count ||
+                    !CentsAgree(Field(row, "amountCents"), paid) || !CentsAgree(Field(row, "totalAmountCents"), total))
+                    return null;
+                amounts[(int)code - 1] = paid;
+                sum += total;
+            }
+        }
+        decimal expected;
+        return Money(Field(raw, "summPayed"), out expected) && expected == sum &&
+            CentsAgree(Field(raw, "summPayedCent"), expected) ? amounts : null;
+    }
+
+    private static bool CentsAgree(object cents, decimal amount)
+    {
+        return cents == null || ((cents is int || cents is long) && Convert.ToDecimal(cents, Culture) == amount * 100m);
+    }
+
+    private Draw ReadKenoDraw(int id, DateTime local, object[] parts, object raw)
+    {
+        if (parts.Length != 29) return null;
+        object structured = Field(Field(raw, "combination"), "structured");
+        var played = Field(structured, "played") as object[];
+        object column = Field(structured, "column");
+        string parity = Field(structured, "parity") as string;
+        if (played == null || played.Length != parts.Length || !(column is int)) return null;
+        var digits = new char[9];
+        for (int i = 0; i < digits.Length; i++)
+        {
+            string item = parts[i] as string;
+            if (!Digits(item, 1) && !(Digits(item, 2) && item[0] == '0')) return null;
+            digits[i] = item[item.Length - 1];
+            if (!Object.Equals(played[i], digits[i] - '0')) return null;
+        }
+        int[] numbers = ParseNumbers(parts.Skip(9).ToArray(), 20, 80);
+        if (numbers == null || !played.Skip(9).SequenceEqual(numbers.Cast<object>())) return null;
+        return MakeDraw(id, local, new string(digits), null, numbers, PositivePrice(Field(raw, "ticketPrice")),
+            ReadKenoPayouts(raw, (int)column, parity), column: (int)column, parity: parity);
+    }
+
+    private Draw ParseKenoLine(int id, DateTime local, string[] parts)
+    {
+        int column;
+        if (parts.Length != 8 || !Int32.TryParse(parts[4], NumberStyles.None, Culture, out column)) return null;
+        var numbers = ParseNumbers(parts[3].Split(','), 20, 80);
+        var price = PositivePrice(parts[6]);
+        if (parts[6].Length != 0 && !price.HasValue) return null;
+        decimal[] amounts = null;
+        if (parts[7].Length != 0)
+        {
+            string[] groups = parts[7].Split(',');
+            if (groups.Length != KenoCategories) return null;
+            amounts = new decimal[KenoCategories];
+            for (int i = 0; i < groups.Length; i++) if (!Money(groups[i], out amounts[i])) return null;
+            if (!KenoPayoutShape(amounts, column, parts[5])) return null;
+        }
+        return MakeDraw(id, local, parts[2], null, numbers, price, amounts, column: column, parity: parts[5]);
+    }
+
     private int[] ParseMainField(object[] parts)
     {
         if (IsPlus) return ParseNumbers(parts, plusSize, plusSize == 6 ? 45 : 36);
         if (bigSport) return ParseNumbers(parts, 5, 50);
+        if (challenge) return ParseNumbers(parts, 2, 26);
         if (paired) return ParseNumbers(parts, 4, 20);
         if (seven) return ParseNumbers(parts, 7, 49);
         return six ? ParseNumbers(parts, 6, 45) : ParseNumbers(parts);
@@ -620,6 +776,7 @@ internal sealed class StolotoTop3Archive : IDisposable
 
     private int[] ParseSecondField(object[] parts)
     {
+        if (challenge) return ParseNumbers(parts, 2, 26);
         return bigSport ? ParseNumbers(parts, 2, 10) : ParseNumbers(parts, 4, 20);
     }
 
@@ -662,9 +819,9 @@ internal sealed class StolotoTop3Archive : IDisposable
         try { return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete); }
         catch (IOException e)
         {
-            // Only the three packaged seeds have a resource fallback. Never replace
+            // Only packaged seeds have a resource fallback. Never replace
             // a user's cache, an inaccessible file or an explicitly disabled seed.
-            if (delta || seedPath == null || !(IsPlus || bigSport) ||
+            if (delta || seedPath == null || !(IsPlus || bigSport || hunt || challenge || keno) ||
                 !(e is FileNotFoundException || e is DirectoryNotFoundException)) throw;
             var embedded = typeof(StolotoTop3Archive).Assembly.GetManifestResourceStream(
                 "Seed." + Path.GetFileName(seedPath));
@@ -698,15 +855,16 @@ internal sealed class StolotoTop3Archive : IDisposable
                         else invalid++;
                         continue;
                     }
-                    if (line.Length > (paired ? 280 : (rapido || IsPlus) ? 240 : (all || six || seven) ? 180 : 64)) { invalid++; continue; }
+                    if (line.Length > (keno ? 1024 : paired ? 280 : (rapido || IsPlus) ? 240 : (all || six || seven) ? 180 : 64)) { invalid++; continue; }
                     var parts = line.Split('|');
                     int id;
                     DateTime when;
-                    if ((parts.Length < 3 || parts.Length > ((rapido || paired || IsPlus) ? 6 : (all || six || seven) ? 5 : 4)) ||
+                    if ((parts.Length < 3 || parts.Length > (keno ? 8 : (rapido || paired || IsPlus) ? 6 : (all || six || seven) ? 5 : 4)) ||
                         !Int32.TryParse(parts[0], NumberStyles.None, Culture, out id) ||
                         !DateTime.TryParseExact(parts[1], LocalFormat, Culture, DateTimeStyles.None, out when))
                     { invalid++; continue; }
-                    var draw = rapido ? ParseRapidoLine(id, when, parts) :
+                    var draw = keno ? ParseKenoLine(id, when, parts) :
+                        rapido ? ParseRapidoLine(id, when, parts) :
                         (all || six || seven || paired || IsPlus) ? ParseNumberLine(id, when, parts) :
                         MakeDraw(id, when, parts[2], parts.Length == 4 && parts[3] != "" ? parts[3] : null);
                     if (draw == null) { invalid++; continue; }
@@ -769,7 +927,7 @@ internal sealed class StolotoTop3Archive : IDisposable
             response.EnsureSuccessStatusCode();
             var text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
-            object root = new JavaScriptSerializer { MaxJsonLength = 1024 * 1024, RecursionLimit = 32 }.DeserializeObject(text);
+            object root = new JavaScriptSerializer { MaxJsonLength = (keno ? 2 : 1) * 1024 * 1024, RecursionLimit = 32 }.DeserializeObject(text);
             var rows = Field(root, "draws") as object[];
             if ((Field(root, "requestStatus") as string) != "success" || rows == null || rows.Length > PageSize)
                 throw new InvalidDataException();
@@ -782,7 +940,7 @@ internal sealed class StolotoTop3Archive : IDisposable
                 if (!Object.Equals(Field(raw, "completed"), true) || (Field(raw, "status") as string) != "COMPLETED")
                     continue;
                 object number = Field(raw, "number");
-                if ((paired || seven || IsPlus) && number is string)
+                if ((paired || seven || IsPlus || keno) && number is string)
                 {
                     int parsed;
                     var textId = (string)number;
@@ -807,7 +965,8 @@ internal sealed class StolotoTop3Archive : IDisposable
                 }
                 Draw draw;
                 var local = when.ToOffset(Moscow).DateTime;
-                if (rapido)
+                if (keno) draw = ReadKenoDraw((int)number, local, parts, raw);
+                else if (rapido)
                 {
                     if (parts.Length != 9) throw new InvalidDataException();
                     var numbers = ParseNumbers(parts.Take(8).ToArray(), 8, 20);
@@ -821,8 +980,8 @@ internal sealed class StolotoTop3Archive : IDisposable
                 }
                 else if (all || six || seven || paired || IsPlus)
                 {
-                    int firstSize = IsPlus ? plusSize : bigSport ? 5 : paired ? 4 : parts.Length;
-                    int extra = IsPlus ? 1 : bigSport ? 2 : paired ? 4 : 0;
+                    int firstSize = IsPlus ? plusSize : bigSport ? 5 : challenge ? 2 : paired ? 4 : parts.Length;
+                    int extra = IsPlus ? 1 : (bigSport || challenge) ? 2 : paired ? 4 : 0;
                     if (parts.Length != firstSize + extra) throw new InvalidDataException();
                     // Validate uniqueness within each field, never across the two fields.
                     var numbers = ParseMainField(extra == 0 ? parts : parts.Take(firstSize).ToArray());

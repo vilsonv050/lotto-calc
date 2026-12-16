@@ -1,0 +1,101 @@
+/* КЕНО · синий фон и бирюзовые цифры в цвет официального знака. */
+:root {
+  --page:#101225;--panel:#1a1e36;--focus-panel:#20284a;--inset:#262b49;
+  --accent-edge:#406797;--quiet:#d7e3ff;--muted:#b4bfdf;--line:#343c60;
+  --link:#62eeff;--control:#232941;--edge:#4c587e;--wash:#183c59;
+  --violet:#5ee9ff;--violet-hot:#98f4ff;--hover:#313955;--hover-row:#232b4b;
+  --orange:#9a95ff;--blue:#36d4ff;--warm-ink:#dad0ff;--warm-bg:#372f62;
+  --status:#6de9ff;--button-text:#12162d;
+}
+:root[data-theme=light] {
+  --page:#f4f6fd;--panel:white;--focus-panel:#f3faff;--inset:#eef1fb;
+  --accent-edge:#90bfda;--quiet:#3c496b;--muted:#515e7c;--line:#dbe0f2;
+  --link:#075995;--control:white;--edge:#bcc9e1;--wash:#d1f6ff;
+  --violet:#4edcf7;--violet-hot:#8bf2ff;--hover:#dcf4ff;--hover-row:#eff7ff;
+  --orange:#6451d8;--blue:#107cb1;--warm-ink:#4b3393;--warm-bg:#ece6ff;
+  --ink:#151e37;--status:#106b8c;
+}
+header { background:#1f0095; color:white }
+header .mast { gap:16px; padding-block:14px }
+.mast .brand { gap:18px }
+.mast .game-logo { width:clamp(142px,15vw,184px);height:auto }
+.identity { display:grid;border-left:1px solid #6b5bca;padding-left:17px;font-size:12px;font-weight:600 }
+.identity .operator-logo { filter:brightness(0) invert(1);width:104px;height:auto }
+.summary>div { padding-inline:15px;border-color:#6b5bca }
+.summary>div:first-child { padding-left:0 }
+.summary>div:last-child { padding-right:0 }
+.summary small { color:#e7e4ff;font-weight:600 }
+.summary #latest-digits { display:grid;grid-template-columns:repeat(10,25px);gap:3px }
+.summary #latest-digits b { width:25px;height:25px;font-size:12px;background:#100753;color:#8efaff;box-shadow:none;border-radius:50%;margin:0;grid-column:auto;grid-row:auto }
+#refresh { background:#100753;border-color:#100753;color:#fff }
+#refresh svg { color:#65f4ff }
+#refresh:hover { background:#3523b6 }
+nav { background:#191c34;border-color:#33395b }
+.tabs { padding-block:10px }
+#theme,#log-count { background:#343956;color:white }
+.tabs button:not(:disabled):hover { background:#343956 }
+.tabs button[aria-current],.tabs button[aria-current]:not(:disabled):hover,.horizons .current>* { color:#12162d }
+.tabs button[aria-current] #log-count { background:#161b39;color:white }
+.heat,.pick-grid { display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px }
+.heat .cell { padding:4px 1px 8px;min-width:0 }
+.heat .cell b { font-size:16px }
+.heat .cell span { font-size:12px }
+.heat .cell[aria-pressed=true],.heat .cell[aria-pressed=true]:hover {
+ background:var(--wash);border-color:var(--blue);box-shadow:0 0 0 1px var(--blue) inset }
+.cell[aria-pressed=true] b,.cell[aria-pressed=true] span { color:var(--link) }
+.cell[aria-pressed=true] i { background:var(--blue) }
+.pick-grid button { min-width:0;font-size:16px;padding:8px 0;border-radius:10px }
+.keno-grid { display:grid;grid-template-columns:minmax(0,1.8fr) minmax(292px,1fr);gap:16px;align-items:start }
+.keno-grid>.panel { min-width:0;align-self:stretch;margin-bottom:0 }
+#content>.keno-grid { margin-bottom:16px }
+.keno-grid .metrics { grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:18px 0 }
+.keno-grid .metrics b { overflow-wrap:anywhere }
+.keno-balls { display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:700 }
+.keno-balls b { display:grid;place-items:center;min-width:36px;height:36px;border:1px solid var(--edge);background:var(--inset);border-radius:50% }
+#prediction { margin:16px 0 12px;color:var(--link);font-size:20px }
+#prediction b { border:2px solid var(--blue);background:var(--wash);color:var(--ink);height:40px;width:40px }
+.keno-grid .side-label { margin-top:17px;color:var(--muted);font-size:14px }
+.keno-grid .combination { font-size:28px;letter-spacing:.08em;font-weight:700;color:var(--link);font-variant-numeric:tabular-nums }
+.keno-grid .selection { display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 }
+.keno-grid button[aria-pressed=true]:not(.cell),.keno-grid button[aria-pressed=true]:not(.cell):hover { color:#10142c;background:var(--violet);border-color:var(--violet) }
+.keno-grid .col-buttons { display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:10px 0 }
+.keno-grid .col-buttons button { padding:9px 0;min-width:0 }
+.keno-archive { display:grid;grid-template-columns:repeat(10,24px);gap:3px }
+.keno-archive b { display:grid;place-items:center;background:var(--inset);color:var(--ink);font-size:12px;height:24px;border-radius:50% }
+.keno-archive .match { background:var(--violet);color:#10142c }
+.keno-flex { display:flex;flex-wrap:wrap;align-items:center;gap:10px }
+.keno-flex input { min-width:0;max-width:100% }
+.keno-flex #search { flex:1 1 270px;min-width:140px }
+.keno-order { display:flex;align-items:center;gap:6px;font-size:14px }
+.keno-order input { width:16px;height:16px;accent-color:var(--blue) }
+#events td:first-child .link { text-align:left }
+#events tr.active { background:var(--wash) }
+.keno-gap { margin-top:16px }
+.keno-divider { margin-top:16px;padding-top:16px;border-top:1px solid var(--line) }
+.keno-label { display:block;font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 6px }
+#ticket-number { width:155px }
+#ticket-result { color:var(--link);font-weight:600 }
+.keno-methods button { white-space:normal }
+@media(max-width:1110px) {
+  .mast .brand { gap:10px }
+  .summary>div { padding-inline:10px }
+  .summary #latest-digits { grid-template-columns:repeat(10,22px);gap:2px }
+  .summary #latest-digits b { width:22px;height:22px;font-size:11px }
+  .identity .operator-logo { width:88px }
+  .keno-grid { grid-template-columns:minmax(0,1.65fr) minmax(256px,1fr) }
+  .heat .cell span { font-size:11px }
+}
+@media(min-width:821px) and (max-width:980px) {
+  .mast .identity { display:none }
+  .mast .game-logo { width:118px }
+  header .mast { gap:8px }
+}
+@media(max-width:935px) { .keno-grid { grid-template-columns:1fr } }
+@media(max-width:820px) { .summary #latest-digits { grid-template-columns:repeat(10,20px) } .summary #latest-digits b { width:20px;height:20px;font-size:10px } }
+@media(max-width:625px) {
+  .heat,.pick-grid,.keno-grid .col-buttons { grid-template-columns:repeat(5,minmax(0,1fr)) }
+  .summary #latest-digits { grid-template-columns:repeat(5,22px) }
+  .keno-grid .combination { font-size:22px }
+  #prediction b { height:32px;width:32px;font-size:15px }
+  #period { max-width:192px }
+}

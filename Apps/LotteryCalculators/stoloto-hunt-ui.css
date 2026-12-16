@@ -1,0 +1,72 @@
+/* Два независимых поля используют общую сетку stoloto-four-ui.css. */
+:root {
+  --focus-panel:#2a2022; --accent-edge:#7e3b39; --wash:#522829;
+  --link:#ffa49c; --violet:#ff796a; --violet-hot:#ff998b;
+  --blue:#f76456; --status:#ff998b;
+}
+:root[data-theme=light] {
+  --focus-panel:#fff5f3; --accent-edge:#edb3ac; --wash:#ffdfdb;
+  --link:#9f271e; --blue:#c22d21; --status:#ad261b; --hover:#ffe8e5; --hover-row:#fff6f5;
+}
+:root:has([data-design=challenge]) {
+  --focus-panel:#15282e; --accent-edge:#2d6470; --wash:#14444f;
+  --link:#8ce4f6; --violet:#5edaf4; --violet-hot:#9aebff;
+  --blue:#52cce8; --status:#59e2ed; --orange:#ff809e; --warm-ink:#ffb4c6; --warm-bg:#502331;
+}
+:root[data-theme=light]:has([data-design=challenge]) {
+  --focus-panel:#f1fcff; --accent-edge:#8adbe9; --wash:#cef3fc;
+  --link:#055972; --blue:#05839d; --status:#046b84; --hover:#dffaff; --hover-row:#f0fbff;
+  --orange:#be1a4c; --warm-ink:#99163c; --warm-bg:#ffe2eb;
+}
+:root:has([data-design=simple]) {
+  --focus-panel:#292718; --accent-edge:#746b31; --wash:#4c4214;
+  --link:#ffeb74; --violet:#ffe200; --violet-hot:#ffeb62;
+  --blue:#e4c900; --status:#ffe200; --orange:#63d5ea; --warm-ink:#a1eaff; --warm-bg:#183c4d;
+}
+:root[data-theme=light]:has([data-design=simple]) {
+  --focus-panel:#fffcec; --accent-edge:#e9d468; --wash:#fff2ad;
+  --link:#715400; --blue:#ac8100; --status:#816400; --hover:#fff4b7; --hover-row:#fffceb;
+  --orange:#008399; --warm-ink:#00556d; --warm-bg:#caf6ff;
+}
+header { background:#211b1e; color:#fff; border-top:4px solid #d03b2f }
+.identity,.summary>div { border-color:#694145 }
+.identity,.summary small { color:#f9e3e3 }
+.identity .operator-logo { filter:brightness(0) invert(1) }
+.summary .digits b,.summary .digits b:last-child { background:#ffc2bb; color:#401510; box-shadow:inset 0 -3px #d66e62 }
+.summary .digits b:nth-child(n+5) { color:#292119; background:#ffe066; box-shadow:inset 0 -3px #be9214 }
+#refresh { background:#393137; border-color:#8d6364 }
+#refresh:hover { background:#574048; border-color:#bf8784 }
+[data-design=challenge] header { background:#141418; border-color:#39d4eb }
+[data-design=challenge] .identity,[data-design=challenge] .summary>div { border-color:#305760 }
+[data-design=challenge] .identity,[data-design=challenge] .summary small { color:#d5eff4 }
+[data-design=challenge] .summary .digits b { color:#032a3d; background:#94eaff; box-shadow:inset 0 -3px #11a6c8 }
+[data-design=challenge] .summary .digits b:nth-child(n+3) { color:#4b0d1e; background:#ffadc0; box-shadow:inset 0 -3px #d54b71; border-radius:30% }
+[data-design=challenge] #refresh { background:#182f39; border-color:#33778b }
+[data-design=challenge] #refresh:hover { background:#204756 }
+[data-design=challenge] #refresh svg { color:#87dfff }
+[data-design=challenge] .field-two .pick-grid button[aria-pressed=true] { background:#ff98b3 }
+[data-design=simple] header { background:#ffe200; border-color:#ffe200; color:#171915 }
+[data-design=simple] .identity,[data-design=simple] .summary>div { border-color:#b7a213 }
+[data-design=simple] .identity,[data-design=simple] .summary small { color:#272124 }
+[data-design=simple] .identity .operator-logo { filter:brightness(0) }
+[data-design=simple] .summary .digits b { color:#fff; background:#24262b; box-shadow:inset 0 -3px #07080a }
+[data-design=simple] .summary .digits b:nth-child(n+3) { color:#152a33; background:#96edff; border-radius:30%; box-shadow:inset 0 -3px #25acc7 }
+[data-design=simple] #refresh { background:#24262b; border-color:#24262b }
+[data-design=simple] #refresh:hover { background:#373a40 }
+[data-design=simple] .field-two .pick-grid button[aria-pressed=true] { background:#79e0f6 }
+[data-game=stolotochallenge] .picks b:nth-child(3) { margin-left:6px }
+[data-game=stolotochallenge] #prediction .picks { grid-template-columns:repeat(4,minmax(0,1fr)); max-width:245px }
+[data-game=stolotochallenge] .heat,[data-game=stolotochallenge] .pick-grid { grid-template-columns:repeat(13,minmax(0,1fr)); gap:5px }
+.design-picker { font-weight:500; color:var(--quiet) }
+.design-picker select { padding-block:5px; font-size:13px }
+.finance-controls { margin:12px 0 }
+@media(max-width:1180px) {
+  [data-game=stolotochallenge] .heat,[data-game=stolotochallenge] .pick-grid { grid-template-columns:repeat(9,minmax(0,1fr)) }
+}
+@media(max-width:650px) {
+  [data-game=stolotochallenge] .heat,[data-game=stolotochallenge] .pick-grid { grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px }
+}
+@media(max-width:460px) {
+  [data-game=stolotochallenge] .heat { grid-template-columns:repeat(5,minmax(0,1fr)) }
+  .design-picker { flex-wrap:wrap; gap:4px }
+}
