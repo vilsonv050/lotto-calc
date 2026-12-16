@@ -11,6 +11,7 @@
 
     Карта путей (маски внутри Apps/LotteryCalculators)
       rapido-start  stolotorapido*, архив stoloto-rapido-start, тесты *Rapido*
+      rapido-drive  stolotodrive*, архив stoloto-rapido-drive, тесты *Drive*
       stoloto-top3  stoloto3*, архив stoloto-top3, тесты *StolotoTop3*
       stoloto-all   stolotoall*, архив stoloto-all, тесты *StolotoAll*
       top12         top.html, архив top12
@@ -36,7 +37,7 @@
 param(
     [Alias('RepoRoot', 'Repository')]
     [string] $RepositoryRoot,
-    [ValidateSet('rapido-start','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')]
+    [ValidateSet('rapido-start','rapido-drive','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')]
     [string] $Calculator,
     [switch] $BaseOnly
 )
@@ -202,11 +203,13 @@ function Get-PathOwner([string] $Path) {
     switch -Regex ($Path) {
         '^Scripts/DrawArchives/([^/]+)/archive\.txt$' {
             if ($Matches[1] -eq 'stoloto-rapido-start') { return 'rapido-start' }
-            if ($Matches[1] -in $gameNames -and $Matches[1] -ne 'rapido-start') { return $Matches[1] }
+            if ($Matches[1] -eq 'stoloto-rapido-drive') { return 'rapido-drive' }
+            if ($Matches[1] -in $gameNames -and $Matches[1] -notin @('rapido-start','rapido-drive')) { return $Matches[1] }
             return 'unknown'
         }
         '^Scripts/! (Центр Сумма Фортуны !\.html|Калькулятор Сумма Фортуны\.html|Архив Сумма Фортуны\.txt)$' { return 'fortune' }
         '^Scripts/! Калькулятор (Восьмерки\.html|Восьмёрки/.*)$' { return 'eights' }
+        '^Apps/LotteryCalculators/stolotodrive[^/]*$' { return 'rapido-drive' }
         '^Apps/LotteryCalculators/stolotorapido[^/]*$' { return 'rapido-start' }
         '^Apps/LotteryCalculators/stoloto3[^/]*$' { return 'stoloto-top3' }
         '^Apps/LotteryCalculators/stolotoall[^/]*$' { return 'stoloto-all' }
@@ -216,6 +219,7 @@ function Get-PathOwner([string] $Path) {
         '^Apps/LotteryCalculators/trilogy\.html$' { return 'trilogy' }
         '^Apps/LotteryCalculators/((math|generator|ui|help)(\.test)?\.mjs|styles\.css)$' { return 'pair' }
         '^Apps/LotteryCalculators/(launch\.ps1|server\.mjs|Start\.cmd)$' { return 'common' }
+        '^Apps/FortuneCollector/tests/[^/]*Drive[^/]*$' { return 'rapido-drive' }
         '^Apps/FortuneCollector/tests/[^/]*Rapido[^/]*$' { return 'rapido-start' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoTop3[^/]*$' { return 'stoloto-top3' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoAll[^/]*$' { return 'stoloto-all' }
@@ -253,9 +257,9 @@ function Read-ServerSnapshot {
     return @{ Hash = $mainHash; Versions = $versions; Latest = [string]$latestTag }
 }
 
-$gameNames = @('rapido-start','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')
+$gameNames = @('rapido-start','rapido-drive','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')
 $families = @{
-    stoloto = @('rapido-start','stoloto-top3','stoloto-all')
+    stoloto = @('rapido-start','rapido-drive','stoloto-top3','stoloto-all')
     pair = @('top12','trilogy')
     eights = @('big8','great8','super8','bank8')
 }

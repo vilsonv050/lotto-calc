@@ -18,14 +18,19 @@ internal sealed class LotteryCalculatorWindow : Form
     {
         { "/stolotoall.html", "text/html; charset=utf-8" },
         { "/stolotorapido.html", "text/html; charset=utf-8" },
+        { "/stolotodrive.html", "text/html; charset=utf-8" },
         { "/stolotoall.mjs", "text/javascript; charset=utf-8" },
         { "/stolotorapido.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotodrive.mjs", "text/javascript; charset=utf-8" },
         { "/stolotoall-math.mjs", "text/javascript; charset=utf-8" },
         { "/stolotorapido-math.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotodrive-math.mjs", "text/javascript; charset=utf-8" },
         { "/stolotoall-logo.svg", "image/svg+xml" },
         { "/stolotorapido-logo.png", "image/png" },
+        { "/stolotodrive-logo.png", "image/png" },
         { "/stolotoall.css", "text/css; charset=utf-8" },
         { "/stolotorapido.css", "text/css; charset=utf-8" },
+        { "/stolotodrive.css", "text/css; charset=utf-8" },
         { "/stoloto-common.mjs", "text/javascript; charset=utf-8" },
         { "/stoloto3.html", "text/html; charset=utf-8" },
         { "/stoloto3.mjs", "text/javascript; charset=utf-8" },
@@ -71,7 +76,7 @@ internal sealed class LotteryCalculatorWindow : Form
         }
         else if (IsStoloto(game))
         {
-            BackColor = game == "stolotorapido" ? Color.FromArgb(8, 24, 29) : game == "stolotoall" ? Color.Black : Color.FromArgb(11, 10, 18);
+            BackColor = game == "stolotodrive" ? Color.FromArgb(22, 18, 19) : game == "stolotorapido" ? Color.FromArgb(8, 24, 29) : game == "stolotoall" ? Color.Black : Color.FromArgb(11, 10, 18);
             view.DefaultBackgroundColor = BackColor;
         }
         Width = 1200;
@@ -87,13 +92,14 @@ internal sealed class LotteryCalculatorWindow : Form
         Controls.Add(view);
     }
 
-    internal static readonly string[] StolotoKeys = { "stoloto3", "stolotoall", "stolotorapido" };
+    internal static readonly string[] StolotoKeys = { "stoloto3", "stolotoall", "stolotorapido", "stolotodrive" };
     internal static bool IsStoloto(string key) { return Array.IndexOf(StolotoKeys, key) >= 0; }
     internal static readonly string[] Eights = { "super8", "great8", "big8", "bank8" };
     private static readonly Dictionary<string, string> Titles = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         { "stoloto3", "Топ-3" }, { "stolotoall", "Всё или ничего" },
-        { "stolotorapido", "Рапидо Старт" }, { "top", "Топ 12х24" }, { "trilogy", "Трилогия" },
+        { "stolotorapido", "Рапидо Старт" }, { "stolotodrive", "Рапидо Драйв" },
+        { "top", "Топ 12х24" }, { "trilogy", "Трилогия" },
         { "super8", "Супер 8" }, { "great8", "Великолепная 8" },
         { "big8", "Большая 8" }, { "bank8", "Накопительная 8" }
     };
@@ -154,10 +160,11 @@ internal sealed class LotteryCalculatorWindow : Form
             !uri.IsDefaultPort || uri.UserInfo.Length != 0) return;
         if (IsStoloto(game))
         {
-            string slug = game == "stolotorapido" ? "rapido2" : game == "stolotoall" ? "vin" : "top-3";
+            string slug = game == "stolotodrive" ? "rapidodrive" : game == "stolotorapido" ? "rapido2" : game == "stolotoall" ? "vin" : "top-3";
             bool official = uri.Host == "www.stoloto.ru" && (slug == "top-3"
                 ? (uri.AbsolutePath == "/new/top-3/archive" || uri.AbsolutePath == "/new/top-3/rules")
                 : (uri.AbsolutePath == "/" + slug || uri.AbsolutePath == "/" + slug + "/archive"));
+            if (game == "stolotodrive" && uri.Host == "www.stoloto.ru" && uri.AbsolutePath == "/rapido-drive/archive") official = true;
             bool source = uri.Host == "www.lotonews.ru" && uri.AbsolutePath == "/draws/archive/" + slug;
             if (uri.Query.Length != 0 || !(official || source)) return;
         }
@@ -613,7 +620,8 @@ internal sealed class LotteryCalculatorWindow : Form
 
     private async Task<object> VerifyRapidoAsync(string directory)
     {
-        const string probe = @"(() => {
+        bool drive = game == "stolotodrive";
+        string probe = @"(() => {
             const el = id => document.getElementById(id);
             if (el('archive-status')?.dataset.state === 'error') return {error: el('warning').textContent};
             if (el('archive-status')?.dataset.state !== 'ready') return null;
@@ -625,10 +633,13 @@ internal sealed class LotteryCalculatorWindow : Form
                 };
                 const count=Number(el('archive-state').dataset.count);
                 const last=Number(el('archive-state').dataset.latest);
-                check(document.body.dataset.game==='stolotorapido' && count>=15000 && last>=190378,'archive');
+                const drive=" + (drive ? "true" : "false") + @";
+                const prefix=drive?'fc.stoloto.rapido.drive.v1.':'fc.stoloto.rapido.start.v1.';
+                check(document.body.dataset.game===(drive?'stolotodrive':'stolotorapido') &&
+                    count>=15000 && last>=(drive?29003:190378),'archive');
                 const nodes = selector => [...document.querySelectorAll(selector)];
                 const action = name => document.querySelector('button[data-action='+name+']');
-                const stored = key => JSON.parse(localStorage.getItem('fc.stoloto.rapido.start.v1.'+key)||'[]');
+                const stored = key => JSON.parse(localStorage.getItem(prefix+key)||'[]');
                 const valid = x => x.numbers.length===8 && new Set(x.numbers).size===8 &&
                     x.numbers.every(n=>Number.isInteger(n)&&n>=1&&n<=20) && [1,2,3,4].includes(x.bonus);
                 const same = (a,b) => valid(a) && valid(b) && a.bonus===b.bonus && a.numbers.every(x=>b.numbers.includes(x));
@@ -645,7 +656,7 @@ internal sealed class LotteryCalculatorWindow : Form
                 const initialTheme=document.documentElement.dataset.theme;
                 el('theme').click();
                 check(initialTheme!==document.documentElement.dataset.theme &&
-                    localStorage.getItem('fc.stoloto.rapido.start.v1.theme')===document.documentElement.dataset.theme,'theme');
+                    localStorage.getItem(prefix+'theme')===document.documentElement.dataset.theme,'theme');
                 el('theme').click();
                 check(initialTheme===document.documentElement.dataset.theme,'restore theme');
                 document.querySelector('.heat .cell[data-event=number_7]').click();
@@ -683,6 +694,14 @@ internal sealed class LotteryCalculatorWindow : Form
                 document.querySelector('[data-bonus]').click();
                 check(picked().bonus===1 && picked().numbers.includes(1),'independent bonus');
                 check(nodes('#distribution tbody tr').length===18,'distribution');
+                if(drive){
+                    check(el('distribution').textContent.includes('75 ₽'),'Drive tariff');
+                    change('system-main',9);
+                    change('system-bonus',2);
+                    check(el('system-summary').dataset.lines==='18' && el('system-summary').dataset.cost==='1350','expanded cost');
+                    change('system-main',8);
+                    change('system-bonus',1);
+                }
                 if(!action('save-set').disabled)action('save-set').click();
                 check(action('save-set').disabled && stored('sets').some(x=>same(x,picked())),'saved set and duplicate guard');
                 el('tab-archive').click();
@@ -691,6 +710,14 @@ internal sealed class LotteryCalculatorWindow : Form
                 check(found.length===1 && Number(found[0].dataset.drawId)===last,'search');
                 nodes('#archive-rows [data-draw]')[0].click();
                 check(nodes('#archive-rows .tag').length===9,'published payouts');
+                if(drive){
+                    action('clear-query').click();
+                    change('period','previous');
+                    check(Number(nodes('#archive-rows [data-draw-id]')[0].dataset.drawId)===20951,'previous series');
+                    change('period','current');
+                    check(el('selection').textContent.includes('20952'),'current series');
+                    change('period','300');
+                }
                 change('search','','input');
                 change('bonus-filter',2);
                 check(nodes('#archive-rows .bonus').length && nodes('#archive-rows .bonus').every(x=>x.textContent==='2'),'bonus filter');
@@ -713,7 +740,7 @@ internal sealed class LotteryCalculatorWindow : Form
                 return {game:document.body.dataset.game,count,last,tested,forecast,verified:['logos','theme','analysis','forecast','backtest','journal','sets','independent fields','distribution','payouts','bonus filter','search','period','help']};
             } catch(e) {return {error:String(e)};}
         })()";
-        return await VerifyNumberPageAsync(directory, probe, "rapido");
+        return await VerifyNumberPageAsync(directory, probe, drive ? "drive" : "rapido");
     }
 
     private async Task<object> VerifyNumberPageAsync(string directory, string probe, string prefix)
@@ -769,7 +796,7 @@ internal sealed class LotteryCalculatorWindow : Form
     {
         if (game == "stoloto3") return await VerifyTop3Async(directory);
         if (game == "stolotoall") return await VerifyAllAsync(directory);
-        if (game == "stolotorapido") return await VerifyRapidoAsync(directory);
+        if (game == "stolotorapido" || game == "stolotodrive") return await VerifyRapidoAsync(directory);
         if (IsEight(game)) return await VerifyEightAsync();
         var core = view.CoreWebView2;
         var archiveDeadline = DateTime.UtcNow.AddSeconds(35);

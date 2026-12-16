@@ -17,7 +17,9 @@ using System.Web.Script.Serialization;
 internal sealed class StolotoTop3Archive : IDisposable
 {
     private readonly string key, title, feed;
-    private readonly bool all, rapido;
+    private readonly bool all, rapido, drive;
+    // The hyphenated feed covers both sides of the 20951/20952 transition.
+    private const string DriveFeed = "rapido-drive";
     private readonly int firstDraw;
     private readonly DateTime epoch;
     private const int PageSize = 50;
@@ -127,15 +129,16 @@ internal sealed class StolotoTop3Archive : IDisposable
     internal StolotoTop3Archive(string settingsDirectory, string seedDirectory, HttpMessageHandler handler,
         string game = "stoloto3")
     {
-        if (game != "stoloto3" && game != "stolotoall" && game != "stolotorapido") throw new ArgumentOutOfRangeException("game");
+        if (game != "stoloto3" && game != "stolotoall" && game != "stolotorapido" && game != "stolotodrive") throw new ArgumentOutOfRangeException("game");
         key = game;
         all = game == "stolotoall";
-        rapido = game == "stolotorapido";
-        title = rapido ? "«Рапидо Старт»" : all ? "«Всё или ничего»" : "«Топ-3»";
-        firstDraw = rapido ? 175379 : all ? 181086 : 267756;
-        epoch = rapido ? new DateTime(2026, 3, 23) : all ? new DateTime(2026, 8, 5) : new DateTime(2026, 9, 8);
-        feed = FeedRoot + (rapido ? "rapido2" : all ? "vin" : "top-3") + "&count=" + PageSize.ToString(Culture) + "&page=1";
-        string file = rapido ? "stoloto-rapido-start" : all ? "stoloto-all" : "stoloto-top3";
+        drive = game == "stolotodrive";
+        rapido = drive || game == "stolotorapido";
+        title = drive ? "«Рапидо Драйв»" : rapido ? "«Рапидо Старт»" : all ? "«Всё или ничего»" : "«Топ-3»";
+        firstDraw = drive ? 14004 : rapido ? 175379 : all ? 181086 : 267756;
+        epoch = drive ? new DateTime(2025, 8, 9) : rapido ? new DateTime(2026, 3, 23) : all ? new DateTime(2026, 8, 5) : new DateTime(2026, 9, 8);
+        feed = FeedRoot + (drive ? DriveFeed : rapido ? "rapido2" : all ? "vin" : "top-3") + "&count=" + PageSize.ToString(Culture) + "&page=1";
+        string file = drive ? "stoloto-rapido-drive" : rapido ? "stoloto-rapido-start" : all ? "stoloto-all" : "stoloto-top3";
         if (String.IsNullOrEmpty(settingsDirectory))
             settingsDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "FortuneCollector");
@@ -250,10 +253,12 @@ internal sealed class StolotoTop3Archive : IDisposable
                             int to = FindGap(state, nextGap);
                             if (to < state.Floor) { nextGap = 0; break; }
                             int from = Math.Max(state.Floor, to - PageSize + 1);
-                            nextGap = from - 1;
+                            if (!drive) nextGap = from - 1;
                             string url = feed + "&from=" + from.ToString(Culture) + "&to=" + to.ToString(Culture);
                             foreach (var draw in await FetchAsync(url, from, to, deadline.Token).ConfigureAwait(false))
                                 changed |= state.Merge(draw, true);
+                            // Drive retries failed requests at the same range, including the series boundary.
+                            if (drive) nextGap = from - 1;
                         }
                     }
                 }
@@ -561,7 +566,7 @@ internal sealed class StolotoTop3Archive : IDisposable
             foreach (var raw in rows)
             {
                 string game = Field(raw, "game") as string;
-                if (rapido ? game != "rapido2" : all ? game != "vin" && game != "1224" : game != "top3" && game != "top-3")
+                if (rapido ? game != (drive ? DriveFeed : "rapido2") : all ? game != "vin" && game != "1224" : game != "top3" && game != "top-3")
                     throw new InvalidDataException();
                 if (!Object.Equals(Field(raw, "completed"), true) || (Field(raw, "status") as string) != "COMPLETED")
                     continue;

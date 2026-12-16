@@ -1,0 +1,39 @@
+/* «Рапидо Драйв» — оранжевый знак и контрастный графитовый фон.
+   Геометрия элементов общая с двумя полями «Рапидо Старт». */
+:root {
+  --page:#161213; --panel:#231f20; --focus-panel:#2d2420; --inset:#352e2b;
+  --accent-edge:#614230; --quiet:#f4e9e0; --muted:#c6b7b0; --line:#463a34;
+  --link:#ffb56a; --control:#322b29; --edge:#5a4a41; --wash:#462d1b;
+  --violet:#b34506; --violet-hot:#c44b02; --hover:#49382f; --hover-row:#362b26;
+  --orange:#ff8b29; --blue:#ff8a2c; --warm-ink:#ffb067; --warm-bg:#512a0b; --status:#ff9725;
+}
+:root[data-theme=light] {
+  --page:#f7f4f1; --panel:#fff; --focus-panel:#fffbf6; --line:#e6ddd6;
+  --accent-edge:#eac8a7; --quiet:#524239; --muted:#65554d; --edge:#d8cabf;
+  --link:#9a3900; --warm-ink:#8f3300; --warm-bg:#ffecd9; --inset:#f3eeea;
+  --blue:#de6808; --orange:#d45900; --wash:#ffefdd; --hover:#f8eadd;
+  --hover-row:#fff6ee; --ink:#2c231f; --status:#b34300;
+}
+header,nav { background:#151313 }
+.identity,.summary>div { border-color:#4c403b }
+.identity,.summary small { color:#e7d9d2 }
+#log-count,#theme { background:#423531 }
+#refresh { background:#392b24; border-color:#684632; color:#fff }
+#refresh:hover,.tabs button:not(:disabled):hover { background:#4d372c }
+.tabs button[aria-current],.tabs button[aria-current]:not(:disabled):hover {
+  background:#ff8a24; color:#271400
+}
+.tabs button[aria-current] #log-count { background:#552a0c; color:white }
+.summary .digits b { background:#fff6ef; color:#342114; box-shadow:inset 0 -3px 0 #f7a963 }
+.summary .digits b:last-child { background:#ff831f; color:#211100; box-shadow:inset 0 -3px #d96706 }
+.pick-grid button[aria-pressed=true] { box-shadow:inset 0 -3px #852a00 }
+.field-two .pick-grid button[aria-pressed=true] { background:#ff9f3f; color:#311701; box-shadow:inset 0 -3px #c96205 }
+.picks b.bonus,#prediction b.bonus { color:#281200; background:#ffab57; border-color:#ffa345 }
+.picks b.bonus.match { color:#281200; background:#ffb060; box-shadow:inset 0 0 0 2px #a54700 }
+.heat .cell[aria-pressed=true] { border-color:var(--orange) }
+.heat .cell[aria-pressed=true] i { background:var(--warm-ink) }
+.system .metrics { grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:18px 0 10px }
+.system .metrics b { font-size:clamp(17px,2vw,24px); overflow-wrap:anywhere }
+.system .metrics>div:first-child b,.system .metrics>div:nth-child(2) b { color:var(--link) }
+@media(max-width:850px) { .system .metrics { grid-template-columns:1fr 1fr } }
+@media(max-width:450px) { #period { max-width:208px } }

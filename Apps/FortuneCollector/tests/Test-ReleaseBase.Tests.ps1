@@ -91,7 +91,14 @@ try {
     Assert-Guard 'Выбор игры обязателен' 2 '-Calculator' ''
     Assert-Guard 'Номер уже опубликован' 1 'fortune-collector-v1.3.10'
     Set-FixtureFile $client $version '1.3.11'
+    $driveFiles = @('Apps/LotteryCalculators/stolotodrive.mjs','Scripts/DrawArchives/stoloto-rapido-drive/archive.txt',
+        'Apps/FortuneCollector/tests/Test-StolotoDriveArchive.ps1')
+    foreach ($f in $driveFiles) { Set-FixtureFile $client $f 'drive' }
+    Assert-Guard 'Драйв получает свою игровую страницу и архив' 0 $driveFiles[1] 'rapido-drive'
+    Assert-Guard 'Старт не принимает файлы Драйва' 1 $driveFiles[0]
+    foreach ($f in $driveFiles) { Remove-Item -LiteralPath (Join-Path $client $f) }
     Set-FixtureFile $client $own 'rapido'
+    Assert-Guard 'Драйв не принимает файлы Старта' 1 $own 'rapido-drive'
     Set-FixtureFile $client $personalSeed 'seed'
     Set-FixtureFile $client $common 'shared'
     Set-FixtureFile $client 'Apps/FortuneCollector/tests/Test-RapidoArchive.ps1' 'test'
