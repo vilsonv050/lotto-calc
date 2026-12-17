@@ -34,6 +34,9 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotocombo.html", "text/html; charset=utf-8" },
         { "/stolotochange.html", "text/html; charset=utf-8" },
         { "/stolotoexpress.html", "text/html; charset=utf-8" },
+        { "/stolotomoment.html", "text/html; charset=utf-8" },
+        { "/stolotoalfa.html", "text/html; charset=utf-8" },
+        { "/stolotolite.html", "text/html; charset=utf-8" },
         { "/stolotoall.mjs", "text/javascript; charset=utf-8" },
         { "/stolotorapido.mjs", "text/javascript; charset=utf-8" },
         { "/stolotodrive.mjs", "text/javascript; charset=utf-8" },
@@ -72,6 +75,13 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotochange.mjs", "text/javascript; charset=utf-8" },
         { "/stolotoexpress-math.mjs", "text/javascript; charset=utf-8" },
         { "/stolotoexpress.mjs", "text/javascript; charset=utf-8" },
+        { "/stoloto-alpha-ui.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotomoment-math.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotomoment.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotoalfa-math.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotoalfa.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotolite-math.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotolite.mjs", "text/javascript; charset=utf-8" },
         { "/stolotoall-math.mjs", "text/javascript; charset=utf-8" },
         { "/stolotorapido-math.mjs", "text/javascript; charset=utf-8" },
         { "/stolotodrive-math.mjs", "text/javascript; charset=utf-8" },
@@ -100,6 +110,9 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotocombo-crazy-logo.png", "image/png" },
         { "/stolotochange-logo.png", "image/png" },
         { "/stolotoexpress-logo.png", "image/png" },
+        { "/stolotomoment-logo.png", "image/png" },
+        { "/stolotoalfa-logo.png", "image/png" },
+        { "/stolotolite-logo.png", "image/png" },
         { "/stolotoall.css", "text/css; charset=utf-8" },
         { "/stolotorapido.css", "text/css; charset=utf-8" },
         { "/stolotodrive.css", "text/css; charset=utf-8" },
@@ -114,6 +127,8 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotokeno.css", "text/css; charset=utf-8" },
         { "/stoloto-ticket-ui.css", "text/css; charset=utf-8" },
         { "/stolotoexpress.css", "text/css; charset=utf-8" },
+        { "/stoloto-alpha-ui.css", "text/css; charset=utf-8" },
+        { "/stolotomoment.css", "text/css; charset=utf-8" },
         { "/stoloto-common.mjs", "text/javascript; charset=utf-8" },
         { "/stoloto3.html", "text/html; charset=utf-8" },
         { "/stoloto3.mjs", "text/javascript; charset=utf-8" },
@@ -159,7 +174,9 @@ internal sealed class LotteryCalculatorWindow : Form
         }
         else if (IsStoloto(game))
         {
-            BackColor = game == "stolotoexpress" ? Color.FromArgb(25, 23, 25) :
+            BackColor = game == "stolotomoment" ? Color.FromArgb(30, 19, 27) :
+                game == "stolotoalfa" ? Color.FromArgb(17, 19, 24) : game == "stolotolite" ? Color.FromArgb(16, 18, 21) :
+                game == "stolotoexpress" ? Color.FromArgb(25, 23, 25) :
                 (game == "stolotocombo" || game == "stolotochange") ? Color.FromArgb(16, 18, 21) :
                 game == "stolotokeno" ? Color.FromArgb(16, 18, 37) :
                 game == "stolotobigsport" ? Color.FromArgb(16, 21, 19) :
@@ -182,7 +199,7 @@ internal sealed class LotteryCalculatorWindow : Form
         Controls.Add(view);
     }
 
-    internal static readonly string[] StolotoKeys = { "stoloto3", "stolotoall", "stolotorapido", "stolotodrive", "stolotoultra", "stolotopro", "stolotosix", "stolotofour", "stolotomini", "stolotoseven", "stolotosixplus", "stolotofiveplus", "stolotobigsport", "stolotohunt", "stolotochallenge", "stolotokeno", "stolotocombo", "stolotochange", "stolotoexpress" };
+    internal static readonly string[] StolotoKeys = { "stoloto3", "stolotoall", "stolotorapido", "stolotodrive", "stolotoultra", "stolotopro", "stolotosix", "stolotofour", "stolotomini", "stolotoseven", "stolotosixplus", "stolotofiveplus", "stolotobigsport", "stolotohunt", "stolotochallenge", "stolotokeno", "stolotocombo", "stolotochange", "stolotoexpress", "stolotomoment", "stolotoalfa", "stolotolite" };
     internal static bool IsStoloto(string key) { return Array.IndexOf(StolotoKeys, key) >= 0; }
     internal static readonly string[] Eights = { "super8", "great8", "big8", "bank8" };
     private static readonly Dictionary<string, string> Titles = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -201,6 +218,7 @@ internal sealed class LotteryCalculatorWindow : Form
         { "stolotokeno", "КЕНО" },
         { "stolotocombo", "Остатки сладки" }, { "stolotochange", "Удача на сдачу" },
         { "stolotoexpress", "Русское лото Экспресс" },
+        { "stolotomoment", "Лови момент" }, { "stolotoalfa", "4×20 Альфа" }, { "stolotolite", "5×36" },
         { "top", "Топ 12х24" }, { "trilogy", "Трилогия" },
         { "super8", "Супер 8" }, { "great8", "Великолепная 8" },
         { "big8", "Большая 8" }, { "bank8", "Накопительная 8" }
@@ -262,12 +280,14 @@ internal sealed class LotteryCalculatorWindow : Form
             !uri.IsDefaultPort || uri.UserInfo.Length != 0) return;
         if (IsStoloto(game))
         {
-            string slug = game == "stolotocombo" ? "ostatki-sladki" : game == "stolotochange" ? "udachanasdachu" :
+            string slug = game == "stolotomoment" ? "lovi_moment" : game == "stolotoalfa" ? "4x20alfa" :
+                game == "stolotolite" ? "5x36lite" : game == "stolotocombo" ? "ostatki-sladki" : game == "stolotochange" ? "udachanasdachu" :
                 game == "stolotoexpress" ? "rocketbingo" : game == "stolotohunt" ? "oxota" : game == "stolotochallenge" ? "oxota-vyzov" :
                 game == "stolotokeno" ? "keno2" : game == "stolotosixplus" ? "6x45plus" : game == "stolotofiveplus" ? "5x36plus" :
                 game == "stolotobigsport" ? "5x2" : game == "stolotofour" ? "4x20" : game == "stolotomini" ? "4x20mini" :
                 game == "stolotoseven" ? "7x49" : game == "stolotopro" ? "rapidopro" : game == "stolotosix" ? "6x45" : game == "stolotoultra" ? "rapidoultra" : game == "stolotodrive" ? "rapidodrive" : game == "stolotorapido" ? "rapido2" : game == "stolotoall" ? "vin" : "top-3";
-            bool ticket = slug == "ostatki-sladki" || slug == "udachanasdachu" || slug == "rocketbingo";
+            bool ticket = slug == "ostatki-sladki" || slug == "udachanasdachu" || slug == "rocketbingo" ||
+                slug == "4x20alfa" || slug == "5x36lite";
             bool official = uri.Host == "www.stoloto.ru" && slug != "oxota-vyzov" && (slug == "top-3"
                 ? (uri.AbsolutePath == "/new/top-3/archive" || uri.AbsolutePath == "/new/top-3/rules")
                 : ((!ticket && slug != "keno2" && uri.AbsolutePath == "/" + slug) || uri.AbsolutePath == "/" + slug + "/archive"));
@@ -284,7 +304,9 @@ internal sealed class LotteryCalculatorWindow : Form
             if (slug == "6x45plus" && uri.Host == "media.stoloto.ru" &&
                 uri.AbsolutePath == "/article/vstrecajte-novuu-lotereu-sportloto-6-iz-45-plus-ot-stoloto") official = true;
             if (uri.Host == "www.lotonews.ru" &&
-                ((slug == "ostatki-sladki" && uri.AbsolutePath == "/draws/archive/ostatki-sladki/27706") ||
+                ((slug == "4x20alfa" && uri.AbsolutePath == "/draws/archive/4x20alfa/8") ||
+                (slug == "5x36lite" && uri.AbsolutePath == "/draws/archive/5x36lite/44") ||
+                (slug == "ostatki-sladki" && uri.AbsolutePath == "/draws/archive/ostatki-sladki/27706") ||
                 (slug == "udachanasdachu" && uri.AbsolutePath == "/draws/archive/udachanasdachu/1420") ||
                 (slug == "oxota" && (uri.AbsolutePath == "/draws/archive/oxota/50181" ||
                    uri.AbsolutePath == "/draws/archive/oxota/50178" || uri.AbsolutePath == "/draws/archive/oxota/50135")) ||
@@ -333,6 +355,10 @@ internal sealed class LotteryCalculatorWindow : Form
             !name.StartsWith("stolotocombo", StringComparison.Ordinal) &&
             !name.StartsWith("stolotochange", StringComparison.Ordinal) &&
             !name.StartsWith("stolotoexpress", StringComparison.Ordinal) &&
+            !name.StartsWith("stolotomoment", StringComparison.Ordinal) &&
+            !name.StartsWith("stolotoalfa", StringComparison.Ordinal) &&
+            !name.StartsWith("stolotolite", StringComparison.Ordinal) &&
+            !name.StartsWith("stoloto-alpha-", StringComparison.Ordinal) &&
             !name.StartsWith("stoloto-ticket-", StringComparison.Ordinal) &&
             !name.StartsWith("stoloto-hunt-", StringComparison.Ordinal) &&
             !name.StartsWith("stoloto-plus-", StringComparison.Ordinal) &&
@@ -1013,6 +1039,119 @@ internal sealed class LotteryCalculatorWindow : Form
         return await VerifyNumberPageAsync(directory, probe, prefix);
     }
 
+    private async Task<object> VerifyShortHistoryAsync(string directory)
+    {
+        string prefix = game.Substring("stoloto".Length);
+        string probe = @"(() => {
+            const prefix='" + prefix + @"',moment=prefix==='moment',alfa=prefix==='alfa';
+            const el=id=>document.getElementById(id);
+            if(el('archive-status')?.dataset.state==='error')return {error:el('warning').textContent};
+            if(el('archive-status')?.dataset.state!=='ready')return null;
+            try {
+                const check=(v,name)=>{if(!v)throw new Error(name)};
+                const change=(id,value,type='change')=>{
+                    el(id).value=value;
+                    el(id).dispatchEvent(new Event(type,{bubbles:true}));
+                };
+                const nodes=selector=>[...document.querySelectorAll(selector)];
+                const action=name=>document.querySelector('button[data-action='+name+']');
+                const stored=key=>JSON.parse(localStorage.getItem('fc.stoloto.'+prefix+'.v1.'+key)||'[]');
+                const count=Number(el('archive-state').dataset.count),last=Number(el('archive-state').dataset.latest);
+                const [size,range,other,extraRange,minRows,history,outcomes,price]={
+                    moment:[8,20,1,4,217,50,18,7],alfa:[4,20,4,20,8,3,15,250],lite:[5,36,0,0,44,10,6,200]
+                }[prefix];
+                const field=(a,n,max)=>a.length===n && new Set(a).size===n && a.every(x=>Number.isInteger(x)&&x>=1&&x<=max);
+                const valid=a=>field(a.slice(0,size),size,range) && field(a.slice(size),other,extraRange);
+                const balls=id=>nodes('#'+id+' b').map(b=>Number(b.textContent));
+                check(document.body.dataset.game==='stoloto'+prefix && count>=minRows && last>=minRows,'archive');
+                check(valid(balls('latest-digits')),'published fields');
+                const marks=nodes('header img');
+                if(marks.some(img=>!img.complete))return null;
+                check(marks.length===2 && marks.every(img=>img.naturalWidth>0),'local logos');
+                const theme=document.documentElement.dataset.theme;
+                el('theme').click();
+                check(theme!==document.documentElement.dataset.theme,'theme');
+                el('theme').click();
+                check(nodes('.heat .cell').length===range+extraRange,'number frequencies');
+                if(moment){
+                    document.querySelector('.heat .cell[data-event=bonus_1]').click();
+                    check(el('detail').textContent.includes('25%'),'independent bonus');
+                    document.querySelector('.heat .cell[data-event=number_7]').click();
+                }else{
+                    check(nodes('#events tbody tr').length===range,'field one');
+                    document.querySelector('[data-group=sums]').click();
+                    check(nodes('#events tbody tr').length===(alfa?65:156),'possible sums');
+                    if(alfa){
+                        document.querySelector('[data-group=second]').click();
+                        check(nodes('#events tbody tr').length===20,'field two');
+                    }
+                    document.querySelector('[data-group=numbers]').click();
+                }
+                const period=el('period').value;
+                check(period==='all','default period');
+                change('horizon',3);
+                el('tab-forecast').click();
+                const tested=Number(el('test-count').dataset.count);
+                const available=count;
+                check(tested===available-history && Number(el('window-size').value)===history,'available history');
+                if(!moment){
+                    const shorter=alfa?2:5;
+                    change('window-size',shorter);
+                    check(Number(el('test-count').dataset.count)===available-shorter,'shorter history');
+                    change('window-size',history);
+                    change('finance','model');
+                    check(nodes('#backtest tbody tr').length===3,'model comparison');
+                    change('finance','archive');
+                }
+                check(nodes('#backtest tbody tr').length===3,'historical comparison');
+                for(const method of ['rare','overdue','frequent']){
+                    change('method',method);
+                    check(valid(balls('prediction')),'prediction '+method);
+                }
+                const forecast=balls('prediction');
+                if(!moment && last===minRows)check(forecast.join()===(alfa?'1,2,9,18,2,3,5,18':'7,8,17,27,33'),'reference forecast');
+                el('save-prediction').click();
+                if(!el('journal'))el('tab-log').click();
+                check(el('journal') && stored('journal').some(row=>row.start===last+1 && row.horizon===3 &&
+                    row.window===history && row.numbers.concat(moment?[row.bonus]:alfa?row.second:[]).join()===forecast.join()),'saved forecast');
+                el('tab-sets').click();
+                action('clear-set').click();
+                for(let n=0;n<size;n++)nodes('[data-pick]')[n].click();
+                if(moment)nodes('[data-bonus]')[0].click();
+                if(alfa)for(let n=4;n<8;n++)nodes('[data-second]')[n].click();
+                check(nodes('#distribution tbody tr').length===outcomes,'distribution');
+                if(!action('save-set').disabled)action('save-set').click();
+                check(el('saved-sets') && action('save-set').disabled,'saved set');
+                if(moment){
+                    change('series-multiplier',2);
+                    change('series-count',3,'input');
+                    check(Number(el('series-cost').textContent.replace(/[^0-9]/g,''))===6*price,'series cost');
+                    change('series-count',1,'input');
+                    change('series-multiplier',1);
+                }else{
+                    change('ticket-count',2);
+                    change('draw-count',3);
+                    check(Number(el('system-summary').dataset.cost)===6*price,'six tickets');
+                    change('ticket-count',1);
+                    change('draw-count',1);
+                }
+                el('tab-archive').click();
+                change('search',String(last),'input');
+                const hits=nodes('#archive-rows [data-draw-id]');
+                check(hits.length===1 && Number(hits[0].dataset.drawId)===last,'search');
+                action('clear-query').click();
+                check(!el('search').value && nodes('#archive-rows [data-draw-id]').length>1,'clear search');
+                el('tab-help').click();
+                check(el('content').innerText.length>250,'help');
+                change('horizon',5);
+                el('tab-stats').click();
+                return {game:'stoloto'+prefix,count,last,tested,forecast,verified:['logos','theme','analysis','forecast','historical',
+                    'journal','sets','distribution','ticket cost','search','period','help',...(moment?['bonus']:['sums'])]};
+            }catch(e){return {error:String(e)};}
+        })()";
+        return await VerifyNumberPageAsync(directory, probe, prefix);
+    }
+
     private async Task<object> VerifyTicketAsync(string directory)
     {
         string prefix = game.Substring("stoloto".Length);
@@ -1354,7 +1493,8 @@ internal sealed class LotteryCalculatorWindow : Form
                     foreach (string tab in (prefix == "ultra" || prefix == "pro" || prefix == "six" || prefix == "four" || prefix == "mini" || prefix == "seven" ||
                         prefix == "sixplus" || prefix == "fiveplus" || prefix == "bigsport" ||
                         prefix == "hunt" || prefix == "challenge" || prefix == "keno" ||
-                        prefix == "combo" || prefix == "change" || prefix == "express") ? new[] { "forecast", "sets", "archive", "stats" } : new[] { "forecast", "sets", "stats" })
+                        prefix == "combo" || prefix == "change" || prefix == "express" ||
+                        prefix == "moment" || prefix == "alfa" || prefix == "lite") ? new[] { "forecast", "sets", "archive", "stats" } : new[] { "forecast", "sets", "stats" })
                     {
                         await view.CoreWebView2.ExecuteScriptAsync("document.getElementById('tab-" + tab + "').click()");
                         await CaptureTop3Async(directory, prefix + "-" + tab);
@@ -1406,6 +1546,8 @@ internal sealed class LotteryCalculatorWindow : Form
         if (game == "stolotoall") return await VerifyAllAsync(directory);
         if (game == "stolotorapido" || game == "stolotodrive" || game == "stolotoultra" || game == "stolotopro") return await VerifyRapidoAsync(directory);
         if (game == "stolotosix") return await VerifySixAsync(directory);
+        if (game == "stolotomoment" || game == "stolotoalfa" || game == "stolotolite")
+            return await VerifyShortHistoryAsync(directory);
         if (game == "stolotocombo" || game == "stolotochange" || game == "stolotoexpress")
             return await VerifyTicketAsync(directory);
         if (game == "stolotokeno") return await VerifyKenoAsync(directory);

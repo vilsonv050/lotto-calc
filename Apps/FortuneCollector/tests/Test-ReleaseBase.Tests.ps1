@@ -97,6 +97,22 @@ try {
     Assert-Guard 'Драйв получает свою игровую страницу и архив' 0 $driveFiles[1] 'rapido-drive'
     Assert-Guard 'Старт не принимает файлы Драйва' 1 $driveFiles[0]
     foreach ($f in $driveFiles) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    $alphaFiles = @('Apps/LotteryCalculators/stolotoalfa.mjs','Scripts/DrawArchives/stoloto-4x20alfa/archive.txt',
+        'Apps/FortuneCollector/tests/Test-StolotoAlfaArchive.ps1','Apps/LotteryCalculators/stoloto-alpha-ui.mjs')
+    foreach ($f in $alphaFiles) { Set-FixtureFile $client $f 'alfa' }
+    Assert-Guard 'Альфа со своим архивом и модулем двух игр' 0 $alphaFiles[1] '4x20alfa'
+    Assert-Guard 'Обычная 4 из 20 не принимает Альфу' 1 $alphaFiles[0] '4x20'
+    Assert-Guard 'В группе нужны все три игры, включая Лови момент' 1 'нет изменений игры lovi_moment' 'alpha-trio'
+    $moreAlpha = @('Apps/LotteryCalculators/stolotolite-logo.png','Scripts/DrawArchives/stoloto-5x36lite/archive.txt',
+        'Apps/FortuneCollector/tests/Test-StolotoLiteArchive.ps1','Apps/LotteryCalculators/stolotomoment.html',
+        'Scripts/DrawArchives/stoloto-lovi_moment/archive.txt','Apps/FortuneCollector/tests/StolotoMomentArchiveTests.cs')
+    foreach ($f in $moreAlpha) { Set-FixtureFile $client $f 'moment' }
+    Assert-Guard 'Выпуск Лови момент, Альфа и 5×36' 0 'для alpha-trio пройдена' 'alpha-trio'
+    Assert-Guard 'Лови момент не принимает общий модуль Альфы и 5×36' 1 $alphaFiles[3] 'lovi_moment'
+    Set-FixtureFile $client 'Apps/LotteryCalculators/stolotofiveplus.html' 'unrelated'
+    Assert-Guard '5×36 не включает Спортлото с бонусом' 1 'stolotofiveplus.html' 'alpha-trio'
+    Remove-Item -LiteralPath (Join-Path $client 'Apps/LotteryCalculators/stolotofiveplus.html')
+    foreach ($f in ($alphaFiles + $moreAlpha)) { Remove-Item -LiteralPath (Join-Path $client $f) }
     $ticketFiles = @('Apps/LotteryCalculators/stolotocombo.mjs','Scripts/DrawArchives/stoloto-ostatki-sladki/archive.txt',
         'Apps/FortuneCollector/tests/Test-StolotoComboArchive.ps1','Apps/LotteryCalculators/stoloto-ticket-ui.mjs')
     foreach ($f in $ticketFiles) { Set-FixtureFile $client $f 'combo' }

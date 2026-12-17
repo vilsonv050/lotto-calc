@@ -94,6 +94,10 @@ try {
     }
     # Keep the outer update within the 64-entry limit enforced by installed clients.
     $bundledAssets = @(
+        'stoloto-alpha-ui.css', 'stoloto-alpha-ui.mjs',
+        'stolotomoment.html', 'stolotomoment.mjs', 'stolotomoment-math.mjs', 'stolotomoment-logo.png', 'stolotomoment.css',
+        'stolotoalfa.html', 'stolotoalfa.mjs', 'stolotoalfa-math.mjs', 'stolotoalfa-logo.png',
+        'stolotolite.html', 'stolotolite.mjs', 'stolotolite-math.mjs', 'stolotolite-logo.png',
         'stoloto-ticket-math.mjs', 'stoloto-ticket-ui.css', 'stoloto-ticket-ui.mjs',
         'stolotocombo-crazy-logo.png', 'stolotocombo-logo.png', 'stolotocombo-math.mjs', 'stolotocombo.html', 'stolotocombo.mjs',
         'stolotochange-logo.png', 'stolotochange-math.mjs', 'stolotochange.html', 'stolotochange.mjs',
@@ -136,6 +140,9 @@ try {
         ('/r:' + (Join-Path $stage 'Microsoft.Web.WebView2.WinForms.dll')),
         ('/out:' + (Join-Path $stage 'FortuneCollector.exe')),
         ('/win32icon:' + $icon),
+        ('/resource:' + (Join-Path $drawArchives 'stoloto-lovi_moment\archive.txt') + ',Seed.stoloto-lovi_moment.txt'),
+        ('/resource:' + (Join-Path $drawArchives 'stoloto-4x20alfa\archive.txt') + ',Seed.stoloto-4x20alfa.txt'),
+        ('/resource:' + (Join-Path $drawArchives 'stoloto-5x36lite\archive.txt') + ',Seed.stoloto-5x36lite.txt'),
         ('/resource:' + (Join-Path $drawArchives 'stoloto-ostatki-sladki\archive.txt') + ',Seed.stoloto-ostatki-sladki.txt'),
         ('/resource:' + (Join-Path $drawArchives 'stoloto-udachanasdachu\archive.txt') + ',Seed.stoloto-udachanasdachu.txt'),
         ('/resource:' + (Join-Path $drawArchives 'stoloto-rocketbingo\archive.txt') + ',Seed.stoloto-rocketbingo.txt'),

@@ -18,8 +18,9 @@ internal sealed class StolotoTop3Archive : IDisposable
 {
     private readonly string key, title, feed, source;
     private readonly bool all, rapido, six, seven, paired, mini, bigSport, hunt, challenge, keno, retryRange;
-    private readonly bool combo, change, express;
-    private bool IsTicketGame { get { return combo || change || express; } }
+    private readonly bool combo, change, express, moment, alfa, lite;
+    private static readonly string[] EightPlusLabels = { "8+1", "8", "7+1", "7", "6+1", "6", "5+1", "5", "4+1" };
+    private bool IsTicketGame { get { return combo || change || express || moment || alfa || lite; } }
     private static readonly string[] ExpressLabels = { "Джекпот", "Первыйтур", "Второйтур", "Третийтур", "Четвертыйтур" };
     private const int KenoCategories = 56;
     private static readonly string[] ChallengeLabels = { "2+2", "1+2", "2+1", "0+2", "2+0", "1+1", "1+0", "0+1" };
@@ -243,6 +244,19 @@ internal sealed class StolotoTop3Archive : IDisposable
             case "stolotoexpress":
                 express = retryRange = true; source = "rocketbingo"; file = "stoloto-rocketbingo";
                 title = "«Русское лото Экспресс»"; firstDraw = 58414; epoch = new DateTime(2024, 5, 25);
+                break;
+            case "stolotomoment":
+                moment = rapido = retryRange = true; source = "lovi_moment"; file = "stoloto-lovi_moment";
+                title = "«Лови момент»"; firstDraw = 1; epoch = new DateTime(2026, 2, 7);
+                break;
+            case "stolotoalfa":
+                alfa = paired = retryRange = true; source = "4x20alfa"; file = "stoloto-4x20alfa";
+                title = "«4×20 Альфа»"; firstDraw = 1; epoch = new DateTime(2026, 12, 3);
+                break;
+            case "stolotolite":
+                // This alias includes draw 1. The public 5x36lite archive starts at draw 2.
+                lite = retryRange = true; source = "5x36lite2"; file = "stoloto-5x36lite";
+                title = "«5×36»"; firstDraw = 1; epoch = new DateTime(2026, 3, 14);
                 break;
             default:
                 throw new ArgumentOutOfRangeException("game");
@@ -483,6 +497,8 @@ internal sealed class StolotoTop3Archive : IDisposable
 
     private bool ValidCategoryCount(int count)
     {
+        if (moment) return count == EightPlusLabels.Length;
+        if (lite) return count == 4;
         if (combo) return count == 4 || count == 5;
         if (change) return count == 5 || count == 6;
         if (express) return count == ExpressLabels.Length;
@@ -500,6 +516,8 @@ internal sealed class StolotoTop3Archive : IDisposable
         if (label == null) return false;
         if (six || change) return label.Replace(" ", "") == (6 - category).ToString(Culture) + "из6";
         label = String.Concat(label.Where(c => !Char.IsWhiteSpace(c)));
+        if (moment) return label == EightPlusLabels[category];
+        if (lite) return label == (5 - category).ToString(Culture) + "из5";
         if (combo) return label == category.ToString(Culture) + "или" + (12 - category).ToString(Culture);
         if (express) return label.Replace('ё', 'е') == ExpressLabels[category];
         if (bigSport) return label == BigSportLabels[category];
@@ -617,7 +635,7 @@ internal sealed class StolotoTop3Archive : IDisposable
     private static decimal[] ReadRapidoPayouts(object[] groups)
     {
         if (groups == null) return null;
-        string[] labels = { "8+1", "8", "7+1", "7", "6+1", "6", "5+1", "5", "4+1" };
+        string[] labels = EightPlusLabels;
         var amounts = new decimal[labels.Length];
         int seen = 0;
         foreach (var group in groups)
@@ -878,6 +896,7 @@ internal sealed class StolotoTop3Archive : IDisposable
 
     private int[] ParseMainField(object[] parts)
     {
+        if (lite) return ParseNumbers(parts, 5, 36);
         if (combo) return ParseNumbers(parts, 12, 24);
         if (change) return ParseNumbers(parts, 6, 36);
         if (express) return parts.Length >= 15 && parts.Length <= 75 ? ParseNumbers(parts, parts.Length, 75) : null;
@@ -980,11 +999,11 @@ internal sealed class StolotoTop3Archive : IDisposable
                         else invalid++;
                         continue;
                     }
-                    if (line.Length > (keno ? 1024 : express ? 420 : paired ? 280 : (rapido || IsPlus) ? 240 : (all || six || seven || combo || change) ? 180 : 64)) { invalid++; continue; }
+                    if (line.Length > (keno ? 1024 : express ? 420 : paired ? 280 : (rapido || IsPlus) ? 240 : (all || six || seven || combo || change || lite) ? 180 : 64)) { invalid++; continue; }
                     var parts = line.Split('|');
                     int id;
                     DateTime when;
-                    if ((parts.Length < 3 || parts.Length > (keno ? 8 : (rapido || paired || IsPlus || express) ? 6 : (all || six || seven || combo || change) ? 5 : 4)) ||
+                    if ((parts.Length < 3 || parts.Length > (keno ? 8 : (rapido || paired || IsPlus || express) ? 6 : (all || six || seven || combo || change || lite) ? 5 : 4)) ||
                         !Int32.TryParse(parts[0], NumberStyles.None, Culture, out id) ||
                         !DateTime.TryParseExact(parts[1], LocalFormat, Culture, DateTimeStyles.None, out when))
                     { invalid++; continue; }
@@ -1060,7 +1079,7 @@ internal sealed class StolotoTop3Archive : IDisposable
             foreach (var raw in rows)
             {
                 string game = Field(raw, "game") as string;
-                if (game != source && !(all && game == "1224") && !(key == "stoloto3" && game == "top3"))
+                if (game != source && !(lite && game == "5x36lite") && !(all && game == "1224") && !(key == "stoloto3" && game == "top3"))
                     throw new InvalidDataException();
                 if (!Object.Equals(Field(raw, "completed"), true) || (Field(raw, "status") as string) != "COMPLETED")
                     continue;
@@ -1102,9 +1121,9 @@ internal sealed class StolotoTop3Archive : IDisposable
                         !played.SequenceEqual(numbers.Concat(new[] { bonus }).Cast<object>()))
                         throw new InvalidDataException();
                     draw = MakeDraw((int)number, local, null, null, numbers, PositivePrice(Field(raw, "ticketPrice")),
-                        ReadRapidoPayouts(Field(raw, "winCategories") as object[]), bonus);
+                        moment ? ReadNumberPayouts(raw, (int)number) : ReadRapidoPayouts(Field(raw, "winCategories") as object[]), bonus);
                 }
-                else if (all || six || seven || paired || IsPlus || combo || change)
+                else if (all || six || seven || paired || IsPlus || combo || change || lite)
                 {
                     int firstSize = IsPlus ? plusSize : bigSport ? 5 : challenge ? 2 : paired ? 4 : parts.Length;
                     int extra = IsPlus ? 1 : (bigSport || challenge) ? 2 : paired ? 4 : 0;

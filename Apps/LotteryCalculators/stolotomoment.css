@@ -1,0 +1,42 @@
+/* Лови момент — красный знак с кремовой надписью в двух темах. */
+:root {
+  --page:#1e131b; --panel:#2b1d27; --focus-panel:#35202a; --inset:#3b2832;
+  --accent-edge:#71404d; --quiet:#f7e9ef; --muted:#d0b6bf; --line:#553540;
+  --link:#ff9e9a; --control:#3e2935; --edge:#795467; --wash:#5c2733;
+  --violet:#c72137; --violet-hot:#ab152b; --hover:#543141; --hover-row:#3c2732;
+  --orange:#ffc773; --blue:#fa6064; --warm-ink:#ffdfab; --warm-bg:#543019; --status:#6aded2;
+}
+:root[data-theme=light] {
+  --page:#fcf4f2; --panel:#fff; --focus-panel:#fffafa; --line:#e7d6d7; --accent-edge:#ebc0c3;
+  --link:#ae1931; --warm-ink:#743b06; --warm-bg:#ffedce; --inset:#f8edef;
+  --blue:#d51a35; --orange:#c67615; --wash:#ffe3e5; --hover:#f8e6e9; --hover-row:#fef2f2;
+  --ink:#321929; --quiet:#502e3c; --muted:#725361; --edge:#d0aeb6; --status:#007160;
+}
+header,nav { background:#271521 }
+header .mast { padding-block:12px }
+.mast .brand .game-logo { width:82px; height:auto }
+.identity { border-color:#67404d; color:#f0d7dc; gap:4px }
+.identity strong { color:#ffe2b7; font-size:15px; line-height:1.2 }
+.summary>div { border-color:#684153 }
+.summary .digits b { background:#fff3ec; color:#3e1928; box-shadow:inset 0 -3px #fa827e }
+.summary .digits b:last-child { background:#ffdca5; color:#421a08; box-shadow:inset 0 -3px #de9733 }
+.summary small { color:#f0d9df }
+#log-count,#theme { background:#562e42 }
+#refresh { background:#51283a; border-color:#915568 }
+#refresh:hover,.tabs button:not(:disabled):hover { background:#733343 }
+.tabs button[aria-current]:not(:disabled):hover { background:var(--violet-hot) }
+.pick-grid button[aria-pressed=true] { box-shadow:inset 0 -3px #75132c; outline:2px solid var(--orange); outline-offset:1px }
+#series-count { width:92px }
+#series-cost { font-size:22px; font-weight:750; color:var(--warm-ink) }
+#ticket-line { flex:1 1 175px; min-width:0 }
+.ticket-line { margin-top:12px }
+@media(min-width:821px) and (max-width:955px) {
+  .mast .brand { flex-direction:row; gap:8px }
+  .identity { display:grid; justify-items:start; gap:3px }
+  .identity strong { font-size:13px }
+  .mast .brand .game-logo { width:66px }
+}
+@media(max-width:555px) {
+  .mast .brand .game-logo { width:70px }
+  .identity strong { font-size:14px }
+}
