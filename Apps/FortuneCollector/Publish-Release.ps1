@@ -24,6 +24,10 @@ $lotteryAssets = @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs',
     'stolotodrive.html', 'stolotodrive.mjs', 'stolotodrive-math.mjs', 'stolotodrive-logo.png', 'stolotodrive.css',
     'eights.html', 'eights.mjs', 'eights-math.mjs', 'eights.css')
 $bundledAssets = @(
+    'stoloto-ticket-math.mjs', 'stoloto-ticket-ui.css', 'stoloto-ticket-ui.mjs',
+    'stolotocombo-crazy-logo.png', 'stolotocombo-logo.png', 'stolotocombo-math.mjs', 'stolotocombo.html', 'stolotocombo.mjs',
+    'stolotochange-logo.png', 'stolotochange-math.mjs', 'stolotochange.html', 'stolotochange.mjs',
+    'stolotoexpress-logo.png', 'stolotoexpress-math.mjs', 'stolotoexpress.css', 'stolotoexpress.html', 'stolotoexpress.mjs',
     'stoloto-hunt-math.mjs', 'stoloto-hunt-ui.css', 'stoloto-hunt-ui.mjs',
     'stolotohunt-logo.png', 'stolotohunt-math.mjs', 'stolotohunt.html', 'stolotohunt.mjs',
     'stolotochallenge-logo.png', 'stolotochallenge-math.mjs', 'stolotochallenge-simple-logo.png', 'stolotochallenge.html', 'stolotochallenge.mjs',
@@ -61,6 +65,9 @@ $lotterySeeds = [ordered]@{
     'Seed\bank8.txt' = 'Scripts/DrawArchives/bank8/archive.txt'
 }
 $embeddedSeeds = [ordered]@{
+    'Seed.stoloto-ostatki-sladki.txt' = 'Scripts/DrawArchives/stoloto-ostatki-sladki/archive.txt'
+    'Seed.stoloto-udachanasdachu.txt' = 'Scripts/DrawArchives/stoloto-udachanasdachu/archive.txt'
+    'Seed.stoloto-rocketbingo.txt' = 'Scripts/DrawArchives/stoloto-rocketbingo/archive.txt'
     'Seed.stoloto-oxota.txt' = 'Scripts/DrawArchives/stoloto-oxota/archive.txt'
     'Seed.stoloto-oxota-vyzov.txt' = 'Scripts/DrawArchives/stoloto-oxota-vyzov/archive.txt'
     'Seed.stoloto-keno2.txt' = 'Scripts/DrawArchives/stoloto-keno2/archive.txt'

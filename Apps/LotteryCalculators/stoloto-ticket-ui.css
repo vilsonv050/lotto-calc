@@ -1,0 +1,77 @@
+/* Готовые билеты используют одну сетку. Оформление «Комбо» меняется
+   без сброса анализируемого периода и сохранённых комбинаций. */
+:root:has([data-design=sweet]) {
+  --violet:#f9e141; --violet-hot:#fff07f; --status:#ffe349; --link:#ffdd65;
+  --accent-edge:#855128; --focus-panel:#2b241f; --wash:#55371e;
+}
+:root[data-theme=light]:has([data-design=sweet]) {
+  --status:#996913; --link:#854214; --accent-edge:#e9bf91; --focus-panel:#fffbef; --wash:#ffe7c5;
+}
+[data-design=sweet] header { background:#f9e141 }
+[data-design=sweet] .mast .game-logo { width:clamp(174px,19vw,234px) }
+[data-design=sweet] .summary .digits b { background:#55211a; box-shadow:inset 0 -3px #340d09 }
+:root:has([data-design=crazy]) {
+  --page:#101724; --panel:#192335; --focus-panel:#182b49; --inset:#273754;
+  --accent-edge:#3c618e; --quiet:#e3eaf5; --muted:#b7c8e3; --line:#364863;
+  --link:#99d1ff; --control:#23324a; --edge:#46597c; --wash:#1e4270;
+  --violet:#8bc9ff; --violet-hot:#bbdfff; --hover:#344969; --hover-row:#233657;
+  --orange:#f8bc51; --blue:#79b8ff; --warm-ink:#ffda8b; --warm-bg:#49361a; --status:#89c9ff;
+}
+:root[data-theme=light]:has([data-design=crazy]) {
+  --page:#f4f6fb; --panel:#fff; --focus-panel:#f0f7ff; --inset:#edf2f8;
+  --accent-edge:#a9c7eb; --quiet:#35435c; --muted:#535e71; --line:#d6e0ed;
+  --link:#104d91; --control:#fff; --edge:#b2bfd6; --wash:#dcecff;
+  --hover:#e1efff; --hover-row:#f2f8ff; --orange:#a66500; --blue:#3471ba;
+  --warm-ink:#7b4900; --warm-bg:#ffedc8; --status:#1959a3;
+}
+[data-design=crazy] header { background:#11274b; color:#fff }
+[data-design=crazy] .summary small,[data-design=crazy] .identity { color:#e4f0ff }
+[data-design=crazy] .identity,[data-design=crazy] .summary>div { border-color:#42638c }
+[data-design=crazy] .summary .digits b { background:#cae7ff; color:#143564; box-shadow:inset 0 -3px #668fcf }
+[data-design=crazy] #refresh { background:#233f6c; border-color:#6484b2 }
+[data-design=crazy] #refresh:hover { background:#325480 }
+[data-design=crazy] #refresh svg { color:#ffe39c }
+:root:has([data-design=change]) {
+  --violet:#ff818a; --violet-hot:#ffa0a7; --status:#ff8089; --link:#ffa3a8;
+  --blue:#e75766; --orange:#ffcc4a; --warm-ink:#ffe084;
+  --accent-edge:#80464c; --focus-panel:#2c2025; --wash:#522533;
+}
+:root[data-theme=light]:has([data-design=change]) {
+  --status:#ac1937; --link:#a61c37; --blue:#c22d46; --accent-edge:#efbcc4;
+  --focus-panel:#fff5f6; --wash:#ffdee3; --hover:#ffe3e6; --hover-row:#fff6f7;
+  --orange:#a46800; --warm-ink:#774200;
+}
+[data-design=change] header { background:#c32c3f; color:#fff }
+[data-design=change] .identity,[data-design=change] .summary>div { border-color:#f87985 }
+[data-design=change] .identity,[data-design=change] .summary small { color:#fff7f9 }
+[data-design=change] .summary .digits b { color:#471120; background:#fff3f4; box-shadow:inset 0 -3px #ffa6b9 }
+[data-design=change] #refresh { background:#251d43; border-color:#251d43 }
+[data-design=change] #refresh:hover { background:#39315a }
+:is([data-design=crazy],[data-design=change]) .identity .operator-logo { filter:brightness(0) invert(1) }
+:is([data-design=crazy],[data-design=change]) header .mast { padding-block:8px }
+:is([data-design=crazy],[data-design=change]) .mast .game-logo { width:96px; height:94px; object-fit:contain }
+[data-game=stolotocombo] .heat,[data-game=stolotocombo] .pick-grid { grid-template-columns:repeat(8,minmax(0,1fr)) }
+[data-game=stolotocombo] .heat .cell { padding-block:10px 12px }
+[data-game=stolotocombo] .pick-grid button { padding-block:12px }
+[data-game=stolotocombo] #prediction .picks { width:min(384px,100%) }
+#prediction b { background:var(--violet); border-color:transparent }
+.pick-grid button[aria-pressed=true] { box-shadow:inset 0 -3px #0003 }
+.design-picker { font-weight:500; color:var(--quiet) }
+.design-picker select { padding-block:5px; font-size:13px }
+.finance-controls { margin:12px 0 }
+.system input[type=number] { width:88px }
+@media(max-width:980px){
+  :is([data-design=crazy],[data-design=change]) .mast .game-logo { width:82px; height:80px }
+}
+@media(max-width:615px) {
+  .heat,.pick-grid { grid-template-columns:repeat(6,minmax(0,1fr)) }
+  [data-game=stolotocombo] .heat,[data-game=stolotocombo] .pick-grid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px }
+  [data-design=sweet] .mast .game-logo { width:152px }
+}
+@media(max-width:435px) {
+  .heat,[data-game=stolotocombo] .heat { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  .design-picker { flex-wrap:wrap; gap:4px }
+  .system .inline,.finance-controls .inline { flex-wrap:wrap; gap:5px }
+  #test-mode,#ticket-mode { max-width:210px }
+  [data-design=sweet] .mast .game-logo { width:130px }
+}

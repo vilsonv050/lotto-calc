@@ -97,6 +97,22 @@ try {
     Assert-Guard 'Драйв получает свою игровую страницу и архив' 0 $driveFiles[1] 'rapido-drive'
     Assert-Guard 'Старт не принимает файлы Драйва' 1 $driveFiles[0]
     foreach ($f in $driveFiles) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    $ticketFiles = @('Apps/LotteryCalculators/stolotocombo.mjs','Scripts/DrawArchives/stoloto-ostatki-sladki/archive.txt',
+        'Apps/FortuneCollector/tests/Test-StolotoComboArchive.ps1','Apps/LotteryCalculators/stoloto-ticket-ui.mjs')
+    foreach ($f in $ticketFiles) { Set-FixtureFile $client $f 'combo' }
+    Assert-Guard 'Остатки со своим архивом и общим модулем' 0 $ticketFiles[1] 'ostatki-sladki'
+    Assert-Guard 'Удача не принимает Остатки' 1 $ticketFiles[0] 'udachanasdachu'
+    Assert-Guard 'билеты и Экспресс не выпускаются неполной группой' 1 'нет изменений игры udachanasdachu' 'ticket-trio'
+    $moreTickets = @('Apps/LotteryCalculators/stolotochange-logo.png','Scripts/DrawArchives/stoloto-udachanasdachu/archive.txt',
+        'Apps/FortuneCollector/tests/Test-StolotoChangeArchive.ps1','Apps/LotteryCalculators/stolotoexpress.html',
+        'Scripts/DrawArchives/stoloto-rocketbingo/archive.txt','Apps/FortuneCollector/tests/StolotoExpressArchiveTests.cs')
+    foreach ($f in $moreTickets) { Set-FixtureFile $client $f 'express' }
+    Assert-Guard 'Согласованная тройка билеты и Экспресс' 0 'для ticket-trio пройдена' 'ticket-trio'
+    Assert-Guard 'Экспресс не принимает общий модуль билетов' 1 $ticketFiles[3] 'rocketbingo'
+    Set-FixtureFile $client 'Apps/LotteryCalculators/stolotofour.html' 'unrelated'
+    Assert-Guard 'Тройка билетов не включает 4 из 20' 1 'stolotofour.html' 'ticket-trio'
+    Remove-Item -LiteralPath (Join-Path $client 'Apps/LotteryCalculators/stolotofour.html')
+    foreach ($f in ($ticketFiles + $moreTickets)) { Remove-Item -LiteralPath (Join-Path $client $f) }
     $huntFiles = @('Apps/LotteryCalculators/stolotohunt.mjs','Scripts/DrawArchives/stoloto-oxota/archive.txt',
         'Apps/FortuneCollector/tests/Test-StolotoHuntArchive.ps1','Apps/LotteryCalculators/stoloto-hunt-ui.mjs')
     foreach ($f in $huntFiles) { Set-FixtureFile $client $f 'hunt' }
