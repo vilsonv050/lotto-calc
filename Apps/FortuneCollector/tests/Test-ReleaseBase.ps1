@@ -16,6 +16,10 @@
       lovi_moment   stolotomoment*, архив stoloto-lovi_moment, тесты *StolotoMoment*
       4x20alfa      stolotoalfa*, архив stoloto-4x20alfa, тесты *StolotoAlfa*
       5x36lite      stolotolite*, архив stoloto-5x36lite, тесты *StolotoLite*
+      bingo-trio    совместное обновление goldenring, ruslotto и gzhl
+      goldenring    stolotoring*, архив stoloto-goldenring, тесты *StolotoRing*
+      ruslotto      stolotorussian*, архив stoloto-ruslotto, тесты *StolotoRussian*
+      gzhl          stolotohome*, архив stoloto-gzhl, тесты *StolotoHome*
       ticket-trio   совместное обновление ostatki-sladki, udachanasdachu и rocketbingo
       ostatki-sladki stolotocombo*, архив stoloto-ostatki-sladki, тесты *StolotoCombo*
       udachanasdachu stolotochange*, архив stoloto-udachanasdachu, тесты *StolotoChange*
@@ -61,7 +65,7 @@
 param(
     [Alias('RepoRoot', 'Repository')]
     [string] $RepositoryRoot,
-    [ValidateSet('alpha-trio','ticket-trio','hunt-trio','plus-trio','sport-trio','stoloto-trio','rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')]
+    [ValidateSet('bingo-trio','alpha-trio','ticket-trio','hunt-trio','plus-trio','sport-trio','stoloto-trio','rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')]
     [string] $Calculator,
     [switch] $BaseOnly
 )
@@ -237,6 +241,9 @@ function Get-PathOwner([string] $Path) {
             if ($Matches[1] -eq 'stoloto-lovi_moment') { return 'lovi_moment' }
             if ($Matches[1] -eq 'stoloto-4x20alfa') { return '4x20alfa' }
             if ($Matches[1] -eq 'stoloto-5x36lite') { return '5x36lite' }
+            if ($Matches[1] -eq 'stoloto-goldenring') { return 'goldenring' }
+            if ($Matches[1] -eq 'stoloto-ruslotto') { return 'ruslotto' }
+            if ($Matches[1] -eq 'stoloto-gzhl') { return 'gzhl' }
             if ($Matches[1] -eq 'stoloto-ostatki-sladki') { return 'ostatki-sladki' }
             if ($Matches[1] -eq 'stoloto-udachanasdachu') { return 'udachanasdachu' }
             if ($Matches[1] -eq 'stoloto-rocketbingo') { return 'rocketbingo' }
@@ -246,7 +253,7 @@ function Get-PathOwner([string] $Path) {
             if ($Matches[1] -eq 'stoloto-4x20') { return '4x20' }
             if ($Matches[1] -eq 'stoloto-4x20mini') { return '4x20mini' }
             if ($Matches[1] -eq 'stoloto-7x49new') { return '7x49new' }
-            if ($Matches[1] -in $gameNames -and $Matches[1] -notin @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo')) { return $Matches[1] }
+            if ($Matches[1] -in $gameNames -and $Matches[1] -notin @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo')) { return $Matches[1] }
             return 'unknown'
         }
         '^Scripts/! (Центр Сумма Фортуны !\.html|Калькулятор Сумма Фортуны\.html|Архив Сумма Фортуны\.txt)$' { return 'fortune' }
@@ -262,6 +269,10 @@ function Get-PathOwner([string] $Path) {
         '^Apps/LotteryCalculators/stolotoalfa[^/]*$' { return '4x20alfa' }
         '^Apps/LotteryCalculators/stolotolite[^/]*$' { return '5x36lite' }
         '^Apps/LotteryCalculators/stoloto-alpha-[^/]*$' { return 'alpha-pair' }
+        '^Apps/LotteryCalculators/stolotoring[^/]*$' { return 'goldenring' }
+        '^Apps/LotteryCalculators/stolotorussian[^/]*$' { return 'ruslotto' }
+        '^Apps/LotteryCalculators/stolotohome[^/]*$' { return 'gzhl' }
+        '^Apps/LotteryCalculators/stoloto-loto-[^/]*$' { return 'loto-pair' }
         '^Apps/LotteryCalculators/stolotocombo[^/]*$' { return 'ostatki-sladki' }
         '^Apps/LotteryCalculators/stolotochange[^/]*$' { return 'udachanasdachu' }
         '^Apps/LotteryCalculators/stolotoexpress[^/]*$' { return 'rocketbingo' }
@@ -295,6 +306,9 @@ function Get-PathOwner([string] $Path) {
         '^Apps/FortuneCollector/tests/[^/]*StolotoMoment[^/]*$' { return 'lovi_moment' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoAlfa[^/]*$' { return '4x20alfa' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoLite[^/]*$' { return '5x36lite' }
+        '^Apps/FortuneCollector/tests/[^/]*StolotoRing[^/]*$' { return 'goldenring' }
+        '^Apps/FortuneCollector/tests/[^/]*StolotoRussian[^/]*$' { return 'ruslotto' }
+        '^Apps/FortuneCollector/tests/[^/]*StolotoHome[^/]*$' { return 'gzhl' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoCombo[^/]*$' { return 'ostatki-sladki' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoChange[^/]*$' { return 'udachanasdachu' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoExpress[^/]*$' { return 'rocketbingo' }
@@ -341,15 +355,16 @@ function Read-ServerSnapshot {
     return @{ Hash = $mainHash; Versions = $versions; Latest = [string]$latestTag }
 }
 
-$gameNames = @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')
+$gameNames = @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')
 $families = @{
     'alpha-pair' = @('4x20alfa','5x36lite')
+    'loto-pair' = @('ruslotto','gzhl')
     'ticket-pair' = @('ostatki-sladki','udachanasdachu')
     'hunt-pair' = @('oxota','oxota-vyzov')
     'plus-pair' = @('6x45plus','5x36plus')
     'four-pair' = @('4x20','4x20mini')
     'rapido-pair' = @('rapido-ultra','rapido-pro')
-    stoloto = @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all')
+    stoloto = @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all')
     pair = @('top12','trilogy')
     eights = @('big8','great8','super8','bank8')
 }
@@ -424,8 +439,10 @@ try {
             if ($indexVersion -ne $candidate) { $blocked += "В индексе VERSION $indexVersion, в рабочей копии $candidate." }
         }
         $selectedGames = @($Calculator)
-        if ($Calculator -in @('stoloto-trio','sport-trio','plus-trio','hunt-trio','ticket-trio','alpha-trio')) {
-            if ($Calculator -eq 'alpha-trio') {
+        if ($Calculator -in @('stoloto-trio','sport-trio','plus-trio','hunt-trio','ticket-trio','alpha-trio','bingo-trio')) {
+            if ($Calculator -eq 'bingo-trio') {
+                $selectedGames = @('goldenring','ruslotto','gzhl')
+            } elseif ($Calculator -eq 'alpha-trio') {
                 $selectedGames = @('lovi_moment','4x20alfa','5x36lite')
             } elseif ($Calculator -eq 'ticket-trio') {
                 $selectedGames = @('ostatki-sladki','udachanasdachu','rocketbingo')

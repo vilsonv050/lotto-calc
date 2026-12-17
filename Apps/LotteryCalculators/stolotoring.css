@@ -1,0 +1,66 @@
+/* Золотое кольцо от Русского лото. Палитра страницы и двухцветного знака. */
+:root {
+ --page:#19161b;--panel:#252126;--focus-panel:#302320;--inset:#352e32;
+ --accent-edge:#785235;--quiet:#f6eeeb;--muted:#d0c0bd;--line:#4d4140;
+ --link:#ffc45a;--control:#322c30;--edge:#6d5e5e;--wash:#503125;
+ --violet:#ffb236;--violet-hot:#ffca66;--hover:#4b3631;--hover-row:#3b3030;
+ --orange:#f77a61;--blue:#ffb236;--warm-ink:#ffddb0;--warm-bg:#502923;
+ --status:#ffc258;--button-text:#21150c;--ticket-red:#ae0e19;--ticket-paper:#fffaf0;
+}
+:root[data-theme=light]{
+ --page:#f7f1e1;--panel:#fff;--focus-panel:#fff9ed;--inset:#f6efe3;
+ --accent-edge:#dab978;--quiet:#48312e;--muted:#715c53;--line:#e4d7c8;
+ --link:#990d18;--control:#fff;--edge:#c9b8a5;--wash:#ffedc8;
+ --violet:#ffb236;--violet-hot:#ffca66;--hover:#f8e6d3;--hover-row:#fff8ee;
+ --orange:#b92626;--blue:#ad1821;--warm-ink:#8e171e;--warm-bg:#ffe5cb;
+ --ink:#2e1f1b;--status:#951322;
+}
+header { background:#f7f1e1; color:#2c1719; border-top:4px solid #a30c17 }
+header .mast { padding-block:12px }
+.mast .brand h1 {display:flex;align-items:center;gap:8px;margin:0;text-align:left}
+.mast .brand h1 span {font-size:clamp(16px,1.58vw,23px);line-height:1.13;color:#9a0912;letter-spacing:-.02em}
+.mast .brand h1 small {font-size:12px;line-height:1.4;display:block;color:#533437;font-weight:650;letter-spacing:0;margin-top:3px}
+.mast .brand .game-logo { width:72px;height:auto;flex:none }
+.mast .identity,.summary>div { border-color:#d6be97 }
+.summary #latest-digits b { box-shadow:inset 0 0 0 1px #e6d3ad }
+.summary #latest-digits b:nth-child(6) { background:#fff;color:#2d1f20 }
+.summary #latest-digits b:nth-child(-n+5) {background:#a50e19;color:#fff;box-shadow:none}
+#refresh { background:#a10e19; border-color:#a10e19 }
+#refresh svg { color:#ffe2a6 }
+#refresh:hover { background:#820b14 }
+nav {background:#21191b}
+#theme,#log-count {background:#453536}
+#theme:hover,.tabs button:not(:disabled):hover {background:#56332c}
+.tabs button[aria-current],.tabs button[aria-current]:not(:disabled):hover,
+button.primary,.heat .cell[aria-pressed=true],.heat .cell[aria-pressed=true]:hover {
+ color:#23190e;background:var(--violet);border-color:var(--violet);
+}
+.heat .cell[aria-pressed=true] {outline:1px solid var(--warm-ink);outline-offset:1px}
+.heat .cell[aria-pressed=true] i {background:#9a0912}
+.x-board .hit,.x-ball.hit {background:#ffc65e}
+.x-board .line,.x-board .center {background:var(--ticket-red)}
+.x-board .center {font-size:24px}
+.x-gap.ring-scale {margin-top:16px}
+.ring-scale span {font-variant-numeric:tabular-nums}
+.ring-scale h3 {margin:0 0 9px}
+.ring-mode {padding:8px 0}
+.ring-mode select {max-width:100%}
+.ring-mode p {margin:6px 0}
+@media(min-width:821px) and (max-width:1180px){
+  .mast .brand {display:grid;gap:4px}
+  .mast .brand .game-logo {width:52px}
+  .mast .identity {display:flex;align-items:center;border:0;padding:0;gap:10px;font-size:11px}
+  .mast .identity .operator-logo {width:74px}
+}
+@media(max-width:620px){
+  .mast .brand {gap:8px}
+  .mast .brand .game-logo {width:54px}
+  .mast .brand h1 span {max-width:116px;font-size:16px}
+  .mast .identity {padding-left:9px}
+}
+@media(max-width:420px){
+  .mast .brand {display:grid;gap:6px}
+  .mast .brand h1 span {max-width:none}
+  .mast .brand .game-logo {width:46px}
+  .mast .identity {display:flex;align-items:center;border:0;padding:0;gap:10px;font-size:11px}
+}

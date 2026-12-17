@@ -97,6 +97,22 @@ try {
     Assert-Guard 'Драйв получает свою игровую страницу и архив' 0 $driveFiles[1] 'rapido-drive'
     Assert-Guard 'Старт не принимает файлы Драйва' 1 $driveFiles[0]
     foreach ($f in $driveFiles) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    $lotoFiles = @('Apps/LotteryCalculators/stolotorussian.mjs','Scripts/DrawArchives/stoloto-ruslotto/archive.txt',
+        'Apps/FortuneCollector/tests/Test-StolotoRussianArchive.ps1','Apps/LotteryCalculators/stoloto-loto-ui.mjs')
+    foreach ($f in $lotoFiles) { Set-FixtureFile $client $f 'russian' }
+    Assert-Guard 'Русское лото со своим архивом и модулем двух игр' 0 $lotoFiles[1] 'ruslotto'
+    Assert-Guard 'Экспресс не принимает файлы Русского лото' 1 $lotoFiles[0] 'rocketbingo'
+    Assert-Guard 'Золотое кольцо обязательно для полной тройки' 1 'нет изменений игры goldenring' 'bingo-trio'
+    $moreLoto = @('Apps/LotteryCalculators/stolotohome-logo.png','Scripts/DrawArchives/stoloto-gzhl/archive.txt',
+        'Apps/FortuneCollector/tests/Test-StolotoHomeArchive.ps1','Apps/LotteryCalculators/stolotoring.html',
+        'Scripts/DrawArchives/stoloto-goldenring/archive.txt','Apps/FortuneCollector/tests/StolotoRingArchiveTests.cs')
+    foreach ($f in $moreLoto) { Set-FixtureFile $client $f 'ring' }
+    Assert-Guard 'Выпуск Золотого кольца, Русского лото и Жилищной' 0 'для bingo-trio пройдена' 'bingo-trio'
+    Assert-Guard 'Кольцо не принимает общий модуль лото на 90 чисел' 1 $lotoFiles[3] 'goldenring'
+    Set-FixtureFile $client 'Apps/LotteryCalculators/stolotoexpress.html' 'unrelated'
+    Assert-Guard 'Тройка лото не включает страницу Экспресса' 1 'stolotoexpress.html' 'bingo-trio'
+    Remove-Item -LiteralPath (Join-Path $client 'Apps/LotteryCalculators/stolotoexpress.html')
+    foreach ($f in ($lotoFiles + $moreLoto)) { Remove-Item -LiteralPath (Join-Path $client $f) }
     $alphaFiles = @('Apps/LotteryCalculators/stolotoalfa.mjs','Scripts/DrawArchives/stoloto-4x20alfa/archive.txt',
         'Apps/FortuneCollector/tests/Test-StolotoAlfaArchive.ps1','Apps/LotteryCalculators/stoloto-alpha-ui.mjs')
     foreach ($f in $alphaFiles) { Set-FixtureFile $client $f 'alfa' }

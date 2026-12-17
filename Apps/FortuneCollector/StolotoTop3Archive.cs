@@ -18,9 +18,9 @@ internal sealed class StolotoTop3Archive : IDisposable
 {
     private readonly string key, title, feed, source;
     private readonly bool all, rapido, six, seven, paired, mini, bigSport, hunt, challenge, keno, retryRange;
-    private readonly bool combo, change, express, moment, alfa, lite;
+    private readonly bool combo, change, express, moment, alfa, lite, russian, loto;
     private static readonly string[] EightPlusLabels = { "8+1", "8", "7+1", "7", "6+1", "6", "5+1", "5", "4+1" };
-    private bool IsTicketGame { get { return combo || change || express || moment || alfa || lite; } }
+    private bool IsTicketGame { get { return combo || change || express || moment || alfa || lite || loto; } }
     private static readonly string[] ExpressLabels = { "Джекпот", "Первыйтур", "Второйтур", "Третийтур", "Четвертыйтур" };
     private const int KenoCategories = 56;
     private static readonly string[] ChallengeLabels = { "2+2", "1+2", "2+1", "0+2", "2+0", "1+1", "1+0", "0+1" };
@@ -54,7 +54,7 @@ internal sealed class StolotoTop3Archive : IDisposable
     {
         internal int id;
         internal string date, time, digits, ticket;
-        internal int[] numbers, second, rounds;
+        internal int[] numbers, second, rounds, notPlayed;
         internal bool isExpress;
         internal int bonus, column;
         internal string parity;
@@ -63,6 +63,7 @@ internal sealed class StolotoTop3Archive : IDisposable
 
         internal object Payload()
         {
+            if (notPlayed != null) return new { id, date, time, numbers, price, payouts, rounds, notPlayed };
             if (isExpress) return new { id, date, time, numbers, price, payouts, rounds };
             if (column != 0) return new { id, date, time, digits, numbers, column, parity, price, payouts };
             if (second != null) return new { id, date, time, numbers, second, price, payouts };
@@ -80,7 +81,8 @@ internal sealed class StolotoTop3Archive : IDisposable
             if (bonus != 0) values += "|" + bonus.ToString(Culture);
             return values + "|" + (price.HasValue ? price.Value.ToString(Culture) : "") + "|" +
                 (payouts == null ? "" : String.Join(",", payouts.Select(n => n.ToString(Culture)))) +
-                (isExpress ? "|" + (rounds == null ? "" : String.Join(",", rounds.Select(n => n.ToString(Culture)))) : "");
+                (isExpress || notPlayed != null ? "|" + (rounds == null ? "" : String.Join(",", rounds.Select(n => n.ToString(Culture)))) : "") +
+                (notPlayed == null ? "" : "|" + String.Join(",", notPlayed.Select(n => n.ToString(Culture))));
         }
 
         internal bool Conflicts(Draw earlier)
@@ -258,6 +260,18 @@ internal sealed class StolotoTop3Archive : IDisposable
                 lite = retryRange = true; source = "5x36lite2"; file = "stoloto-5x36lite";
                 title = "«5×36»"; firstDraw = 1; epoch = new DateTime(2026, 3, 14);
                 break;
+            case "stolotorussian":
+                russian = loto = retryRange = true; source = "ruslotto"; file = "stoloto-ruslotto";
+                title = "«Русское лото»"; firstDraw = 891; epoch = new DateTime(2011, 11, 6);
+                break;
+            case "stolotohome":
+                loto = retryRange = true; source = "gzhl"; file = "stoloto-gzhl";
+                title = "«Жилищная лотерея»"; firstDraw = 1; epoch = new DateTime(2012, 12, 1);
+                break;
+            case "stolotoring":
+                express = retryRange = true; source = "goldenring"; file = "stoloto-goldenring";
+                title = "«Золотое кольцо от Русского лото»"; firstDraw = 1; epoch = new DateTime(2026, 8, 4);
+                break;
             default:
                 throw new ArgumentOutOfRangeException("game");
         }
@@ -430,6 +444,8 @@ internal sealed class StolotoTop3Archive : IDisposable
         int upper = cursor == 0 ? state.Latest : Math.Min(cursor, state.Latest);
         for (int i = upper; i >= state.Floor; i--)
         {
+            // Russian Lotto numbering goes directly from 1487 to 1489.
+            if (russian && i == 1488) continue;
             if (seven && i == SevenPlaceholder && retrySevenAfterUtc > DateTime.UtcNow) continue;
             if (!state.Rows.ContainsKey(i)) return i;
         }
@@ -443,9 +459,10 @@ internal sealed class StolotoTop3Archive : IDisposable
 
     private Draw MakeDraw(int id, DateTime local, string digits, string ticket, int[] numbers = null,
         decimal? price = null, decimal[] payouts = null, int bonus = 0, int[] second = null,
-        int column = 0, string parity = null, int[] rounds = null)
+        int column = 0, string parity = null, int[] rounds = null, int[] notPlayed = null)
     {
         if (id < firstDraw || id > 9999999 || local < epoch || local > DateTime.UtcNow.Add(Moscow)) return null;
+        if (loto && ((russian && id == 1488) || !ValidLoto(numbers, notPlayed, rounds, payouts))) return null;
         if ((rapido || IsPlus) && (bonus < 1 || bonus > 4)) return null;
         if (paired && second == null) return null;
         if (keno)
@@ -457,7 +474,7 @@ internal sealed class StolotoTop3Archive : IDisposable
         return new Draw { id = id, date = local.ToString("yyyy-MM-dd", Culture),
             time = local.ToString("HH:mm:ss", Culture), digits = digits, ticket = ticket,
             numbers = numbers, second = second, price = price, payouts = payouts, bonus = bonus,
-            column = column, parity = parity, isExpress = express, rounds = rounds };
+            column = column, parity = parity, isExpress = express, rounds = rounds, notPlayed = notPlayed };
     }
 
     private static int[] ParseNumbers(object[] values, int count = 12, int max = 24)
@@ -894,6 +911,110 @@ internal sealed class StolotoTop3Archive : IDisposable
             rounds == null ? null : ReadNumberPayouts(raw, id), rounds: rounds);
     }
 
+    // The 90-ball games use deltas, not the cumulative prefixes used by Express.
+    // The source's winningCombination consists of placeholders. Verify every turn
+    // against the second representation, then independently check the residual set.
+    private static bool ValidLoto(int[] balls, int[] left, int[] rounds, decimal[] payouts)
+    {
+        if (balls == null || balls.Length < 30 || balls.Length > 90 || left == null ||
+            left.Length != 90 - balls.Length || rounds == null || rounds.Length < 3 || rounds.Length > 90 ||
+            payouts == null || payouts.Length != rounds.Length || rounds[0] < 5 ||
+            rounds[1] < 15 || rounds[2] < 30 || rounds[rounds.Length - 1] != balls.Length) return false;
+        var seen = new bool[91];
+        foreach (int ball in balls.Concat(left))
+        {
+            if (ball < 1 || ball > 90 || seen[ball]) return false;
+            seen[ball] = true;
+        }
+        for (int i = 1; i < rounds.Length; i++)
+        {
+            // Housing draw 71 lists tours 4..6 with no new balls and no winners.
+            if (rounds[i] < rounds[i - 1] ||
+                (rounds[i] == rounds[i - 1] && (i < 3 || payouts[i] != 0m))) return false;
+        }
+        return true;
+    }
+
+    private static decimal LotoAward(object group, object main)
+    {
+        object count = Field(group, "participants");
+        decimal amount, other, total;
+        // summPayed is often the whole prize fund. Check the per-tour amounts,
+        // participant counts and kopecks instead. An absent award stays unknown.
+        if (!(count is int) || (int)count <= 0 || !Object.Equals(count, Field(main, "countWins")) ||
+            !Money(Field(group, "amount"), out amount) || !Money(Field(main, "amount"), out other) ||
+            other != amount || !CentsAgree(Field(group, "amountCents"), amount) ||
+            !Money(Field(group, "totalAmount"), out total) || total != (int)count * amount ||
+            !CentsAgree(Field(group, "totalAmountCents"), total)) return 0m;
+        return amount;
+    }
+
+    private Draw ReadLotoDraw(int id, DateTime local, object raw)
+    {
+        var groups = Field(raw, "winCategories") as object[];
+        string details = Field(raw, "winningCategories") as string;
+        if (groups == null || groups.Length < 3 || groups.Length > 128 || String.IsNullOrEmpty(details)) return null;
+        object data;
+        try { data = new JavaScriptSerializer { MaxJsonLength = 65536, RecursionLimit = 16 }.DeserializeObject(details); }
+        catch (ArgumentException) { return null; }
+        catch (InvalidOperationException) { return null; }
+        var main = Field(data, "main") as object[];
+        if (main == null || groups.Length != main.Length) return null;
+        var balls = new List<int>(90);
+        var rounds = new List<int>();
+        var payouts = new List<decimal>();
+        bool special = false;
+        for (int i = 0; i < groups.Length; i++)
+        {
+            var group = groups[i];
+            var delta = Field(group, "numbers") as object[];
+            object text = Field(main[i], "numbers");
+            if (delta == null || delta.Length > 90 || !(text is string || text is int)) return null;
+            // Supplementary prizes by ticket serial / special symbol have no moves.
+            if (delta.Length == 1 && Object.Equals(delta[0], 0) && text is string &&
+                ((string)text).Any(Char.IsLetter)) { special = true; continue; }
+            if (special || !Object.Equals(Field(group, "number"), i + 1) ||
+                !Object.Equals(Field(main[i], "winCat"), i + 1) || balls.Count + delta.Length > 90 ||
+                delta.Any(n => !(n is int)) ||
+                String.Join(",", delta.Select(n => Convert.ToString(n, Culture))) != Convert.ToString(text, Culture))
+                return null;
+            if (delta.Length == 0 && !Object.Equals(Field(group, "participants"), 0)) return null;
+            balls.AddRange(delta.Cast<int>());
+            rounds.Add(balls.Count);
+            payouts.Add(LotoAward(group, main[i]));
+        }
+        var combination = Field(raw, "combination");
+        var other = Field(Field(combination, "structured"), "notPlayed") as object[];
+        var serialized = Field(combination, "serialized") as object[];
+        if (other == null && serialized == null && balls.Count == 90) other = serialized = new object[0];
+        if (other == null || serialized == null || other.Length != 90 - balls.Count || other.Any(n => !(n is int))) return null;
+        var left = other.Cast<int>().ToArray();
+        int[] check = ParseNumbers(serialized, left.Length, 90);
+        if (check == null || !check.SequenceEqual(left)) return null;
+        return MakeDraw(id, local, null, null, balls.ToArray(), PositivePrice(Field(raw, "ticketPrice")),
+            payouts.ToArray(), rounds: rounds.ToArray(), notPlayed: left);
+    }
+
+    private Draw ParseLotoLine(int id, DateTime local, string[] parts)
+    {
+        if (parts.Length != 7) return null;
+        string[] played = parts[2].Split(',');
+        if (played.Length < 30 || played.Length > 90) return null;
+        int[] numbers = ParseNumbers(played, played.Length, 90);
+        int[] left = ParseNumbers(parts[6] == "" ? new string[0] : parts[6].Split(','), 90 - played.Length, 90);
+        decimal? price = PositivePrice(parts[3]);
+        if (parts[3].Length != 0 && !price.HasValue) return null;
+        var limits = parts[5].Split(',');
+        var awards = parts[4].Split(',');
+        if (limits.Length != awards.Length || limits.Length > 90) return null;
+        var payouts = new decimal[limits.Length];
+        var rounds = new int[limits.Length];
+        for (int i = 0; i < limits.Length; i++)
+            if (!Int32.TryParse(limits[i], NumberStyles.None, Culture, out rounds[i]) ||
+                !Money(awards[i], out payouts[i])) return null;
+        return MakeDraw(id, local, null, null, numbers, price, payouts, rounds: rounds, notPlayed: left);
+    }
+
     private int[] ParseMainField(object[] parts)
     {
         if (lite) return ParseNumbers(parts, 5, 36);
@@ -916,6 +1037,7 @@ internal sealed class StolotoTop3Archive : IDisposable
 
     private Draw ParseNumberLine(int id, DateTime local, string[] parts)
     {
+        if (loto) return ParseLotoLine(id, local, parts);
         int priceColumn = (paired || IsPlus) ? 4 : 3;
         if (!all && parts.Length != priceColumn + (express ? 3 : 2)) return null;
         int[] numbers = ParseMainField(parts[2].Split(','));
@@ -999,11 +1121,11 @@ internal sealed class StolotoTop3Archive : IDisposable
                         else invalid++;
                         continue;
                     }
-                    if (line.Length > (keno ? 1024 : express ? 420 : paired ? 280 : (rapido || IsPlus) ? 240 : (all || six || seven || combo || change || lite) ? 180 : 64)) { invalid++; continue; }
+                    if (line.Length > (keno || loto ? 1024 : express ? 420 : paired ? 280 : (rapido || IsPlus) ? 240 : (all || six || seven || combo || change || lite) ? 180 : 64)) { invalid++; continue; }
                     var parts = line.Split('|');
                     int id;
                     DateTime when;
-                    if ((parts.Length < 3 || parts.Length > (keno ? 8 : (rapido || paired || IsPlus || express) ? 6 : (all || six || seven || combo || change || lite) ? 5 : 4)) ||
+                    if ((parts.Length < 3 || parts.Length > (keno ? 8 : loto ? 7 : (rapido || paired || IsPlus || express) ? 6 : (all || six || seven || combo || change || lite) ? 5 : 4)) ||
                         !Int32.TryParse(parts[0], NumberStyles.None, Culture, out id) ||
                         !DateTime.TryParseExact(parts[1], LocalFormat, Culture, DateTimeStyles.None, out when))
                     { invalid++; continue; }
@@ -1108,8 +1230,12 @@ internal sealed class StolotoTop3Archive : IDisposable
                     continue;
                 }
                 Draw draw;
-                var local = when.ToOffset(Moscow).DateTime;
+                // These archives extend back to Moscow's UTC+04:00 period.
+                var offset = loto && when.UtcDateTime < new DateTime(2014, 10, 25, 22, 0, 0, DateTimeKind.Utc)
+                    ? TimeSpan.FromHours(4) : Moscow;
+                var local = when.ToOffset(offset).DateTime;
                 if (keno) draw = ReadKenoDraw((int)number, local, parts, raw);
+                else if (loto) draw = ReadLotoDraw((int)number, local, raw);
                 else if (express) draw = ReadExpressDraw((int)number, local, parts, raw);
                 else if (rapido)
                 {
