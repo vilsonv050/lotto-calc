@@ -1,0 +1,38 @@
+#newyear-block {
+  margin-top:16px;border:1px solid var(--line);border-radius:20px;
+  background:var(--panel);padding:clamp(12px,2.1cqw,24px);overflow-wrap:anywhere;
+}
+#newyear-block summary {
+  cursor:pointer;color:var(--ink);font-weight:650;font-size:clamp(16px,1.9cqw,20px);line-height:1.35;
+}
+#newyear-block summary::marker {color:var(--accent)}
+#newyear-block summary:focus-visible {outline:3px solid var(--accent);outline-offset:4px}
+#newyear-block p {font-size:14px;line-height:1.45;color:var(--sub);margin:8px 0 0}
+#newyear-block .ny-body {
+  display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2.8cqw,32px);align-items:center;margin-top:18px;
+}
+#newyear-block .ny-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#newyear-block .ny-fields label {font-weight:600;min-width:0;font-size:14px}
+#newyear-block select {
+  display:block;margin-top:6px;min-height:44px;width:100%;padding:8px 10px;
+  border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-weight:500;
+}
+#newyear-block select:disabled {opacity:.8}
+#newyear-block .ny-summary {min-width:0}
+#newyear-block .ny-totals>div {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 8px}
+#newyear-block .ny-totals b {font-weight:700;font-size:clamp(17px,2cqw,22px)}
+#newyear-block #block-net[data-sign="1"] {color:var(--ok)}
+#newyear-block #block-net[data-sign="-1"],#newyear-block [data-status=invalid] p {color:var(--bad)}
+#newyear-block .ny-actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#newyear-block .ny-actions button {max-width:100%;font-size:14px;min-height:44px}
+#newyear-block button:disabled {opacity:.55}
+#newyear-block #block-add:not(:disabled) {background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+@container instant-check (max-width:750px) {
+  #newyear-block {border-radius:15px}
+  #newyear-block .ny-body {grid-template-columns:minmax(0,1fr)}
+  #newyear-block .ny-summary {border-top:1px solid var(--line);padding-top:12px}
+}
+@container instant-check (max-width:390px) {
+  #newyear-block .ny-fields {grid-template-columns:minmax(0,1fr)}
+  #newyear-block .ny-actions button {width:100%}
+}

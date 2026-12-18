@@ -19,6 +19,21 @@ body[data-game=stolotosymbols]{
   --accent:#ffb1df;--on-accent:#371035;--soft:#48304d;--mast:#381761;
   --shine:#843279;--highlight:#ffcaeb;--art:#6c3388;--empty:#84789f;--refund:#9ebeff
 }
+body[data-game=stolotogolf]{
+  --bg:#0b1c2b;--panel:#112d3e;--ink:#f4fbff;--sub:#bad4e4;--line:#32536a;
+  --accent:#c5f778;--on-accent:#10260c;--soft:#214937;--mast:#08366c;
+  --shine:#137bc1;--highlight:#ff9bd1;--art:#538b2c;--empty:#69879b;--refund:#76c2fa
+}
+body[data-game=stolotonewyear]{
+  --bg:#0e211e;--panel:#15332e;--ink:#fff9ed;--sub:#cbd9c9;--line:#3a554b;
+  --accent:#ffe097;--on-accent:#431607;--soft:#503632;--mast:#841b24;
+  --shine:#d32c2e;--highlight:#ffdf92;--art:#175b45;--empty:#74968e;--refund:#ffaaa0
+}
+body[data-game=stolotosevens]{
+  --bg:#0b1922;--panel:#142938;--ink:#fff9eb;--sub:#c3d6e5;--line:#364e60;
+  --accent:#ffce60;--on-accent:#2f1e05;--soft:#483922;--mast:#163923;
+  --shine:#38713f;--highlight:#f7d986;--art:#3c7439;--empty:#708595;--refund:#85befa
+}
 [data-theme=light] body{
   --bg:#f6f4ee;--panel:#fff;--ink:#272015;--sub:#645d52;--line:#d8d1c5;
   --accent:#8a5100;--on-accent:#fff;--soft:#f6ecd6;--ok:#006740;--bad:#a4322a;
@@ -29,6 +44,15 @@ body[data-game=stolotosymbols]{
 }
 [data-theme=light] body[data-game=stolotosymbols]{
   --bg:#f6f2fb;--ink:#291939;--sub:#665375;--line:#dacfe6;--accent:#8f2474;--soft:#fce5f6
+}
+[data-theme=light] body[data-game=stolotogolf]{
+  --bg:#eff7fd;--ink:#102942;--sub:#465f72;--line:#c8dce9;--accent:#07589a;--soft:#e1f1fa
+}
+[data-theme=light] body[data-game=stolotonewyear]{
+  --bg:#faf4ec;--ink:#35231f;--sub:#65564d;--line:#e4d3c6;--accent:#a91f2d;--soft:#fbe2df
+}
+[data-theme=light] body[data-game=stolotosevens]{
+  --bg:#f4f6ed;--ink:#172e21;--sub:#52624e;--line:#d3dec7;--accent:#246036;--soft:#e9f2d9
 }
 button,input,select{font:inherit;color:inherit}
 button{border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:10px 15px;cursor:pointer;font-weight:600}

@@ -180,6 +180,15 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotolemons-ticket.png", "image/png" },
         { "/stolotosymbols.mjs", "text/javascript; charset=utf-8" },
         { "/stolotosymbols-ticket.png", "image/png" },
+        { "/stolotogolf.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotogolf-ticket.png", "image/png" },
+        { "/stolotogolf-rules.bmp", "image/bmp" },
+        { "/stolotonewyear.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotonewyear-ticket.png", "image/png" },
+        { "/stolotonewyear-block.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotonewyear-block.css", "text/css; charset=utf-8" },
+        { "/stolotosevens.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotosevens-ticket.png", "image/png" },
         { "/stolotoring.css", "text/css; charset=utf-8" },
         { "/stoloto-loto-ui.css", "text/css; charset=utf-8" },
         { "/stoloto-alpha-ui.css", "text/css; charset=utf-8" },
@@ -229,7 +238,10 @@ internal sealed class LotteryCalculatorWindow : Form
         }
         else if (IsStoloto(game))
         {
-            BackColor = game == "stolotoice" ? Color.FromArgb(21, 20, 19) :
+            BackColor = game == "stolotogolf" ? Color.FromArgb(11, 28, 43) :
+                game == "stolotonewyear" ? Color.FromArgb(14, 33, 30) :
+                game == "stolotosevens" ? Color.FromArgb(11, 25, 34) :
+                game == "stolotoice" ? Color.FromArgb(21, 20, 19) :
                 game == "stolotolemons" ? Color.FromArgb(13, 30, 29) :
                 game == "stolotosymbols" ? Color.FromArgb(27, 21, 42) :
                 game == "stolotomoment" ? Color.FromArgb(30, 19, 27) :
@@ -275,7 +287,8 @@ internal sealed class LotteryCalculatorWindow : Form
             default: return key;
         }
     }
-    internal static readonly string[] InstantKeys = { "stolotoice", "stolotolemons", "stolotosymbols" };
+    internal static readonly string[] InstantKeys = { "stolotoice", "stolotolemons", "stolotosymbols",
+        "stolotogolf", "stolotonewyear", "stolotosevens" };
     internal static bool IsInstant(string key) { return Array.IndexOf(InstantKeys, key) >= 0; }
     internal static bool IsStoloto(string key) { return Array.IndexOf(StolotoKeys, key) >= 0 || IsInstant(key); }
     internal static readonly string[] Eights = { "super8", "great8", "big8", "bank8" };
@@ -304,6 +317,9 @@ internal sealed class LotteryCalculatorWindow : Form
         { "stolotoice", "Узоры на льду" },
         { "stolotolemons", "Лимоны" },
         { "stolotosymbols", "Символы удачи" },
+        { "stolotogolf", "Гольф" },
+        { "stolotonewyear", "С Новым Годом!" },
+        { "stolotosevens", "777" },
         { "stolotoring", "Золотое кольцо от Русского лото" },
         { "stolotoexpress", "Русское лото Экспресс" },
         { "stolotomoment", "Лови момент" }, { "stolotoalfa", "4×20 Альфа" }, { "stolotolite", "5×36" },
@@ -470,6 +486,8 @@ internal sealed class LotteryCalculatorWindow : Form
             !name.StartsWith("stolotomania", StringComparison.Ordinal) &&
             name != "stoloto-mania.css" &&
             !name.StartsWith("stoloto-instant", StringComparison.Ordinal) &&
+            !name.StartsWith("stolotogolf", StringComparison.Ordinal) &&
+            !name.StartsWith("stolotonewyear", StringComparison.Ordinal) &&
             !name.StartsWith("stolotoice", StringComparison.Ordinal) &&
             !name.StartsWith("stolotolemons", StringComparison.Ordinal) &&
             !name.StartsWith("stolotosymbols", StringComparison.Ordinal) &&
@@ -1892,7 +1910,10 @@ internal sealed class LotteryCalculatorWindow : Form
                 const [total,price,wins,profit,average,amount] = {
                     ice:[5000000,200,3150631,150631,120,100],
                     lemons:[1000000,60,338847,88847,36,200],
-                    symbols:[1000000,50,462611,62611,30,50]
+                    symbols:[1000000,50,462611,62611,30,50],
+                    golf:[1000000,20,363370,63370,10,20],
+                    newyear:[2000000,250,740405,240405,162.5,500],
+                    sevens:[1000000,50,462611,62611,30,1000000]
                 }[key];
                 const stats=id('stats').dataset;
                 check(document.body.dataset.game==='stoloto'+key && Number(stats.total)===total &&
@@ -1910,16 +1931,29 @@ internal sealed class LotteryCalculatorWindow : Form
                 check(Number(id('series-summary').dataset.cost)===price*10 &&
                       Number(id('series-summary').dataset.expected)===average*10,'series');
                 id('tab-check').click();
-                if (key==='lemons') document.querySelector('[data-check-amount=""200""]').click();
+                if (key==='newyear') document.querySelector('[data-check-amount=""500""]').click();
+                else if (key==='lemons') document.querySelector('[data-check-amount=""200""]').click();
                 else {
                     document.querySelector('[data-check-mode=order]').click();
-                    const input=key==='ice'?[0,1,0,2,3,4,0,5,6]:[0,0,0,1,1,0,0,1,1];
+                    const input=key==='golf'?[0,1,2,0,3,0]:
+                        key==='sevens'?[3,0,1,2,3,1,0,2,3]:
+                        key==='ice'?[0,1,0,2,3,4,0,5,6]:[0,0,0,1,1,0,0,1,1];
                     input.forEach(v=>document.querySelector('[data-check-symbol=""'+v+'""]').click());
                 }
                 check(Number(id('check-result').dataset.amount)===amount,'ticket payout');
                 const before=Number(id('log').dataset.count);
                 id('check-add').click();id('check-add').click();
                 check(Number(id('log').dataset.count)===before+1,'journal duplicate prevention');
+                if (key==='newyear') {
+                    const fields=[...document.querySelectorAll('[data-block-field]')];
+                    check(fields.length===4,'block fields');
+                    fields.forEach((f,i)=>{
+                        f.value=String([0,250,0,500][i]);
+                        f.dispatchEvent(new Event('change',{bubbles:true}));
+                    });
+                    id('block-add').click();id('block-add').click();
+                    check(Number(id('log').dataset.count)===before+5,'atomic block entry');
+                }
                 id('tab-log').click();
                 check(id('log-rows').querySelector('[data-entry]'),'journal entry');
                 id('tab-stats').click();

@@ -1,3 +1,7 @@
+import golf from './stolotogolf.mjs';
+import newyear from './stolotonewyear.mjs';
+import sevens from './stolotosevens.mjs';
+import {mountBlock} from './stolotonewyear-block.mjs';
 import ice from './stolotoice.mjs';
 import lemons from './stolotolemons.mjs';
 import symbols from './stolotosymbols.mjs';
@@ -14,8 +18,11 @@ function chance(p,certain=false) {
   if(p>0.9999)return '>99,99%';
   return fmt(p*100,p<0.0001?6:p<0.01?4:2)+'%';
 }
-const game=[ice,lemons,symbols].find(g=>'stoloto'+g.key===new URLSearchParams(location.search).get('game'));
+const game=[ice,lemons,symbols,golf,newyear,sevens].find(g=>'stoloto'+g.key===new URLSearchParams(location.search).get('game'));
 const panelRules={
+  golf:'Перенесите шесть символов с поля «Игра». Три одинаковых знака в любых позициях дают приз по таблице.',
+  newyear:'Одно поле стоит 250 ₽. В блоке за 1 000 ₽ четыре билета. Выберите открывшуюся сумму для одного билета или проверьте весь блок.',
+  sevens:'Найдите три одинаковых знака на линии. Стрелка слева сверху указывает на диагональ ↘ за 1 000 000 ₽, справа сверху — на ↙ за 50 000 ₽.',
   ice:'Введите девять символов на открытом билете. Три одинаковых символа дают сумму по таблице на билете.',
   lemons:'Если под защитным слоем есть число, выберите эту сумму. Если числа нет, отметьте отсутствие выигрыша.',
   symbols:'Перенесите символы в сетку 3 × 3. Для выплаты нужны три одинаковых символа по линии. Сумму определяет стрелка на билете.'
@@ -79,6 +86,7 @@ function seriesView(s) {
       <div class="steps">${[1,5,10,20,50,100].map(n=>`<button data-size="${n}">${n}</button>`).join('')}</div>
     </div><div id="series-summary" aria-live="polite"></div></article>
     <article class="card explanation"><h2>Как читать результат</h2>
+      ${game.key==='newyear'?'<p><strong>Единица расчёта — один билет за 250 ₽.</strong> Четыре билета, выбранные случайно из выпуска, и готовый блок за 1 000 ₽ имеют разные условия. По данным «Столото», в каждом блоке есть выигрыш. Он может быть меньше стоимости блока.</p>':''}
       <p>Модель предполагает случайную выборку разных билетов из полного выпуска. Для соседних билетов из одной пачки вероятность может отличаться. Состав оставшихся билетов неизвестен.</p>
       <p>Даже один билет с выплатой выше цены может не покрыть стоимость серии. Средняя выплата показывает результат по множеству подобных серий. Сумма на ваших билетах может быть другой.</p></article>`;
   const input=$('series-count'), box=$('series-summary');
@@ -110,6 +118,7 @@ function helpView(s){
   $('help').innerHTML=`<article class="card explanation">
     <h2>О лотерее «${game.title}»</h2>
     <p>${panelRules[game.key]} Для проверки используйте билет с той же ценой и таблицей призов. Если встречаются сразу несколько выигрышных сочетаний, уточните результат у оператора.</p>
+    ${game.key==='newyear'?'<h3>Как учесть блок</h3><p>Для целого блока выберите «Проверить блок из 4 билетов». Каждое поле попадёт в журнал отдельной записью. Если вы уже внесли поле по отдельности, добавьте только остальные. Шансы одного билета не описывают весь блок.</p>':''}
     <h3>Почему здесь нет прогноза тиража</h3>
     <p>Это моментальная лотерея. Результат заложен в билет при изготовлении. Архива розыгрышей у такой игры нет. Предыдущие записи журнала не показывают, что окажется на следующем билете.</p>
     <h3>Откуда взяты вероятности</h3>
@@ -148,6 +157,7 @@ function start() {
     if(!ok)notice('Не удалось сохранить результат. Проверьте сообщение в журнале.');
     return ok;
   });
+  if(game.key==='newyear')mountBlock($('check'),game,journal);
   document.body.dataset.ready='yes';
 }
 try{start();}catch(e){document.body.dataset.error=String(e);notice('Не удалось открыть калькулятор. '+e.message);}

@@ -92,6 +92,14 @@ export const SYMBOL_LINES = Object.freeze([
   line([2, 4, 6], 1000000, 'Диагональ ↗')
 ]);
 
+// В «777» диагонали подписаны в обратном порядке относительно «Символов удачи».
+const SEVEN_LINES = Object.freeze([
+  ...SYMBOL_LINES.slice(0, 6),
+  line([0, 4, 8], 1000000, 'Диагональ ↘'),
+  line([2, 4, 6], 50000, 'Диагональ ↗')
+]);
+export const ticketLines = game => game.key === 'sevens' ? SEVEN_LINES : SYMBOL_LINES;
+
 export function checkTicket(game, input) {
   const {price, categories} = analyze(game);
   const result = (status, message, amount = null, lines = [], symbol = null) =>
@@ -100,29 +108,30 @@ export function checkTicket(game, input) {
   const published = amount => categories.some(row => row.amount === amount);
   const verify = 'Сверьте билет с правилами его выпуска у оператора.';
 
-  if (game.key === 'lemons') {
+  if (game.key === 'lemons' || game.key === 'newyear') {
     if (missing(input)) return result('incomplete', 'Укажите открытое число или отметьте, что числа нет.');
     if (input === 0) return result('lose', 'Под защитным слоем нет числа.', 0);
     if (!published(input)) return result('invalid', 'В таблице выпуска нет такой суммы. ' + verify);
     return result('win', 'Число под защитным слоем соответствует сумме приза в рублях.', input);
   }
-  const ice = game.key === 'ice';
-  if (!ice && game.key !== 'symbols') throw new RangeError('Для этой игры нет правил проверки.');
-  const incomplete = () => result('incomplete', 'Отметьте все девять символов на открытом билете.');
+  const golf = game.key === 'golf', triples = golf || game.key === 'ice';
+  if (!triples && game.key !== 'symbols' && game.key !== 'sevens') throw new RangeError('Для этой игры нет правил проверки.');
+  const size = golf ? 6 : 9, alphabet = game.key === 'ice' ? 10 : 9;
+  const incomplete = () => result('incomplete', golf ? 'Отметьте все шесть символов на открытом билете.' : 'Отметьте все девять символов на открытом билете.');
   if (missing(input)) return incomplete();
-  if (!Array.isArray(input) || input.length > 9) return result('invalid', 'Нужно одно поле из девяти клеток.');
-  let empty = input.length < 9;
+  if (!Array.isArray(input) || input.length > size) return result('invalid', golf ? 'Нужно одно поле из шести клеток.' : 'Нужно одно поле из девяти клеток.');
+  let empty = input.length < size;
   for (const value of input) {
     if (missing(value)) empty = true;
-    else if (!Number.isInteger(value) || value < 0 || value > (ice ? 9 : 8)) {
+    else if (!Number.isInteger(value) || value < 0 || value >= alphabet) {
       return result('invalid', 'Неизвестный символ. Проверьте ввод.');
     }
   }
   if (empty) return incomplete();
 
-  if (ice) {
-    if (categories.length !== 10) return result('invalid', 'Таблица выпуска не соответствует десяти символам. ' + verify);
-    const counts = Array(10).fill(0);
+  if (triples) {
+    if (categories.length !== alphabet) return result('invalid', 'Число символов не совпадает с таблицей выпуска. ' + verify);
+    const counts = Array(alphabet).fill(0);
     for (const value of input) counts[value]++;
     const symbol = counts.findIndex(c => c >= 3);
     if (symbol === -1) return result('lose', 'Трёх одинаковых символов нет.', 0);
@@ -132,12 +141,13 @@ export function checkTicket(game, input) {
     return result('win', 'Три одинаковых символа могут находиться в любых клетках.', categories[symbol].amount, [], symbol);
   }
   const lines = [];
-  SYMBOL_LINES.forEach(({cells: [a, b, c]}, i) => {
+  const layout = ticketLines(game);
+  layout.forEach(({cells: [a, b, c]}, i) => {
     if (input[a] === input[b] && input[b] === input[c]) lines.push(i);
   });
   if (!lines.length) return result('lose', 'Нет линии из трёх одинаковых символов.', 0);
   if (lines.length > 1) return result('ambiguous', 'Совпало несколько линий. Правила сложения призов не указаны. ' + verify, null, lines);
-  const {cells, amount, label} = SYMBOL_LINES[lines[0]];
+  const {cells, amount, label} = layout[lines[0]];
   if (!published(amount)) return result('invalid', 'Сумма на стрелке отсутствует в таблице выпуска. ' + verify, null, lines);
   return result('win', label + ' содержит три одинаковых символа.', amount, lines, input[cells[0]]);
 }

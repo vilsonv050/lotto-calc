@@ -38,6 +38,9 @@
 #check #check-palette,#check #check-amounts {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 #check #check-amounts button {min-height:58px;background:var(--soft);font-size:clamp(15px,1.6cqw,19px);padding:10px 6px}
 #check #check-amounts button[aria-pressed=true] {background:var(--accent)}
+#check .ic-golf .ic-scroll {width:100%}
+#check .ic-golf .ic-scroll img {display:block;width:100%;min-width:880px;height:auto}
+#check .ic-sevens #check-palette,#check .ic-golf #check-palette,
 #check .ic-symbols #check-palette {grid-template-columns:repeat(3,minmax(0,1fr))}
 #check #check-palette button {flex-direction:column;gap:4px;padding:10px 4px;font-size:13px;overflow-wrap:anywhere}
 #check #check-palette button small {color:var(--sub);font-size:12px;line-height:1.35;font-weight:550}
@@ -78,6 +81,8 @@
   #check .ic-work {grid-template-columns:minmax(0,1.55fr) minmax(190px,1fr);gap:20px}
   #check #check-palette {grid-template-columns:repeat(3,minmax(0,1fr))}
   #check .ic-ice #check-palette {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #check .ic-golf #check-palette button,#check .ic-sevens #check-palette button {padding:6px 2px}
+  #check .ic-golf #check-palette svg,#check .ic-sevens #check-palette svg {width:28px;height:28px}
   #check .ic-ice #check-palette button {
     display:grid;grid-template-columns:32px minmax(0,1fr);text-align:left;
     column-gap:7px;row-gap:2px;justify-items:start;padding:7px 5px;

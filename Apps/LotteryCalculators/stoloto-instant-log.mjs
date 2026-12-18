@@ -1,3 +1,5 @@
+import {checkBlock} from './stolotonewyear-block.mjs';
+
 // The journal holds only the local purchase date, ticket cost and actual payout.
 const mounts = new WeakMap();
 const fmt = new Intl.NumberFormat('ru-RU', {maximumFractionDigits:2});
@@ -76,7 +78,7 @@ const layout = `
   </div>`;
 
 export function mountLog(root, game) {
-  if (!['ice','lemons','symbols'].includes(game.key) || !rubles(game.price) || !game.price) {
+  if (!['ice','lemons','symbols','golf','newyear','sevens'].includes(game.key) || !rubles(game.price) || !game.price) {
     throw new TypeError('Неизвестная игра или цена билета.');
   }
   const key = 'fc.stoloto.'+game.key+'.v1.journal';
@@ -208,6 +210,12 @@ export function mountLog(root, game) {
     if (!refresh()) return false;
     return save([...entries,{date:when,price:game.price,amount:value}],'Билет добавлен. Выплата '+money(value)+'.',true);
   }
+  function recordBlock(values) {
+    if (signal.aborted || checkBlock(game,values).status !== 'ready' || !refresh()) return false;
+    const date=day();
+    const tickets=values.map(amount => ({date,price:game.price,amount}));
+    return save([...entries,...tickets],'В журнал добавлены четыре билета из блока.',true);
+  }
   listen(get('form'),'submit',event => {
     event.preventDefault();
     if (add(amount.value==='' ? null : Number(amount.value),date.value)) amount.value='';
@@ -241,5 +249,5 @@ export function mountLog(root, game) {
   });
   refresh(true);
   render();
-  return {record:value => add(value,day()), count:() => entries.length};
+  return {record:value => add(value,day()), recordBlock, count:() => entries.length};
 }

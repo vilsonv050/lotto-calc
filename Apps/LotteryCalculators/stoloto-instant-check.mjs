@@ -1,4 +1,4 @@
-import {checkTicket, SYMBOL_LINES} from './stoloto-instant-math.mjs';
+import {checkTicket, ticketLines} from './stoloto-instant-math.mjs';
 
 const rub=n=>n.toLocaleString('ru-RU')+' ₽';
 const svg=body=>`<svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -20,25 +20,48 @@ const iceNames=['Клевер','Самолётик','Стопка монет','�
 const marks=['А','Б','В','Г','Д','Е','Ж'];
 const labels=['Клевер','Подкова',...marks.map(v=>'Метка '+v)];
 const icons=[clover,shoe,...marks.map(v=>`<span class="ic-letter" aria-hidden="true">${v}</span>`)];
+const golfNames=['Две ели','Зонт','Кепка','Перчатка','Лунка с флажком','Мяч','Две клюшки','Гольф-кар','Кубок'];
+const golfIcons=[
+  svg('<path d="M14 3 6 16h4L3 28h22l-7-12h4zM14 28v8M24 13l4-7 7 12h-4l6 11H26M28 29v7"/>'),
+  svg('<path d="M3 21a17 16 0 0 1 34 0q-4-5-8 0-5-5-9 0-5-5-9 0-4-5-8 0ZM11 21Q12 8 20 5q8 3 9 16M20 3v2m0 16v11a4 4 0 0 1-8 0"/>'),
+  svg('<path d="M4 23A14 14 0 0 1 18 9q13 0 16 14l-11 3L4 23Zm19 3 13 3q2 3-5 3l-18-7M18 9q-8 5-7 15M17 7h3"/>'),
+  svg('<path d="M13 35v-4L4 18q-1-5 4-3l5 5V8a2 2 0 0 1 4 0v9V5a2 2 0 0 1 5 0v12V7a2 2 0 0 1 5 0v12-8a2 2 0 0 1 5 0v12l-4 8v4zM13 30h15"/>'),
+  svg('<ellipse cx="19" cy="31" rx="15" ry="5"/><path d="M17 31V4l17 6-17 6"/>'),
+  svg('<circle cx="20" cy="19" r="15"/><path d="M10 19q1 2 3 1m3 4q2 2 4 0m-9 1q2 2 3 1m8-6q1 2 3 1m-6 8q2 2 4 0m2-4q2 2 3 0M18 16q2 2 3 0"/>'),
+  svg('<path d="M4 5 24 32q2 3 6 3h4q4-1 1-6l-12 1M36 5 16 32q-2 3-6 3H6q-4-1-1-6l12 1M5 5l6 8M35 5l-6 8"/>'),
+  svg('<path d="M4 9h30l-3-4H7zM8 9v14h24L27 9M6 30H3v-7h29l5 4v3h-4M14 30h11M12 14v5h7v4M23 18l5-3"/><circle cx="10" cy="31" r="4"/><circle cx="29" cy="31" r="4"/>'),
+  iceIcons[5]
+];
+const sevenNames=['Колокольчик','Подкова','Вишни','Семёрка',...labels.slice(2,7)];
+const sevenIcons=[
+  svg('<path d="M5 29q4-5 4-13a11 11 0 0 1 22 0q0 8 4 13zM16 32a4 4 0 0 0 8 0M20 3v2M14 16q0-4 3-5"/>'),
+  shoe,
+  svg('<circle cx="11" cy="27" r="7"/><circle cx="28" cy="27" r="7"/><path d="M11 20Q20 14 21 5q7 6 7 15M21 5Q10 1 7 12q11 1 14-7Z"/>'),
+  svg('<path d="M8 6h25v6C24 21 22 27 22 35h-9q0-11 12-22h-9v3H8z"/>'),
+  ...icons.slice(2,7)
+];
 const button=(attrs,text)=>`<button type="button" ${attrs}>${text}</button>`;
 
 export function mountCheck(root,game,onRecord){
-  const ice=game.key==='ice', lemons=game.key==='lemons';
-  const pictures=ice?iceIcons:icons, names=ice?iceNames:labels;
+  const golf=game.key==='golf', sevens=game.key==='sevens';
+  const triples=golf||game.key==='ice', numberGame=game.key==='lemons'||game.key==='newyear';
+  const size=golf?6:9, lines=ticketLines(game);
+  const pictures=golf?golfIcons:sevens?sevenIcons:triples?iceIcons:icons;
+  const names=golf?golfNames:sevens?sevenNames:triples?iceNames:labels;
   const amounts=game.prizes.map(p=>p.amount).sort((a,b)=>a-b);
-  const empty=()=>lemons?null:Array(9).fill(null);
+  const empty=()=>numberGame?null:Array(size).fill(null);
   let input=empty(), mode='stamp', selected=0, cursor=0, recorded=false;
   const history=[];
   function editor(){
-    if(lemons){
+    if(numberGame){
       return `<p class="ic-intro">Какое число вы открыли под защитным слоем?</p>
         <div id="check-amounts" role="group" aria-label="Открытое число">
           ${[...amounts,0].map(v=>button(`data-check-amount="${v}"`,v?rub(v):'Числа нет')).join('')}
         </div>`;
     }
-    const cells=Array.from({length:9},(_,i)=>button(`data-check-cell="${i}"`,'')).join('');
+    const cells=Array.from({length:size},(_,i)=>button(`data-check-cell="${i}"`,'')).join('');
     const options=pictures.map((icon,i)=>button(`data-check-symbol="${i}" title="${names[i]}"`,
-      icon+`<span>${names[i]}</span>`+(ice?`<small>${rub(amounts[i])}</small>`:'')
+      icon+`<span>${names[i]}</span>`+(triples?`<small>${rub(amounts[i])}</small>`:'')
     )).join('');
     return `<div class="ic-work">
       <div class="ic-tools">
@@ -47,17 +70,18 @@ export function mountCheck(root,game,onRecord){
         </div>
         <p id="check-hint" class="ic-intro"></p>
         <div id="check-palette" role="group" aria-label="Символы билета">${options}</div>
-        <p class="ic-tip">${ice?'Сумма под символом указана за три совпадения в любых клетках.':'Для других рисунков используйте буквы. Одинаковым рисункам назначьте одну и ту же букву.'}</p>
+        <p class="ic-tip">${triples?'Сумма под символом указана за три совпадения в любых клетках.':'Для других рисунков используйте буквы. Одинаковым рисункам назначьте одну и ту же букву.'}</p>
       </div>
       <div class="ic-field">
         <div class="ic-field-head"><strong>Ваше поле</strong><span id="check-count"></span></div>
-        <div id="check-board" role="group" aria-label="Девять клеток билета" aria-describedby="check-hint">${cells}</div>
+        <div id="check-board" role="group" aria-label="${golf?'Шесть клеток билета':'Девять клеток билета'}" aria-describedby="check-hint">${cells}</div>
         ${button('id="check-eraser"','Стереть символ')}
       </div>
     </div>
-    <details class="ic-guide"><summary>${ice?'Таблица символов на билете':'Призы за совпадение на одной линии'}</summary>
-      ${ice?'<div class="ic-scroll" tabindex="0" role="region" aria-label="Таблица с оборота билета"><img src="/stolotoice-rules.png" width="500" height="163" alt="Официальная таблица призов за три одинаковых знака. Все суммы приведены под символами."></div>':
-      `<div class="ic-lines">${SYMBOL_LINES.map((line,i)=>`<span data-check-line="${i}">${line.label} <b>${rub(line.amount)}</b></span>`).join('')}</div>
+    <details class="ic-guide"><summary>${triples?'Таблица символов на билете':'Призы за совпадение на одной линии'}</summary>
+      ${golf?'<div class="ic-scroll" tabindex="0" role="region" aria-label="Таблица символов Гольфа"><img src="/stolotogolf-rules.bmp" width="1231" height="153" alt="Девять призов за три одинаковых знака. Номиналы продублированы под символами."></div>':
+      triples?'<div class="ic-scroll" tabindex="0" role="region" aria-label="Таблица с оборота билета"><img src="/stolotoice-rules.png" width="500" height="163" alt="Официальная таблица призов за три одинаковых знака. Все суммы приведены под символами."></div>':
+      `<div class="ic-lines">${lines.map((line,i)=>`<span data-check-line="${i}">${line.label} <b>${rub(line.amount)}</b></span>`).join('')}</div>
       <p class="ic-tip">Сверьте суммы со стрелками на вашем билете. В другом выпуске они могут отличаться.</p>`}
     </details>`;
   }
@@ -81,15 +105,15 @@ export function mountCheck(root,game,onRecord){
   function known(r){return (r.status==='win'||r.status==='lose')&&Number.isSafeInteger(r.amount)&&r.amount>=0;}
   function render(){
     const r=checkTicket(game,input), ready=known(r);
-    const count=lemons?Number(input!==null):input.filter(v=>v!==null).length;
+    const count=numberGame?Number(input!==null):input.filter(v=>v!==null).length;
     find('#check-undo').disabled=!history.length;
     find('#check-reset').disabled=!count&&!history.length;
-    if(lemons){
+    if(numberGame){
       all('[data-check-amount]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.checkAmount===input)));
     }else{
       const order=mode==='order';
       const progress=find('#check-count');
-      progress.textContent=count+' из 9';
+      progress.textContent=count+' из '+size;
       progress.dataset.count=count;
       find('#check-hint').textContent=order?
         'Нажимайте символы по строкам слева направо. Для исправления выберите клетку.':
@@ -99,10 +123,10 @@ export function mountCheck(root,game,onRecord){
       const eraser=find('#check-eraser');
       eraser.setAttribute('aria-pressed',String(!order&&selected===null));
       eraser.disabled=order&&input[cursor]===null;
-      const matches=new Set(r.lines.flatMap(i=>SYMBOL_LINES[i].cells));
+      const matches=new Set(r.lines.flatMap(i=>lines[i].cells));
       all('[data-check-line]').forEach((el,i)=>el.classList.toggle('ic-match',r.lines.includes(i)));
       cells.forEach((b,i)=>{
-        const v=input[i], match=ice?r.status==='win'&&v===r.symbol:matches.has(i);
+        const v=input[i], match=triples?r.status==='win'&&v===r.symbol:matches.has(i);
         b.innerHTML=`<small>${i+1}</small>`+(v===null?'<span class="ic-plus" aria-hidden="true">+</span>':pictures[v]);
         b.setAttribute('aria-label',`Строка ${Math.floor(i/3)+1}, столбец ${i%3+1}. ${v===null?'Пусто':names[v]}${match?'. Совпадение':''}`);
         b.classList.toggle('ic-match',match);
@@ -122,7 +146,7 @@ export function mountCheck(root,game,onRecord){
     add.textContent=recorded?'Добавлено в журнал':'Добавить в журнал';
   }
   function change(next,at=cursor){
-    if(lemons?input===next:input.every((v,i)=>v===next[i]))return;
+    if(numberGame?input===next:input.every((v,i)=>v===next[i]))return;
     if(history.length===60)history.shift();
     history.push({input,cursor,recorded});
     input=next;cursor=at;recorded=false;
@@ -131,8 +155,8 @@ export function mountCheck(root,game,onRecord){
     const next=input.slice();next[i]=value;
     let at=i;
     if(mode==='order'&&value!==null){
-      for(let j=1;j<=9;j++){
-        const k=(i+j)%9;
+      for(let j=1;j<=size;j++){
+        const k=(i+j)%size;
         if(next[k]===null){at=k;break;}
       }
     }
@@ -177,7 +201,7 @@ export function mountCheck(root,game,onRecord){
     if(step){
       e.preventDefault();
       const j=i+step;
-      if(j>=0&&j<9&&(Math.abs(step)===3||Math.floor(i/3)===Math.floor(j/3))){
+      if(j>=0&&j<size&&(Math.abs(step)===3||Math.floor(i/3)===Math.floor(j/3))){
         cells[j].focus();
         if(mode==='order'){cursor=j;render();}
       }
