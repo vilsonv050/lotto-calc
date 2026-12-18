@@ -151,8 +151,8 @@ internal sealed class CollectorWindow : Form
         internal DateTime DueUtc;
         internal LotteryCalculatorRefresh Last;
         internal int CompletedChecks;
-        internal ToolStripMenuItem Status;
-        internal ToolStripMenuItem Toggle;
+        internal readonly List<ToolStripMenuItem> StatusItems = new List<ToolStripMenuItem>();
+        internal readonly List<ToolStripMenuItem> ToggleItems = new List<ToolStripMenuItem>();
         internal ToolStripMenuItem SharedStatus;
         internal readonly LotterySharedState Shared = new LotterySharedState();
         internal DateTime SharedDueUtc;
@@ -222,6 +222,13 @@ internal sealed class CollectorWindow : Form
         {
             foreach (string key in LotteryCalculatorWindow.StolotoKeys)
             {
+                // Two storefronts use the same draw, cache, pause setting and poll timer.
+                string archiveKey = LotteryCalculatorWindow.ArchiveKey(key);
+                if (archiveKey != key)
+                {
+                    lotteryLive.Add(key, lotteryLive[archiveKey]);
+                    continue;
+                }
                 stolotoArchives.Add(key, new StolotoTop3Archive(archiveSettings, FortuneCollector.PayloadPath("Seed"), key));
                 lotteryLive.Add(key, new LotteryLiveState(key, archiveSettings, now.AddSeconds(3 * lotteryLive.Count)));
             }
@@ -391,16 +398,19 @@ internal sealed class CollectorWindow : Form
         var title = LotteryCalculatorWindow.GameTitle(game);
         var item = new ToolStripMenuItem(title);
         var liveState = lotteryLive[game];
-        liveState.Status = new ToolStripMenuItem("Подготовка архива…") { Enabled = false };
-        item.DropDownItems.Add(liveState.Status);
+        var statusItem = new ToolStripMenuItem("Подготовка архива…") { Enabled = false };
+        liveState.StatusItems.Add(statusItem);
+        item.DropDownItems.Add(statusItem);
         item.DropDownItems.Add("Открыть калькулятор", null, async (sender, args) =>
         {
             try { await OpenLotteryWindowAsync(game, false); }
             catch (Exception error) { ShowLotteryError(title, error); }
         });
-        liveState.Toggle = new ToolStripMenuItem("Автообновление архива") { Checked = liveState.Enabled };
-        liveState.Toggle.Click += async (sender, args) => await ToggleLotteryUpdatesAsync(liveState);
-        item.DropDownItems.Add(liveState.Toggle);
+        var toggle = new ToolStripMenuItem("Автообновление архива") { Checked = liveState.Enabled };
+        if (liveState.Game == "stolotoall") toggle.ToolTipText = "Общий архив «Всё или ничего» и «Забавы от Русского лото»";
+        toggle.Click += async (sender, args) => await ToggleLotteryUpdatesAsync(liveState);
+        liveState.ToggleItems.Add(toggle);
+        item.DropDownItems.Add(toggle);
         if (LotteryCalculatorWindow.IsStoloto(game))
         {
             item.DropDownItems.Add("Сверить со Столото сейчас", null, async (sender, args) =>
@@ -456,9 +466,10 @@ internal sealed class CollectorWindow : Form
     {
         var pending = new List<Task>();
         var now = DateTime.UtcNow;
-        foreach (var state in lotteryLive.Values)
+        foreach (var entry in lotteryLive)
         {
-            if (!state.Enabled) continue;
+            var state = entry.Value;
+            if (entry.Key != state.Game || !state.Enabled) continue;
             if (!state.Busy && state.DueUtc <= now) pending.Add(RunLotteryUpdateAsync(state));
             if (!LotteryCalculatorWindow.IsStoloto(state.Game) && verifyMode == null && !state.SharedBusy && state.SharedDueUtc <= now && state.SharedRetryUtc <= now)
                 pending.Add(SyncLotterySharedAsync(state, false));
@@ -571,19 +582,28 @@ internal sealed class CollectorWindow : Form
 
     private static void SetLotteryMenuStatus(LotteryLiveState state)
     {
-        if (state.Status == null) return;
-        state.Toggle.Checked = state.Enabled;
+        if (state.StatusItems.Count == 0) return;
+        foreach (var toggle in state.ToggleItems) toggle.Checked = state.Enabled;
         if (state.SharedStatus != null) state.SharedStatus.Text = state.SharedBusy ? "Сверка с GitHub…" : state.SharedMessage;
-        state.Status.Text = !state.Enabled ? "Фоновая сверка приостановлена" :
+        string text = !state.Enabled ? "Фоновая сверка приостановлена" :
             state.Busy ? (LotteryCalculatorWindow.IsStoloto(state.Game) ? "Сверка со Столото…" : "Сверка с НЛОТО…") :
             state.FailureCount > 0 ? "Сверка не удалась. Повторим позже." :
             state.Last != null && state.Last.Latest > 0 ? "Архив по №" + state.Last.Latest.ToString("D6") : "Архив из установщика";
+        foreach (var item in state.StatusItems) item.Text = text;
     }
 
     private async Task PublishLotteryStatusAsync(LotteryLiveState state, bool loadArchive)
     {
+        foreach (var entry in lotteryLive)
+        {
+            if (entry.Value == state) await PublishWindowStatusAsync(entry.Key, state, loadArchive);
+        }
+    }
+
+    private async Task PublishWindowStatusAsync(string game, LotteryLiveState state, bool loadArchive)
+    {
         LotteryCalculatorWindow window;
-        if (stopping || !lotteryWindows.TryGetValue(state.Game, out window)) return;
+        if (stopping || !lotteryWindows.TryGetValue(game, out window)) return;
         var result = state.Last;
         try
         {
@@ -653,7 +673,7 @@ internal sealed class CollectorWindow : Form
         if (calculatorEnvironment == null || calculatorEnvironment.IsFaulted || calculatorEnvironment.IsCanceled)
             calculatorEnvironment = CoreWebView2Environment.CreateAsync(null, Path.Combine(dataDirectory, "WebView2", "Calculator"), null);
         StolotoTop3Archive stolotoArchive;
-        stolotoArchives.TryGetValue(game, out stolotoArchive);
+        stolotoArchives.TryGetValue(LotteryCalculatorWindow.ArchiveKey(game), out stolotoArchive);
         window = new LotteryCalculatorWindow(game, lotteryArchive, verification, stolotoArchive) { Icon = appIcon };
         window.CalculatorRequested += async target =>
         {
@@ -666,7 +686,7 @@ internal sealed class CollectorWindow : Form
         {
             window.Show();
             await window.StartAsync(calculatorEnvironment);
-            await PublishLotteryStatusAsync(lotteryLive[game], false);
+            await PublishWindowStatusAsync(game, lotteryLive[game], false);
             return window;
         }
         catch

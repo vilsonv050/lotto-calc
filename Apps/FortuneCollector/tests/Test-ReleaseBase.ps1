@@ -16,6 +16,10 @@
       lovi_moment   stolotomoment*, архив stoloto-lovi_moment, тесты *StolotoMoment*
       4x20alfa      stolotoalfa*, архив stoloto-4x20alfa, тесты *StolotoAlfa*
       5x36lite      stolotolite*, архив stoloto-5x36lite, тесты *StolotoLite*
+      special-trio  Золотая подкова, ХочуСхвачу и Забава от Русского лото
+      fzp           stolotoshoe*, архив stoloto-fzp, тесты *StolotoShoe*
+      spec          stolotograb*, архив stoloto-spec, тесты *StolotoGrab*
+      zabavaloto    stolotozabava*, общий интерфейс билетов
       bingo-trio    совместное обновление goldenring, ruslotto и gzhl
       goldenring    stolotoring*, архив stoloto-goldenring, тесты *StolotoRing*
       ruslotto      stolotorussian*, архив stoloto-ruslotto, тесты *StolotoRussian*
@@ -65,7 +69,7 @@
 param(
     [Alias('RepoRoot', 'Repository')]
     [string] $RepositoryRoot,
-    [ValidateSet('bingo-trio','alpha-trio','ticket-trio','hunt-trio','plus-trio','sport-trio','stoloto-trio','rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')]
+    [ValidateSet('special-trio','bingo-trio','alpha-trio','ticket-trio','hunt-trio','plus-trio','sport-trio','stoloto-trio','rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','fzp','spec','zabavaloto','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')]
     [string] $Calculator,
     [switch] $BaseOnly
 )
@@ -241,6 +245,8 @@ function Get-PathOwner([string] $Path) {
             if ($Matches[1] -eq 'stoloto-lovi_moment') { return 'lovi_moment' }
             if ($Matches[1] -eq 'stoloto-4x20alfa') { return '4x20alfa' }
             if ($Matches[1] -eq 'stoloto-5x36lite') { return '5x36lite' }
+            if ($Matches[1] -eq 'stoloto-fzp') { return 'fzp' }
+            if ($Matches[1] -eq 'stoloto-spec') { return 'spec' }
             if ($Matches[1] -eq 'stoloto-goldenring') { return 'goldenring' }
             if ($Matches[1] -eq 'stoloto-ruslotto') { return 'ruslotto' }
             if ($Matches[1] -eq 'stoloto-gzhl') { return 'gzhl' }
@@ -253,7 +259,7 @@ function Get-PathOwner([string] $Path) {
             if ($Matches[1] -eq 'stoloto-4x20') { return '4x20' }
             if ($Matches[1] -eq 'stoloto-4x20mini') { return '4x20mini' }
             if ($Matches[1] -eq 'stoloto-7x49new') { return '7x49new' }
-            if ($Matches[1] -in $gameNames -and $Matches[1] -notin @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo')) { return $Matches[1] }
+            if ($Matches[1] -in $gameNames -and $Matches[1] -notin @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','fzp','spec','zabavaloto','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo')) { return $Matches[1] }
             return 'unknown'
         }
         '^Scripts/! (Центр Сумма Фортуны !\.html|Калькулятор Сумма Фортуны\.html|Архив Сумма Фортуны\.txt)$' { return 'fortune' }
@@ -269,6 +275,9 @@ function Get-PathOwner([string] $Path) {
         '^Apps/LotteryCalculators/stolotoalfa[^/]*$' { return '4x20alfa' }
         '^Apps/LotteryCalculators/stolotolite[^/]*$' { return '5x36lite' }
         '^Apps/LotteryCalculators/stoloto-alpha-[^/]*$' { return 'alpha-pair' }
+        '^Apps/LotteryCalculators/stolotoshoe[^/]*$' { return 'fzp' }
+        '^Apps/LotteryCalculators/stolotograb[^/]*$' { return 'spec' }
+        '^Apps/LotteryCalculators/stolotozabava[^/]*$' { return 'zabavaloto' }
         '^Apps/LotteryCalculators/stolotoring[^/]*$' { return 'goldenring' }
         '^Apps/LotteryCalculators/stolotorussian[^/]*$' { return 'ruslotto' }
         '^Apps/LotteryCalculators/stolotohome[^/]*$' { return 'gzhl' }
@@ -282,6 +291,7 @@ function Get-PathOwner([string] $Path) {
         '^Apps/LotteryCalculators/stolotofour[^/]*$' { return '4x20' }
         '^Apps/LotteryCalculators/stolotomini[^/]*$' { return '4x20mini' }
         '^Apps/LotteryCalculators/stolotoseven[^/]*$' { return '7x49new' }
+        '^Apps/LotteryCalculators/stoloto-ticket-ui\.mjs$' { return 'ticket-view' }
         '^Apps/LotteryCalculators/stoloto-ticket-[^/]*$' { return 'ticket-pair' }
         '^Apps/LotteryCalculators/stoloto-hunt-[^/]*$' { return 'hunt-pair' }
         '^Apps/LotteryCalculators/stoloto-plus-[^/]*$' { return 'plus-pair' }
@@ -306,6 +316,9 @@ function Get-PathOwner([string] $Path) {
         '^Apps/FortuneCollector/tests/[^/]*StolotoMoment[^/]*$' { return 'lovi_moment' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoAlfa[^/]*$' { return '4x20alfa' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoLite[^/]*$' { return '5x36lite' }
+        '^Apps/FortuneCollector/tests/[^/]*StolotoShoe[^/]*$' { return 'fzp' }
+        '^Apps/FortuneCollector/tests/[^/]*StolotoGrab[^/]*$' { return 'spec' }
+        '^Apps/FortuneCollector/tests/[^/]*StolotoZabava[^/]*$' { return 'zabavaloto' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoRing[^/]*$' { return 'goldenring' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoRussian[^/]*$' { return 'ruslotto' }
         '^Apps/FortuneCollector/tests/[^/]*StolotoHome[^/]*$' { return 'gzhl' }
@@ -355,16 +368,17 @@ function Read-ServerSnapshot {
     return @{ Hash = $mainHash; Versions = $versions; Latest = [string]$latestTag }
 }
 
-$gameNames = @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')
+$gameNames = @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','fzp','spec','zabavaloto','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')
 $families = @{
     'alpha-pair' = @('4x20alfa','5x36lite')
     'loto-pair' = @('ruslotto','gzhl')
+    'ticket-view' = @('ostatki-sladki','udachanasdachu','zabavaloto')
     'ticket-pair' = @('ostatki-sladki','udachanasdachu')
     'hunt-pair' = @('oxota','oxota-vyzov')
     'plus-pair' = @('6x45plus','5x36plus')
     'four-pair' = @('4x20','4x20mini')
     'rapido-pair' = @('rapido-ultra','rapido-pro')
-    stoloto = @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all')
+    stoloto = @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','fzp','spec','zabavaloto','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all')
     pair = @('top12','trilogy')
     eights = @('big8','great8','super8','bank8')
 }
@@ -439,8 +453,10 @@ try {
             if ($indexVersion -ne $candidate) { $blocked += "В индексе VERSION $indexVersion, в рабочей копии $candidate." }
         }
         $selectedGames = @($Calculator)
-        if ($Calculator -in @('stoloto-trio','sport-trio','plus-trio','hunt-trio','ticket-trio','alpha-trio','bingo-trio')) {
-            if ($Calculator -eq 'bingo-trio') {
+        if ($Calculator -in @('stoloto-trio','sport-trio','plus-trio','hunt-trio','ticket-trio','alpha-trio','bingo-trio','special-trio')) {
+            if ($Calculator -eq 'special-trio') {
+                $selectedGames = @('fzp','spec','zabavaloto')
+            } elseif ($Calculator -eq 'bingo-trio') {
                 $selectedGames = @('goldenring','ruslotto','gzhl')
             } elseif ($Calculator -eq 'alpha-trio') {
                 $selectedGames = @('lovi_moment','4x20alfa','5x36lite')

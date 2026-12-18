@@ -1,17 +1,19 @@
 import { $, money, n, percent, pretty, chance, pauses, bounded, escapeHtml,
   table, choice, countText, metrics, message, formatClock, horizons, storage,
   startArchive, initRange, filterDraws } from './stoloto-common.mjs';
-export function mountTicket({variant,gameTitle,code,sampleId},math) {
+export function mountTicket({variant,gameTitle,code,sampleId,compare},math) {
   const {analyze,forecast,backtest,normalize,matches,historical,ticketSeries,model,complement,
     categoryCount,isPrize,isJackpot,drawPayout,PREVIOUS_P,PRIZE_P,JACKPOT_P,PRICE,PAYOUTS,TOTAL,
     HIT_WAYS,K,N,CATEGORIES,MULTIPLIERS,SUM_MIN,SUM_MAX}=math;
-  const combo=variant==='combo';
+  const zabava=variant==='zabava';
+  const combo=variant==='combo'||zabava;
+  const maxDraws=zabava?5:1000,maxTickets=zabava?30:1000;
   const {read,persist}=storage('fc.stoloto.'+variant+'.v1.');
   const fields=Array.from({length:N},(_,i)=>i+1);
   const jackpotName=combo?'0 или 12':'Все 6';
   const currentRule=combo?'0–4 или 8–12 совпадений':'От одного совпадения';
   const oldRule=combo?'0–3 или 9–12 совпадений':'От двух совпадений';
-  const prizeNote=combo?'В части тиражей за 4 и 8 совпадений приза не было.':'В актуальной модели одно совпадение даёт 15 ₽, два возвращают цену билета. В части тиражей за одно совпадение приза не было.';
+  const prizeNote=zabava?'За 4 или 8 совпадений по модели возвращается стоимость билета.':combo?'В части тиражей за 4 и 8 совпадений приза не было.':'В актуальной модели одно совпадение даёт 15 ₽, два возвращают цену билета. В части тиражей за одно совпадение приза не было.';
   const groupName=i=>combo?i+' или '+(K-i):(K-i)+' из '+K;
   let currentTitle=gameTitle;
   function setDesign(value) {
@@ -24,7 +26,7 @@ export function mountTicket({variant,gameTitle,code,sampleId},math) {
     logo.alt=currentTitle;
     document.title=currentTitle+' — Столото · FortuneCollector';
   }
-  if(combo)setDesign(read('design')[0]);
+  if(variant==='combo')setDesign(read('design')[0]);
 
   const methods={frequent:'Частые числа',rare:'Редкие числа',overdue:'С паузой'};
   const descriptions={
@@ -121,14 +123,14 @@ export function mountTicket({variant,gameTitle,code,sampleId},math) {
       const costs=archived?hist:sc;
       return `<tr class="${k===method?'active':''}"><td><button class="link" data-method="${k}">${label}</button></td><td>${archived&&hist.unknownCategories?'≥ ':''}${n(hits)}</td><td>${percent(rate)}</td><td>${n(sc.jackpots)}</td><td>${n(sc.average)}</td><td>${money(costs.cost)}</td><td>${money(archived?hist.won:sc.payout)}${archived&&hist.missingPayouts?`<small class="quiet">Известно ${money(hist.knownWon)} · без суммы ${hist.missingPayouts}</small>`:''}</td><td>${money(costs.net)}</td></tr>`;
     }).join('');
-    const groups=[['prize',currentRule,PRIZE_P],['previous',oldRule,PREVIOUS_P],['jackpot','Суперприз · '+jackpotName,JACKPOT_P],
+    const groups=[['prize',currentRule,PRIZE_P],...(zabava?[]:[['previous',oldRule,PREVIOUS_P]]),['jackpot','Суперприз · '+jackpotName,JACKPOT_P],
       ...HIT_WAYS.map((w,k)=>[String(k),`Ровно ${k} из ${K}`,w/TOTAL])];
     const expected=archived?test.expectedHistorical:test.frequent.expected;
 
     const p=groups.find(g=>g[0]===selectedGroup)[2];
     return `<div class="grid"><section class="panel"><div class="head"><h2>${replay?'Исторический расчёт':'Прогноз'} ${target}</h2></div>${choices}${record}</section>
     <section class="panel accent"><div class="super">Один билет · ${K} из ${N}</div><div class="hero">${percent(PRIZE_P)}</div><p class="muted">Шанс на выплату · ${currentRule.toLowerCase()}</p>
-    <div class="band flow">Суперприз · ${jackpotName.toLowerCase()}<br><strong>1 из ${n(Math.round(1/JACKPOT_P))}</strong></div><p class="note">${prizeNote} Числа в билете заданы заранее. Сравнение методов не повышает шансы.</p></section></div>
+    <div class="band flow">Суперприз · ${jackpotName.toLowerCase()}<br><strong>1 из ${n(Math.round(1/JACKPOT_P))}</strong></div><p class="note">${prizeNote} ${zabava?'Вы сами выбираете 12 чисел.':'Числа в билете заданы заранее.'} Сравнение методов не повышает шансы.</p></section></div>
 
     <section class="panel"><div class="head"><h2>Шанс хотя бы один раз за серию</h2><select id="probability" aria-label="Событие">${choice(groups,selectedGroup)}</select></div>
     ${horizons(p,horizon,chanceText)}</section>
@@ -201,15 +203,15 @@ export function mountTicket({variant,gameTitle,code,sampleId},math) {
     const result=ticketSeries(tickets,periods,factor,identical);
     return `<section class="panel system" id="system-summary" data-lines="${result.lines}" data-cost="${result.cost}">
       <div class="head"><h2>Стоимость и шансы серии</h2><span class="tag">Билет · ${money(PRICE*factor)}</span></div>
-      <div class="row"><label class="inline">Билетов на тираж <input id="ticket-count" type="number" min="1" max="1000" value="${tickets}"></label>
-      <label class="inline">Тиражей <input id="draw-count" type="number" min="1" max="1000" value="${periods}"></label>
+      <div class="row"><label class="inline">Билетов на тираж <input id="ticket-count" type="number" min="1" max="${maxTickets}" value="${tickets}"></label>
+      <label class="inline">Тиражей <input id="draw-count" type="number" min="1" max="${maxDraws}" value="${periods}"></label>
       ${factorSelect()}
       <label class="inline">Комбинации <select id="ticket-mode">${choice([['random','Случайные'],['same','Копии одного билета']],identical?'same':'random')}</select></label></div>
       <div class="metrics"><div><small>Билетов за серию</small><b id="system-lines">${n(result.lines)}</b></div>
       <div><small>Стоимость серии</small><b>${money(result.cost)}</b></div>
       <div><small>Хотя бы один приз</small><b>${chanceText(result.prize)}</b></div>
       <div><small>Хотя бы один суперприз</small><b>${chanceText(result.jackpot)}</b></div></div>
-      <p class="note">Теоретическая модель по тарифу № ${sampleId}. ${identical?'У копий одного набора в одном тираже исход общий. Вероятность зависит только от числа тиражей.':'Считаем, что у каждого билета в каждом тираже новая случайная комбинация, независимая от других. Для известных пересекающихся наборов шансы могут отличаться.'} ${combo?'Множитель меняет цену и обычные выплаты в модели. На вероятность он не влияет. ':''}Расчёт не учитывает ограничения продажи и не означает, что такая серия доступна для покупки.</p>
+      <p class="note">Теоретическая модель по тарифу № ${sampleId}. ${zabava?'Цена в продаже может меняться. Последняя цена в архиве — '+money(latest().price)+'. ':''}${identical?'У копий одного набора в одном тираже исход общий. Вероятность зависит только от числа тиражей.':'Считаем, что у каждого билета в каждом тираже новая случайная комбинация, независимая от других. Для известных пересекающихся наборов шансы могут отличаться.'} ${combo?'Множитель меняет цену и обычные выплаты в модели. На вероятность он не влияет. ':''}Расчёт не учитывает ограничения продажи и не означает, что такая серия доступна для покупки.</p>
     </section>`;
   }
 
@@ -240,7 +242,7 @@ export function mountTicket({variant,gameTitle,code,sampleId},math) {
       <p class="note">${ready?'Чтобы заменить число, снимите с него выделение. Совпадения по тиражам доступны в архиве.':`Отметьте ${K} из ${N} чисел, чтобы проверить готовый билет или условный набор.`} ${combo?'Обратный набор содержит остальные 12 чисел. Он даёт ту же призовую категорию в каждом тираже.':''}</p>
       </section><section class="panel accent"><div class="head"><h2>Цены и выплаты архива ×1</h2></div>${financial}</section></div>
       <section class="panel"><div class="head"><h2>Сохранённые наборы</h2><span class="tag">${sets.length} из 100</span></div>
-      ${savedRows?table(['Набор','Сумма','Нечётных','Действие'],savedRows,'id="saved-sets"'):'<p class="sub">Сохраните набор, чтобы быстро открыть его при следующем запуске.</p>'}</section>${systemView()}${distribution}`;
+      ${savedRows?table(['Набор','Сумма','Нечётных','Действие'],savedRows,'id="saved-sets"'):'<p class="sub">Сохраните набор, чтобы быстро открыть его при следующем запуске.</p>'}</section>${systemView()}${ready&&compare?compare(active,sets,periods,factor):''}${distribution}`;
   }
   function priceRuns(rows,limit,mode='both'){
     const spans=[];
@@ -299,12 +301,12 @@ export function mountTicket({variant,gameTitle,code,sampleId},math) {
 
   function help(){
     const source='https://www.lotonews.ru/draws/archive/'+code;
-    const start=combo?'№ 12707 от 22 октября 2025 года':'№ 418 от 18 марта 2024 года';
+    const start=zabava?'№ 181086 от 5 августа 2026 года':combo?'№ 12707 от 22 октября 2025 года':'№ 418 от 18 марта 2024 года';
     return `<section class="panel"><div class="head"><h2>Как работает «${currentTitle}»</h2></div>
-    ${combo?'<p class="note">«Остатки сладки» и «Безумное комбо» — два оформления одного розыгрыша. При переключении сохраняются архив, наборы и журнал.</p>':''}
+    ${zabava?'<p class="note">«Забава от Русского лото» и «Всё или ничего» используют одни тиражи. Архив и автообновление общие. Сохранённые наборы, тема и журнал у каждой игры свои.</p>':combo?'<p class="note">«Остатки сладки» и «Безумное комбо» — два оформления одного розыгрыша. При переключении сохраняются архив, наборы и журнал.</p>':''}
     <div class="steps">
-    <div><h3>Готовые билеты</h3><p>В билете уже указаны ${K} разных чисел от 1 до ${N}. Порядок внутри билета не важен. В «Моих наборах» можно отметить числа с билета или проверить условную комбинацию. ${combo?'Суперприз дают за 12 совпадений или ни одного. Для обратного набора число совпадений равно 12 минус результат исходного. Сумма приза у них одинакова.':'Суперприз дают за все шесть совпадений. В текущей модели приз за одно число меньше цены билета, за два — равен цене билета.'}</p></div>
-    <div><h3>Призовые категории</h3><p>${currentRule} при ${CATEGORIES} категориях. ${oldRule} при ${CATEGORIES-1}. В архиве нажмите на номер тиража, чтобы увидеть его таблицу выплат. В «Анализе» можно выбрать период с последней смены цены или числа категорий. Суммы выплат внутри такого периода могли меняться.</p></div>
+    <div><h3>${zabava?'Выбор чисел':'Готовые билеты'}</h3><p>${zabava?'Выберите 12 разных чисел от 1 до 24.':`В билете уже указаны ${K} разных чисел от 1 до ${N}.`} Порядок внутри билета не важен. В «Моих наборах» можно отметить числа с билета или проверить условную комбинацию. ${combo?'Суперприз дают за 12 совпадений или ни одного. Для обратного набора число совпадений равно 12 минус результат исходного. Сумма приза у них одинакова.':'Суперприз дают за все шесть совпадений. В текущей модели приз за одно число меньше цены билета, за два — равен цене билета.'}</p></div>
+    <div><h3>Призовые категории</h3><p>${currentRule} при ${CATEGORIES} категориях. ${zabava?'Результаты с 5 по 7 совпадений не дают приза.':`${oldRule} при ${CATEGORIES-1}.`} В архиве нажмите на номер тиража, чтобы увидеть его таблицу выплат. В «Анализе» можно выбрать период с последней смены цены или числа категорий. Суммы выплат внутри такого периода могли меняться.</p></div>
     <div><h3>Архив и интервалы</h3><p>В стартовой базе тиражи с ${start}. Время московское. Источник завершённых тиражей — <a target="_blank" rel="noopener noreferrer" href="${source}">архив «Лотоновостей»</a>. Диапазон сумм от ${SUM_MIN} до ${SUM_MAX}. Для рекорда и средней паузы учитываем только завершённые промежутки без пропущенных тиражей. Знак ≥ обозначает нижнюю границу.</p></div>
     <div><h3>Прогноз и журнал</h3><p>Проверяем каждый метод на выбранной истории. Перед очередной целью берём только предыдущие 10–500 последовательных тиражей. В журнале один прогноз фиксируется на всю серию. Учитываем результаты, время которых позже записи по часам компьютера. Частоты в архиве не меняют будущих шансов.</p></div>
     <div><h3>Вероятности и серия</h3><p>Всего ${n(TOTAL)} равновероятных комбинаций. Для k совпадений подходит C(${K}, k) × C(${N-K}, ${K} − k) вариантов. При вероятности p шанс события хотя бы раз за t независимых испытаний равен 1 − (1 − p)ᵗ. Копии одной комбинации в одном тираже считаются одним испытанием. ${combo?'То же верно для пары прямого и обратного наборов при расчёте шансов на приз.':''}</p></div>
@@ -379,8 +381,8 @@ export function mountTicket({variant,gameTitle,code,sampleId},math) {
       case 'window-size':windowSize=+el.value;break;
       case 'method':method=el.value;break;
       case 'probability':selectedGroup=el.value;break;
-      case 'ticket-count':if(bounded(el.value,1,1000))tickets=+el.value;break;
-      case 'draw-count':if(bounded(el.value,1,1000))periods=+el.value;break;
+      case 'ticket-count':if(bounded(el.value,1,maxTickets))tickets=+el.value;break;
+      case 'draw-count':if(bounded(el.value,1,maxDraws))periods=+el.value;break;
       case 'multiplier':factor=+el.value;break;
       case 'ticket-mode':identical=el.value==='same';break;
       case 'design':setDesign(el.value);if(!persist('design',[el.value]))return;break;

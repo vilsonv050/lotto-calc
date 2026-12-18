@@ -1,0 +1,55 @@
+/* Официальная палитра «Забавы от Русского лото». */
+:root {
+  --page:#101312;--panel:#1a201e;--focus-panel:#1d2b23;--inset:#27302c;
+  --accent-edge:#426541;--quiet:#dbe5e0;--muted:#b0bfb7;--line:#36423c;
+  --link:#96f47e;--control:#242e29;--edge:#4d5a53;--wash:#2a462c;
+  --violet:#80f157;--violet-hot:#a1ff75;--hover:#35433e;--hover-row:#23372c;
+  --orange:#f78def;--blue:#72d747;--warm-ink:#ffb5f6;--warm-bg:#49233f;
+  --status:#98ee7a;--button-text:#10200c;
+}
+:root[data-theme=light] {
+  --page:#f0f5ef;--panel:#fff;--focus-panel:#f6fff4;--inset:#ecf4ed;
+  --accent-edge:#b2d8ab;--quiet:#33433c;--muted:#476052;--line:#d3ded7;
+  --link:#245b1e;--control:#fff;--edge:#bdcdc3;--wash:#ddf4d5;
+  --violet:#71e948;--violet-hot:#8bf25c;--hover:#ddf4d6;--hover-row:#f0faec;
+  --orange:#a51886;--blue:#438232;--warm-ink:#82126e;--warm-bg:#ffe8fa;
+  --status:#34732a;--button-text:#10200c;
+}
+header { background:#4ffb00; color:#0d180c }
+.mast .game-logo { width:clamp(170px,19vw,234px);height:auto }
+header .identity,.summary small { color:#10270a }
+header .identity,.summary>div { border-color:#38bd04 }
+.summary .digits b { background:#192118; color:#fff; box-shadow:inset 0 -3px #344c35 }
+#refresh { background:#171e18; border-color:#171e18; color:#fff }
+#refresh:not(:disabled):hover { background:#344835 }
+nav { background:#171e1b }
+.tabs button[aria-current],.tabs button[aria-current]:not(:disabled):hover,
+#prediction b,.pick-grid button[aria-pressed=true] { color:#10200c }
+#theme,#log-count { background:#2d3932 }
+.shared { margin-left:auto; color:var(--muted); font-size:13px }
+.heat,.pick-grid { grid-template-columns:repeat(8,minmax(0,1fr)) }
+.pick-grid button { border-radius:9px; padding-block:12px }
+.heat .cell { padding-block:10px 12px }
+#prediction .picks { width:min(392px,100%); grid-template-columns:repeat(6,minmax(0,1fr)) }
+#prediction b { border-radius:10px }
+.pair-rows { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-block:18px }
+.pair-rows small { display:block; margin-bottom:8px; color:var(--quiet) }
+.pair-rows .picks { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); width:min(100%,464px) }
+.pair-rows .picks b { width:100%; height:auto; aspect-ratio:1 }
+.pair .inline { flex-wrap:wrap; max-width:100% }
+#pair-ticket { max-width:100% }
+@media(max-width:980px) {
+  .pair-rows { grid-template-columns:1fr }
+  .mast .game-logo { width:163px }
+}
+@media(max-width:615px) {
+  .heat,.pick-grid { grid-template-columns:repeat(6,minmax(0,1fr));gap:5px }
+  .mast .game-logo { width:142px }
+  .shared { margin-left:0 }
+  .pair-rows .picks { width:min(100%,228px); grid-template-columns:repeat(6,minmax(0,1fr)) }
+  #prediction .picks { gap:5px }
+}
+@media(max-width:435px) {
+  .heat { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  .mast .game-logo { width:128px }
+}

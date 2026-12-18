@@ -18,9 +18,11 @@ internal sealed class StolotoTop3Archive : IDisposable
 {
     private readonly string key, title, feed, source;
     private readonly bool all, rapido, six, seven, paired, mini, bigSport, hunt, challenge, keno, retryRange;
-    private readonly bool combo, change, express, moment, alfa, lite, russian, loto;
+    private readonly bool combo, change, express, moment, alfa, lite, russian, loto, shoe, grab;
+    private int LotoSize { get { return shoe ? 45 : 90; } }
+    private bool grabHasMore;
     private static readonly string[] EightPlusLabels = { "8+1", "8", "7+1", "7", "6+1", "6", "5+1", "5", "4+1" };
-    private bool IsTicketGame { get { return combo || change || express || moment || alfa || lite || loto; } }
+    private bool IsTicketGame { get { return combo || change || express || moment || alfa || lite || loto || grab; } }
     private static readonly string[] ExpressLabels = { "Джекпот", "Первыйтур", "Второйтур", "Третийтур", "Четвертыйтур" };
     private const int KenoCategories = 56;
     private static readonly string[] ChallengeLabels = { "2+2", "1+2", "2+1", "0+2", "2+0", "1+1", "1+0", "0+1" };
@@ -55,6 +57,9 @@ internal sealed class StolotoTop3Archive : IDisposable
         internal int id;
         internal string date, time, digits, ticket;
         internal int[] numbers, second, rounds, notPlayed;
+        internal int ticketCount;
+        internal int[] participants;
+        internal string[] combinations, prizes;
         internal bool isExpress;
         internal int bonus, column;
         internal string parity;
@@ -63,6 +68,7 @@ internal sealed class StolotoTop3Archive : IDisposable
 
         internal object Payload()
         {
+            if (combinations != null) return new { id, date, time, digits, combinations, price, payouts, ticketCount, participants, prizes };
             if (notPlayed != null) return new { id, date, time, numbers, price, payouts, rounds, notPlayed };
             if (isExpress) return new { id, date, time, numbers, price, payouts, rounds };
             if (column != 0) return new { id, date, time, digits, numbers, column, parity, price, payouts };
@@ -74,6 +80,10 @@ internal sealed class StolotoTop3Archive : IDisposable
 
         internal string Fields()
         {
+            if (combinations != null)
+                return String.Join(",", combinations) + "|" + price.Value.ToString(Culture) + "|" +
+                    String.Join(",", payouts.Select(n => n.ToString(Culture))) + "|" + ticketCount.ToString(Culture) + "|" +
+                    String.Join(",", participants.Select(n => n.ToString(Culture))) + "|" + String.Join("~", prizes);
             if (numbers == null) return digits + "|" + ticket;
             string values = String.Join(",", numbers.Select(n => n.ToString(Culture)));
             if (column != 0) values = digits + "|" + values + "|" + column.ToString(Culture) + "|" + parity;
@@ -89,6 +99,10 @@ internal sealed class StolotoTop3Archive : IDisposable
         {
             if (date != earlier.date || time != earlier.time || digits != earlier.digits ||
                 (ticket != null && earlier.ticket != null && ticket != earlier.ticket)) return true;
+            if (combinations != null)
+                return earlier.combinations == null || !combinations.SequenceEqual(earlier.combinations) ||
+                    price != earlier.price || ticketCount != earlier.ticketCount || !participants.SequenceEqual(earlier.participants) ||
+                    !payouts.SequenceEqual(earlier.payouts) || !prizes.SequenceEqual(earlier.prizes);
             if (column != earlier.column || parity != earlier.parity) return true;
             if (rounds != null && earlier.rounds != null && !rounds.SequenceEqual(earlier.rounds)) return true;
             if (numbers == null) return earlier.numbers != null;
@@ -127,7 +141,7 @@ internal sealed class StolotoTop3Archive : IDisposable
         internal readonly List<string> Warnings = new List<string>();
         internal DateTime? Checked;
         internal bool CacheUnreadable;
-        internal int Latest, Floor;
+        internal int Latest, Floor, GrabAnchor, GrabPage;
 
         internal bool Merge(Draw draw, bool delta)
         {
@@ -272,6 +286,14 @@ internal sealed class StolotoTop3Archive : IDisposable
                 express = retryRange = true; source = "goldenring"; file = "stoloto-goldenring";
                 title = "«Золотое кольцо от Русского лото»"; firstDraw = 1; epoch = new DateTime(2026, 8, 4);
                 break;
+            case "stolotoshoe":
+                shoe = loto = retryRange = true; source = "fzp"; file = "stoloto-fzp";
+                title = "«Золотая подкова»"; firstDraw = 471; epoch = new DateTime(2024, 9, 7);
+                break;
+            case "stolotograb":
+                grab = retryRange = true; source = "spec"; file = "stoloto-spec";
+                title = "«ХочуСхвачу»"; firstDraw = 476; epoch = new DateTime(2020, 6, 3);
+                break;
             default:
                 throw new ArgumentOutOfRangeException("game");
         }
@@ -324,7 +346,7 @@ internal sealed class StolotoTop3Archive : IDisposable
             }
             var payload = new Dictionary<string, object>
             {
-                { "draws", state.Rows.Values.Select(row => row.Payload()) }, { "updatedAt", state.Checked.HasValue ? state.Checked.Value.ToString("o", Culture) : null },
+                { "draws", OrderedDraws(state).Select(row => row.Payload()) }, { "updatedAt", state.Checked.HasValue ? state.Checked.Value.ToString("o", Culture) : null },
                 { "added", added }
             };
             if (state.Warnings.Count != 0) payload["warning"] = String.Join(" ", state.Warnings.Distinct());
@@ -343,6 +365,47 @@ internal sealed class StolotoTop3Archive : IDisposable
             return result;
         }
         finally { writer.Release(); }
+    }
+
+    // spec draw IDs are allocated before sales close. A draw can take place
+    // weeks after larger IDs, so the latest result and new pages follow time.
+    private IEnumerable<Draw> OrderedDraws(State state)
+    {
+        if (!grab) return state.Rows.Values;
+        return state.Rows.Values.OrderBy(d => d.date, StringComparer.Ordinal)
+            .ThenBy(d => d.time, StringComparer.Ordinal).ThenBy(d => d.id);
+    }
+
+    private static int CompareTime(Draw a, Draw b)
+    {
+        int day = String.CompareOrdinal(a.date, b.date);
+        return day == 0 ? String.CompareOrdinal(a.time, b.time) : day;
+    }
+
+    private static Draw LastByTime(IEnumerable<Draw> rows)
+    {
+        Draw last = null;
+        foreach (var row in rows)
+            if (last == null || CompareTime(row, last) > 0 ||
+                (CompareTime(row, last) == 0 && row.id > last.id)) last = row;
+        return last;
+    }
+
+    private int LatestId(State state)
+    {
+        return grab && state.Rows.Count > 0 ? LastByTime(state.Rows.Values).id : state.Latest;
+    }
+
+    private static void AdvanceGrabPage(State state, List<Draw> page, bool more)
+    {
+        Draw anchor;
+        if (state.GrabAnchor == 0 || !state.Rows.TryGetValue(state.GrabAnchor, out anchor) ||
+            !more || page.Any(row => CompareTime(row, anchor) <= 0))
+        {
+            state.GrabAnchor = state.GrabPage = 0;
+            return;
+        }
+        state.GrabPage++;
     }
 
     private async Task<LotteryCalculatorRefresh> UpdateAsync(CancellationToken token)
@@ -367,7 +430,7 @@ internal sealed class StolotoTop3Archive : IDisposable
             using (lease)
             {
                 var state = Load(token);
-                result.Latest = state.Latest;
+                result.Latest = LatestId(state);
                 result.Count = state.Rows.Count;
                 result.CheckedAtUtc = state.Checked;
                 if (state.CacheUnreadable) throw new IOException();
@@ -379,14 +442,43 @@ internal sealed class StolotoTop3Archive : IDisposable
                     {
                         deadline.CancelAfter(TimeSpan.FromSeconds(25));
                         var latest = await FetchAsync(feed, firstDraw, Int32.MaxValue, deadline.Token).ConfigureAwait(false);
-                        if (latest.Count == 0 || latest.Max(d => d.id) < state.Latest) throw new InvalidDataException();
-                        result.WebsiteLatest = latest.Max(d => d.id);
+                        if (latest.Count == 0) throw new InvalidDataException();
+                        if (grab)
+                        {
+                            var newest = LastByTime(latest);
+                            var previous = LastByTime(state.Rows.Values);
+                            if (previous != null && CompareTime(newest, previous) < 0) throw new InvalidDataException();
+                            result.WebsiteLatest = newest.id;
+                            if (previous != null && state.GrabAnchor == 0)
+                            {
+                                state.GrabAnchor = previous.id;
+                                state.GrabPage = 1;
+                                AdvanceGrabPage(state, latest, grabHasMore);
+                            }
+                        }
+                        else
+                        {
+                            result.WebsiteLatest = latest.Max(d => d.id);
+                            if (result.WebsiteLatest < state.Latest)
+                            {
+                                result.WebsiteLatest = 0;
+                                throw new InvalidDataException();
+                            }
+                        }
                         // A partial installation must not cause the client to replay months of older draws.
                         if (state.Floor == 0) state.Floor = latest.Min(d => d.id);
                         foreach (var draw in latest)
-                            if (draw.id >= state.Floor) changed |= state.Merge(draw, true);
+                            if (grab || draw.id >= state.Floor) changed |= state.Merge(draw, true);
                         for (int page = 0; page < BackfillPages; page++)
                         {
+                            if (grab && state.GrabAnchor != 0)
+                            {
+                                string older = feed.Substring(0, feed.Length - 1) + state.GrabPage.ToString(Culture);
+                                var rows = await FetchAsync(older, firstDraw, Int32.MaxValue, deadline.Token).ConfigureAwait(false);
+                                foreach (var draw in rows) changed |= state.Merge(draw, true);
+                                AdvanceGrabPage(state, rows, grabHasMore);
+                                continue;
+                            }
                             int to = FindGap(state, nextGap);
                             if (to < state.Floor) { nextGap = 0; break; }
                             int from = Math.Max(state.Floor, to - PageSize + 1);
@@ -413,7 +505,7 @@ internal sealed class StolotoTop3Archive : IDisposable
                     pending = true;
                     state.Warnings.Add("Свежие тиражи получены. Не удалось завершить догрузку истории.");
                 }
-                pending |= FindGap(state, 0) >= state.Floor;
+                pending |= state.GrabAnchor != 0 || FindGap(state, 0) >= state.Floor;
                 if (seven && state.Floor <= SevenPlaceholder && state.Latest >= SevenPlaceholder &&
                     !state.Rows.ContainsKey(SevenPlaceholder) && retrySevenAfterUtc > DateTime.UtcNow)
                     state.Warnings.Add("Источник не опубликовал числа тиража №15154. Прочие тиражи обновляются.");
@@ -423,7 +515,7 @@ internal sealed class StolotoTop3Archive : IDisposable
                 result.NewCount = state.Rows.Count - result.Count;
                 result.Changed = changed;
                 result.Count = state.Rows.Count;
-                result.Latest = state.Latest;
+                result.Latest = LatestId(state);
                 result.CheckedAtUtc = state.Checked;
                 result.Succeeded = true;
                 result.RequireRetry = pending;
@@ -442,10 +534,14 @@ internal sealed class StolotoTop3Archive : IDisposable
     private int FindGap(State state, int cursor)
     {
         int upper = cursor == 0 ? state.Latest : Math.Min(cursor, state.Latest);
+        // Only the verified seed range has known published IDs. Above it the
+        // chronological scan handles delayed draws without inventing gaps.
+        if (grab) upper = Math.Min(upper, 3872);
         for (int i = upper; i >= state.Floor; i--)
         {
             // Russian Lotto numbering goes directly from 1487 to 1489.
             if (russian && i == 1488) continue;
+            if (grab && (i == 2549 || (i >= 3867 && i <= 3869))) continue;
             if (seven && i == SevenPlaceholder && retrySevenAfterUtc > DateTime.UtcNow) continue;
             if (!state.Rows.ContainsKey(i)) return i;
         }
@@ -911,19 +1007,103 @@ internal sealed class StolotoTop3Archive : IDisposable
             rounds == null ? null : ReadNumberPayouts(raw, id), rounds: rounds);
     }
 
-    // The 90-ball games use deltas, not the cumulative prefixes used by Express.
+    // Each prize round in ХочуСхвачу has two independent digit strings.
+    // winCategories[].numbers drops zeroes, so verify all three lossless forms.
+    private static bool ValidGrabCode(string value)
+    {
+        if (value == null || value.Length < 3 || value.Length > 7) return false;
+        int split = value.IndexOf(' ');
+        return split >= 1 && split <= 3 && value.Length - split >= 2 && value.Length - split <= 4 &&
+            Digits(value.Substring(0, split), split) && Digits(value.Substring(split + 1), value.Length - split - 1);
+    }
+
+    private static string GrabCode(object structured)
+    {
+        var first = Field(structured, "first") as object[];
+        var second = Field(structured, "second") as object[];
+        if (first == null || first.Length < 1 || first.Length > 3 || second == null || second.Length < 1 ||
+            second.Length > 3 || first.Concat(second).Any(v => !(v is int) || (int)v < 0 || (int)v > 9)) return null;
+        return String.Concat(first) + " " + String.Concat(second);
+    }
+
+    private Draw MakeGrab(int id, DateTime local, string[] codes, decimal? price, decimal[] awards,
+        int tickets, int[] winners, string[] names)
+    {
+        if (id < firstDraw || id > 9999999 || local < epoch || local > DateTime.UtcNow.Add(Moscow) ||
+            !price.HasValue || tickets < 1 || codes.Length < 1 || codes.Length > 4 ||
+            awards.Length != codes.Length || winners.Length != codes.Length || names.Length != codes.Length ||
+            codes.Any(code => !ValidGrabCode(code)) || awards.Any(a => a <= 0m) ||
+            winners.Any(n => n <= 0) || winners.Sum(n => (long)n) > tickets ||
+            names.Any(label => label.Length > 200 || label.Any(c => c == '|' || c == '~' || Char.IsControl(c)))) return null;
+        return new Draw { id = id, date = local.ToString("yyyy-MM-dd", Culture), time = local.ToString("HH:mm:ss", Culture),
+            combinations = codes, digits = codes[0].Replace(" ", ""), price = price, payouts = awards,
+            ticketCount = tickets, participants = winners, prizes = names };
+    }
+
+    private Draw ReadGrabDraw(int id, DateTime local, object[] parts, object raw)
+    {
+        object combination = Field(raw, "combination");
+        var serialized = Field(combination, "serialized") as object[];
+        var fields = Field(combination, "structured") as object[];
+        var groups = Field(raw, "winCategories") as object[];
+        object count = Field(raw, "ticketCount");
+        if (parts.Length < 1 || parts.Length > 4 || !(count is int) || fields == null || fields.Length != parts.Length ||
+            groups == null || groups.Length != parts.Length || serialized == null || !serialized.SequenceEqual(parts)) return null;
+        var codes = new string[parts.Length];
+        var winners = new int[parts.Length];
+        var amounts = new decimal[parts.Length];
+        var names = new string[parts.Length];
+        decimal sum = 0m;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            object row = groups[i], participants = Field(row, "participants");
+            codes[i] = parts[i] as string;
+            decimal paid;
+            if (!(participants is int) || !Object.Equals(Field(row, "number"), i + 1) ||
+                !ValidGrabCode(codes[i]) || GrabCode(fields[i]) != codes[i] ||
+                GrabCode(Field(row, "combination")) != codes[i] ||
+                !Money(Field(row, "amount"), out amounts[i]) || !CentsAgree(Field(row, "amountCents"), amounts[i]) ||
+                !Money(Field(row, "totalAmount"), out paid) || paid != amounts[i] * (int)participants ||
+                !CentsAgree(Field(row, "totalAmountCents"), paid)) return null;
+            sum += paid;
+            winners[i] = (int)participants;
+            names[i] = Field(row, "altPrize") as string ?? "";
+        }
+        decimal expected;
+        if (!Money(Field(raw, "summPayed"), out expected) || sum != expected ||
+            !CentsAgree(Field(raw, "summPayedCent"), sum)) return null;
+        return MakeGrab(id, local, codes, PositivePrice(Field(raw, "ticketPrice")), amounts, (int)count, winners, names);
+    }
+
+    private Draw ParseGrabLine(int id, DateTime local, string[] parts)
+    {
+        int count;
+        if (parts.Length != 8 || !Int32.TryParse(parts[5], NumberStyles.None, Culture, out count)) return null;
+        var codes = parts[2].Split(',');
+        var paid = parts[4].Split(',');
+        var winnerCounts = parts[6].Split(',');
+        if (codes.Length < 1 || codes.Length > 4 || paid.Length != codes.Length || winnerCounts.Length != codes.Length) return null;
+        var amounts = new decimal[codes.Length];
+        var winners = new int[codes.Length];
+        for (int i = 0; i < codes.Length; i++)
+            if (!Money(paid[i], out amounts[i]) ||
+                !Int32.TryParse(winnerCounts[i], NumberStyles.None, Culture, out winners[i])) return null;
+        return MakeGrab(id, local, codes, PositivePrice(parts[3]), amounts, count, winners, parts[7].Split('~'));
+    }
+
+    // The 45- and 90-ball games use deltas, not the cumulative prefixes used by Express.
     // The source's winningCombination consists of placeholders. Verify every turn
     // against the second representation, then independently check the residual set.
-    private static bool ValidLoto(int[] balls, int[] left, int[] rounds, decimal[] payouts)
+    private bool ValidLoto(int[] balls, int[] left, int[] rounds, decimal[] payouts)
     {
-        if (balls == null || balls.Length < 30 || balls.Length > 90 || left == null ||
-            left.Length != 90 - balls.Length || rounds == null || rounds.Length < 3 || rounds.Length > 90 ||
+        if (balls == null || balls.Length < (shoe ? 15 : 30) || balls.Length > LotoSize || left == null ||
+            left.Length != LotoSize - balls.Length || rounds == null || rounds.Length < 3 || rounds.Length > LotoSize ||
             payouts == null || payouts.Length != rounds.Length || rounds[0] < 5 ||
-            rounds[1] < 15 || rounds[2] < 30 || rounds[rounds.Length - 1] != balls.Length) return false;
-        var seen = new bool[91];
+            rounds[1] < (shoe ? 10 : 15) || rounds[2] < (shoe ? 15 : 30) || rounds[rounds.Length - 1] != balls.Length) return false;
+        var seen = new bool[LotoSize + 1];
         foreach (int ball in balls.Concat(left))
         {
-            if (ball < 1 || ball > 90 || seen[ball]) return false;
+            if (ball < 1 || ball > LotoSize || seen[ball]) return false;
             seen[ball] = true;
         }
         for (int i = 1; i < rounds.Length; i++)
@@ -960,7 +1140,7 @@ internal sealed class StolotoTop3Archive : IDisposable
         catch (InvalidOperationException) { return null; }
         var main = Field(data, "main") as object[];
         if (main == null || groups.Length != main.Length) return null;
-        var balls = new List<int>(90);
+        var balls = new List<int>(LotoSize);
         var rounds = new List<int>();
         var payouts = new List<decimal>();
         bool special = false;
@@ -969,12 +1149,12 @@ internal sealed class StolotoTop3Archive : IDisposable
             var group = groups[i];
             var delta = Field(group, "numbers") as object[];
             object text = Field(main[i], "numbers");
-            if (delta == null || delta.Length > 90 || !(text is string || text is int)) return null;
+            if (delta == null || delta.Length > LotoSize || !(text is string || text is int)) return null;
             // Supplementary prizes by ticket serial / special symbol have no moves.
             if (delta.Length == 1 && Object.Equals(delta[0], 0) && text is string &&
                 ((string)text).Any(Char.IsLetter)) { special = true; continue; }
             if (special || !Object.Equals(Field(group, "number"), i + 1) ||
-                !Object.Equals(Field(main[i], "winCat"), i + 1) || balls.Count + delta.Length > 90 ||
+                !Object.Equals(Field(main[i], "winCat"), i + 1) || balls.Count + delta.Length > LotoSize ||
                 delta.Any(n => !(n is int)) ||
                 String.Join(",", delta.Select(n => Convert.ToString(n, Culture))) != Convert.ToString(text, Culture))
                 return null;
@@ -986,10 +1166,10 @@ internal sealed class StolotoTop3Archive : IDisposable
         var combination = Field(raw, "combination");
         var other = Field(Field(combination, "structured"), "notPlayed") as object[];
         var serialized = Field(combination, "serialized") as object[];
-        if (other == null && serialized == null && balls.Count == 90) other = serialized = new object[0];
-        if (other == null || serialized == null || other.Length != 90 - balls.Count || other.Any(n => !(n is int))) return null;
+        if (other == null && serialized == null && balls.Count == LotoSize) other = serialized = new object[0];
+        if (other == null || serialized == null || other.Length != LotoSize - balls.Count || other.Any(n => !(n is int))) return null;
         var left = other.Cast<int>().ToArray();
-        int[] check = ParseNumbers(serialized, left.Length, 90);
+        int[] check = ParseNumbers(serialized, left.Length, LotoSize);
         if (check == null || !check.SequenceEqual(left)) return null;
         return MakeDraw(id, local, null, null, balls.ToArray(), PositivePrice(Field(raw, "ticketPrice")),
             payouts.ToArray(), rounds: rounds.ToArray(), notPlayed: left);
@@ -999,14 +1179,14 @@ internal sealed class StolotoTop3Archive : IDisposable
     {
         if (parts.Length != 7) return null;
         string[] played = parts[2].Split(',');
-        if (played.Length < 30 || played.Length > 90) return null;
-        int[] numbers = ParseNumbers(played, played.Length, 90);
-        int[] left = ParseNumbers(parts[6] == "" ? new string[0] : parts[6].Split(','), 90 - played.Length, 90);
+        if (played.Length < (shoe ? 15 : 30) || played.Length > LotoSize) return null;
+        int[] numbers = ParseNumbers(played, played.Length, LotoSize);
+        int[] left = ParseNumbers(parts[6] == "" ? new string[0] : parts[6].Split(','), LotoSize - played.Length, LotoSize);
         decimal? price = PositivePrice(parts[3]);
         if (parts[3].Length != 0 && !price.HasValue) return null;
         var limits = parts[5].Split(',');
         var awards = parts[4].Split(',');
-        if (limits.Length != awards.Length || limits.Length > 90) return null;
+        if (limits.Length != awards.Length || limits.Length > LotoSize) return null;
         var payouts = new decimal[limits.Length];
         var rounds = new int[limits.Length];
         for (int i = 0; i < limits.Length; i++)
@@ -1037,6 +1217,7 @@ internal sealed class StolotoTop3Archive : IDisposable
 
     private Draw ParseNumberLine(int id, DateTime local, string[] parts)
     {
+        if (grab) return ParseGrabLine(id, local, parts);
         if (loto) return ParseLotoLine(id, local, parts);
         int priceColumn = (paired || IsPlus) ? 4 : 3;
         if (!all && parts.Length != priceColumn + (express ? 3 : 2)) return null;
@@ -1121,11 +1302,21 @@ internal sealed class StolotoTop3Archive : IDisposable
                         else invalid++;
                         continue;
                     }
-                    if (line.Length > (keno || loto ? 1024 : express ? 420 : paired ? 280 : (rapido || IsPlus) ? 240 : (all || six || seven || combo || change || lite) ? 180 : 64)) { invalid++; continue; }
+                    if (grab && delta && index == 2 && line.StartsWith("# spec=", StringComparison.Ordinal))
+                    {
+                        var cursor = line.Substring(7).Split('|');
+                        int anchor, page;
+                        if (cursor.Length == 2 && Int32.TryParse(cursor[0], NumberStyles.None, Culture, out anchor) &&
+                            anchor >= firstDraw && Int32.TryParse(cursor[1], NumberStyles.None, Culture, out page) &&
+                            page >= 2 && page <= 200000) { state.GrabAnchor = anchor; state.GrabPage = page; }
+                        else invalid++;
+                        continue;
+                    }
+                    if (line.Length > (keno || loto || grab ? 1024 : express ? 420 : paired ? 280 : (rapido || IsPlus) ? 240 : (all || six || seven || combo || change || lite) ? 180 : 64)) { invalid++; continue; }
                     var parts = line.Split('|');
                     int id;
                     DateTime when;
-                    if ((parts.Length < 3 || parts.Length > (keno ? 8 : loto ? 7 : (rapido || paired || IsPlus || express) ? 6 : (all || six || seven || combo || change || lite) ? 5 : 4)) ||
+                    if ((parts.Length < 3 || parts.Length > (keno || grab ? 8 : loto ? 7 : (rapido || paired || IsPlus || express) ? 6 : (all || six || seven || combo || change || lite) ? 5 : 4)) ||
                         !Int32.TryParse(parts[0], NumberStyles.None, Culture, out id) ||
                         !DateTime.TryParseExact(parts[1], LocalFormat, Culture, DateTimeStyles.None, out when))
                     { invalid++; continue; }
@@ -1158,6 +1349,8 @@ internal sealed class StolotoTop3Archive : IDisposable
             using (var output = new StreamWriter(file, Utf8))
             {
                 output.WriteLine(Stamp + state.Checked.Value.ToString("o", Culture));
+                if (grab && state.GrabAnchor != 0)
+                    output.WriteLine("# spec=" + state.GrabAnchor.ToString(Culture) + "|" + state.GrabPage.ToString(Culture));
                 foreach (var row in state.Delta.Values)
                 {
                     token.ThrowIfCancellationRequested();
@@ -1197,6 +1390,7 @@ internal sealed class StolotoTop3Archive : IDisposable
             var rows = Field(root, "draws") as object[];
             if ((Field(root, "requestStatus") as string) != "success" || rows == null || rows.Length > PageSize)
                 throw new InvalidDataException();
+            if (grab) grabHasMore = Object.Equals(Field(root, "hasMore"), true);
             var accepted = new List<Draw>();
             foreach (var raw in rows)
             {
@@ -1235,6 +1429,7 @@ internal sealed class StolotoTop3Archive : IDisposable
                     ? TimeSpan.FromHours(4) : Moscow;
                 var local = when.ToOffset(offset).DateTime;
                 if (keno) draw = ReadKenoDraw((int)number, local, parts, raw);
+                else if (grab) draw = ReadGrabDraw((int)number, local, parts, raw);
                 else if (loto) draw = ReadLotoDraw((int)number, local, raw);
                 else if (express) draw = ReadExpressDraw((int)number, local, parts, raw);
                 else if (rapido)

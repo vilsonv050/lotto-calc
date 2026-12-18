@@ -28,6 +28,9 @@ $bundledAssets = @(
     'stolotomoment.html', 'stolotomoment.mjs', 'stolotomoment-math.mjs', 'stolotomoment-logo.png', 'stolotomoment.css',
     'stolotoalfa.html', 'stolotoalfa.mjs', 'stolotoalfa-math.mjs', 'stolotoalfa-logo.png',
     'stolotolite.html', 'stolotolite.mjs', 'stolotolite-math.mjs', 'stolotolite-logo.png',
+    'stolotoshoe.html', 'stolotoshoe.mjs', 'stolotoshoe-math.mjs', 'stolotoshoe-logo.png', 'stolotoshoe.css',
+    'stolotograb.html', 'stolotograb.mjs', 'stolotograb-math.mjs', 'stolotograb-logo.png', 'stolotograb.css',
+    'stolotozabava.html', 'stolotozabava.mjs', 'stolotozabava-math.mjs', 'stolotozabava-logo.png', 'stolotozabava.css',
     'stoloto-loto-math.mjs', 'stoloto-loto-ui.css', 'stoloto-loto-ui.mjs', 'stolotohome-logo.png',
     'stolotohome.html', 'stolotohome.mjs', 'stolotoring-logo.png', 'stolotoring-math.mjs',
     'stolotoring.css', 'stolotoring.html', 'stolotoring.mjs', 'stolotorussian-logo.png',
@@ -76,6 +79,8 @@ $embeddedSeeds = [ordered]@{
     'Seed.stoloto-lovi_moment.txt' = 'Scripts/DrawArchives/stoloto-lovi_moment/archive.txt'
     'Seed.stoloto-4x20alfa.txt' = 'Scripts/DrawArchives/stoloto-4x20alfa/archive.txt'
     'Seed.stoloto-5x36lite.txt' = 'Scripts/DrawArchives/stoloto-5x36lite/archive.txt'
+    'Seed.stoloto-fzp.txt' = 'Scripts/DrawArchives/stoloto-fzp/archive.txt'
+    'Seed.stoloto-spec.txt' = 'Scripts/DrawArchives/stoloto-spec/archive.txt'
     'Seed.stoloto-goldenring.txt' = 'Scripts/DrawArchives/stoloto-goldenring/archive.txt'
     'Seed.stoloto-ruslotto.txt' = 'Scripts/DrawArchives/stoloto-ruslotto/archive.txt'
     'Seed.stoloto-gzhl.txt' = 'Scripts/DrawArchives/stoloto-gzhl/archive.txt'

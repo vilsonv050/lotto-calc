@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Забава от Русского лото — Столото · FortuneCollector</title>
+  <link rel="stylesheet" href="/stoloto.css">
+  <link rel="stylesheet" href="/stolotoall.css">
+  <link rel="stylesheet" href="/stolotosix.css">
+  <link rel="stylesheet" href="/stoloto-ticket-ui.css">
+  <link rel="stylesheet" href="/stolotozabava.css">
+  <script type="module" src="/stolotozabava.mjs"></script>
+</head>
+<body data-game="stolotozabava" data-design="zabava">
+<a class="skip" href="#workspace">К содержанию</a>
+<header><div class="wrap mast">
+  <div class="brand">
+    <h1><img class="game-logo" src="/stolotozabava-logo.png" width="276" height="97" alt="Забава от Русского лото"></h1>
+    <div class="identity"><img class="operator-logo" src="/stoloto-logo.svg" width="104" height="30" alt="Столото"><span>FortuneCollector</span></div>
+  </div>
+  <div id="archive-state" class="summary" data-count="0" data-latest="0">
+    <div><small>Тиражей в архиве</small><strong id="archive-count">—</strong></div>
+    <div><small id="latest-draw">Последний тираж</small><div class="digits" id="latest-digits">—</div></div>
+    <div><small id="last-time">Время по Москве</small><button class="outline" id="refresh" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 14.5 2M19 16a8 8 0 0 1-14.5-2"/></svg>Обновить архив</button></div>
+  </div>
+</div></header>
+<nav aria-label="Разделы"><div class="wrap tabs">
+  <button id="tab-stats" data-tab="stats" aria-current="page">Анализ</button>
+  <button id="tab-forecast" data-tab="forecast">Прогноз</button>
+  <button id="tab-sets" data-tab="sets">Мои наборы</button>
+  <button id="tab-archive" data-tab="archive">Архив</button>
+  <button id="tab-log" data-tab="log">Журнал <span id="log-count">0</span></button>
+  <button id="tab-help" data-tab="help">Справка</button>
+  <button id="theme" type="button" aria-label="Светлая тема" title="Светлая тема">
+    <svg class="sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    <svg class="moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 14.5a9 9 0 1 1-11-11 9 9 0 0 0 11 11Z"/></svg>
+  </button>
+</div></nav>
+<main id="workspace" class="wrap">
+  <div class="statusline"><span id="archive-status" role="status" data-state="loading">Загружаю тиражи…</span><span id="lottery-live-status"></span>
+    <small class="shared">Общий архив с «Всё или ничего»</small></div>
+  <p id="warning" class="notice" hidden></p>
+  <div id="toolbar" class="controls" hidden>
+    <label>Период
+      <select id="period">
+        <option value="100">100 тиражей</option><option value="300" selected>300 тиражей</option>
+        <option value="1000">1 000 тиражей</option><option value="all">Весь архив</option>
+        <option value="latest-price">С последней смены цены</option>
+        <option value="latest-rules">С последней смены категорий</option>
+        <option value="dates">По датам</option><option value="ids">По номерам</option>
+      </select>
+    </label>
+    <div id="ranges" class="row" hidden><label>С <input id="from"></label><label>По <input id="to"></label></div>
+    <span id="selection" class="muted"></span>
+    <label class="ahead">Тиражей вперёд <input id="horizon" type="number" min="1" max="1000" value="5"></label>
+  </div>
+  <div id="flash" role="status" hidden></div>
+  <div id="content"></div>
+  <footer><span>Теоретические шансы рассчитаны для независимых тиражей.</span>
+  <span><a target="_blank" rel="noopener noreferrer" href="https://www.stoloto.ru/zabavaloto/rules">Правила</a> ·
+  <a target="_blank" rel="noopener noreferrer" href="https://www.stoloto.ru/zabavaloto/archive">Архив Столото ↗</a></span></footer>
+</main>
+</body></html>

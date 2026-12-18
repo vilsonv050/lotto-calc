@@ -1,0 +1,46 @@
+:root[data-loto=shoe] {
+ --page:#101b17;--panel:#192920;--focus-panel:#1d3025;--inset:#24372c;--ink:#f7fcf8;
+ --accent-edge:#426345;--quiet:#e3efe4;--muted:#bad0c1;--line:#34493b;--link:#ffda69;
+ --control:#16251c;--edge:#50695b;--wash:#2a4331;--hover:#27432e;--hover-row:#203829;
+ --violet:#ffd05c;--violet-hot:#ffe288;--orange:#ffc554;--blue:#77d78f;
+ --warm-ink:#ffdf92;--warm-bg:#40371a;--status:#9be1ab;--button-text:#241d05;
+ --marque:#0d9b03;--ticket-red:#087331;--grid-edge:#bbe1bd;--ticket-paper:#f8fff8;
+ --bar:#10241a;--tab-hover:#294637;--header-ink:#fff;--header-edge:#ffffff5c;
+}
+:root[data-loto=shoe][data-theme=light] {
+ --page:#f1f6ef;--panel:#fff;--focus-panel:#f6faf3;--inset:#e8f1e7;--ink:#10281b;
+ --accent-edge:#bbd7b8;--quiet:#30483a;--muted:#4a6654;--line:#d5e4d7;--link:#116638;
+ --control:#fff;--edge:#b4c9b9;--wash:#e7f4df;--hover:#ebf9e8;--hover-row:#f0f8ef;
+ --orange:#9a5200;--blue:#128040;--warm-ink:#744410;--warm-bg:#fff0c8;--status:#125729;
+}
+header {background:linear-gradient(112deg,var(--marque) 0%,#07732c 30%,#065e2b 82%)}
+.mast .game-logo {filter:drop-shadow(0 1px 2px #00442248)}
+.mast .identity .operator-logo {filter:brightness(0) invert(1)}
+.summary #latest-digits b,.summary #latest-digits b:nth-child(-n+6) {color:#14391e;background:#ffdc79;box-shadow:inset 0 -2px 0 #d9ad47}
+#refresh {border-color:#f5fff452}
+#entry {gap:5px}
+#entry span {color:#0a4527;text-align:center;font-size:13px;font-weight:700;line-height:1.75}
+#preview {margin-top:16px}
+#preview:empty {display:none}
+.l-ticket {max-width:356px}
+.l-ticket .l-field {gap:4px}
+.l-ticket .l-field b,#prediction .l-field b {aspect-ratio:1.32;font-size:clamp(17px,2.1vw,23px);border-radius:6px}
+.x-draw .l-ticket {max-width:315px}
+.x-strip .edge {outline-color:var(--blue)}
+.heat {grid-template-columns:repeat(9,minmax(0,1fr));gap:7px}
+.heat .cell {min-height:59px}
+.heat .cell b {font-size:17px}
+.heat .cell span {font-size:12px}
+#odds .x-summary {margin-bottom:0;border-bottom:0;padding-bottom:0}
+#odds .x-summary p {margin-bottom:0}
+@media (max-width:620px){
+ .heat {grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+ .heat .cell {min-height:53px}
+ .heat .cell span {font-size:11px}
+ #entry span {font-size:11px}
+ #journal .l-ticket {min-width:215px}
+}
+@media (max-width:365px){
+ #entry {gap:3px}
+ #entry span {font-size:10px}
+}

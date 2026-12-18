@@ -97,6 +97,23 @@ try {
     Assert-Guard 'Драйв получает свою игровую страницу и архив' 0 $driveFiles[1] 'rapido-drive'
     Assert-Guard 'Старт не принимает файлы Драйва' 1 $driveFiles[0]
     foreach ($f in $driveFiles) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    $shoe = @('Apps/LotteryCalculators/stolotoshoe.mjs','Scripts/DrawArchives/stoloto-fzp/archive.txt','Apps/FortuneCollector/tests/Test-StolotoShoeArchive.ps1')
+    $grab = @('Apps/LotteryCalculators/stolotograb.html','Scripts/DrawArchives/stoloto-spec/archive.txt','Apps/FortuneCollector/tests/StolotoGrabArchiveTests.cs')
+    $zabava = @('Apps/LotteryCalculators/stolotozabava-math.mjs','Apps/LotteryCalculators/stoloto-ticket-ui.mjs')
+    foreach ($f in $zabava) { Set-FixtureFile $client $f 'zabava' }
+    Assert-Guard 'Забава и общий интерфейс билетов' 0 $zabava[0] 'zabavaloto'
+    Set-FixtureFile $client 'Apps/LotteryCalculators/stoloto-ticket-math.mjs' 'unrelated'
+    Assert-Guard 'Забава не меняет чужую математику' 1 'stoloto-ticket-math.mjs' 'zabavaloto'
+    Remove-Item -LiteralPath (Join-Path $client 'Apps/LotteryCalculators/stoloto-ticket-math.mjs')
+    foreach ($f in $shoe) { Set-FixtureFile $client $f 'shoe' }
+    Assert-Guard 'Для тройки требуется ХочуСхвачу' 1 'нет изменений игры spec' 'special-trio'
+    foreach ($f in $grab) { Set-FixtureFile $client $f 'grab' }
+    Assert-Guard 'Выпуск Подковы, ХочуСхвачу и Забавы' 0 'для special-trio пройдена' 'special-trio'
+    Assert-Guard 'Предыдущая тройка не включает новые игры' 1 'Файл другой игры' 'bingo-trio'
+    Set-FixtureFile $client 'Apps/LotteryCalculators/stolotoall.mjs' 'unrelated'
+    Assert-Guard 'Забава не включает изменения Всё или ничего' 1 'stolotoall.mjs' 'special-trio'
+    Remove-Item -LiteralPath (Join-Path $client 'Apps/LotteryCalculators/stolotoall.mjs')
+    foreach ($f in ($shoe + $grab + $zabava)) { Remove-Item -LiteralPath (Join-Path $client $f) }
     $lotoFiles = @('Apps/LotteryCalculators/stolotorussian.mjs','Scripts/DrawArchives/stoloto-ruslotto/archive.txt',
         'Apps/FortuneCollector/tests/Test-StolotoRussianArchive.ps1','Apps/LotteryCalculators/stoloto-loto-ui.mjs')
     foreach ($f in $lotoFiles) { Set-FixtureFile $client $f 'russian' }
