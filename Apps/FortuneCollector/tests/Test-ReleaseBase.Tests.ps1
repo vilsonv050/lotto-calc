@@ -97,6 +97,27 @@ try {
     Assert-Guard 'Драйв получает свою игровую страницу и архив' 0 $driveFiles[1] 'rapido-drive'
     Assert-Guard 'Старт не принимает файлы Драйва' 1 $driveFiles[0]
     foreach ($f in $driveFiles) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    $instantCommon = @('Apps/LotteryCalculators/stoloto-instant-ui.mjs','Apps/LotteryCalculators/stoloto-instant.html',
+        'Apps/LotteryCalculators/stoloto-instant-math.test.mjs','Apps/LotteryCalculators/stoloto-instant-log.css')
+    $instantGames = @('Apps/LotteryCalculators/stolotoice.mjs','Apps/LotteryCalculators/stolotolemons-ticket.png',
+        'Apps/LotteryCalculators/stolotosymbols.mjs')
+    foreach ($f in $instantCommon) { Set-FixtureFile $client $f 'instant' }
+    Set-FixtureFile $client $instantGames[0] 'ice'
+    Assert-Guard 'Узоры на льду принимают общие файлы без архива' 0 $instantGames[0] 'ice'
+    Assert-Guard 'Базовая лотерея не включает моментальную' 1 $instantGames[0] '5x36lite'
+    Set-FixtureFile $client $instantGames[1] 'lemons'
+    Assert-Guard 'Для тройки требуются Символы удачи' 1 'нет изменений игры symbols' 'instant-trio'
+    Set-FixtureFile $client $instantGames[2] 'symbols'
+    Assert-Guard 'Выпуск трёх моментальных игр' 0 'для instant-trio пройдена' 'instant-trio'
+    Assert-Guard 'У Лимонов отдельный выпуск не включает две соседние игры' 1 $instantGames[0] 'lemons'
+    Assert-Guard 'Тройка брендов не принимает моментальные игры' 1 'Файл другой игры' 'brand-trio'
+    foreach ($otherInstantPath in @('Apps/LotteryCalculators/stolotoalfa.mjs','Scripts/DrawArchives/stoloto-gzhl/archive.txt',
+            'Scripts/DrawArchives/ice/archive.txt','Apps/LotteryCalculators/stoloto-loto-ui.mjs')) {
+        Set-FixtureFile $client $otherInstantPath 'unrelated'
+        Assert-Guard "Моментальные игры не меняют $otherInstantPath" 1 $otherInstantPath 'instant-trio'
+        Remove-Item -LiteralPath (Join-Path $client $otherInstantPath)
+    }
+    foreach ($f in ($instantCommon + $instantGames)) { Remove-Item -LiteralPath (Join-Path $client $f) }
     $driverBrand = @('Apps/LotteryCalculators/stolotodriver.mjs','Apps/LotteryCalculators/stoloto-loto-ui.mjs')
     $maniaFour = @('Apps/LotteryCalculators/stolotomaniafour-logo.png','Apps/LotteryCalculators/stoloto-alpha-ui.mjs','Apps/LotteryCalculators/stoloto-mania.css')
     $maniaFive = 'Apps/LotteryCalculators/stolotomaniafive.html'

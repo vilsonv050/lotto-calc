@@ -1,0 +1,153 @@
+import ice from './stolotoice.mjs';
+import lemons from './stolotolemons.mjs';
+import symbols from './stolotosymbols.mjs';
+import {analyze, series} from './stoloto-instant-math.mjs';
+import {mountCheck} from './stoloto-instant-check.mjs';
+import {mountLog} from './stoloto-instant-log.mjs';
+
+const $=id=>document.getElementById(id);
+const fmt=(x,places=2)=>x.toLocaleString('ru-RU',{maximumFractionDigits:places});
+const money=x=>fmt(x)+' ₽';
+const signed=x=>(x>0?'+':x<0?'−':'')+money(Math.abs(x));
+function chance(p,certain=false) {
+  if(certain)return '100%';
+  if(p>0.9999)return '>99,99%';
+  return fmt(p*100,p<0.0001?6:p<0.01?4:2)+'%';
+}
+const game=[ice,lemons,symbols].find(g=>'stoloto'+g.key===new URLSearchParams(location.search).get('game'));
+const panelRules={
+  ice:'Введите девять символов на открытом билете. Три одинаковых символа дают сумму по таблице на билете.',
+  lemons:'Если под защитным слоем есть число, выберите эту сумму. Если числа нет, отметьте отсутствие выигрыша.',
+  symbols:'Перенесите символы в сетку 3 × 3. Для выплаты нужны три одинаковых символа по линии. Сумму определяет стрелка на билете.'
+};
+const buttons=[...document.querySelectorAll('nav button[data-tab]')];
+function tab(name) {
+  for(const btn of buttons){
+    const show=btn.dataset.tab===name;
+    $(btn.dataset.tab).hidden=!show;
+    if(show)btn.setAttribute('aria-current','page');
+    else btn.removeAttribute('aria-current');
+  }
+  $('notice').hidden=true;
+  window.scrollTo(0,0);
+}
+function setTheme(mode){
+  document.documentElement.dataset.theme=mode;
+  $('theme').title=mode==='light'?'Включить тёмную тему':'Включить светлую тему';
+  $('theme').setAttribute('aria-label',$('theme').title);
+}
+function notice(text) {
+  $('notice').textContent=text;
+  $('notice').hidden=false;
+}
+function statsView(s) {
+  const segments=[
+    ['none','Без выплаты',s.none],['partial','Ниже цены билета',s.partial],
+    ['refund','Возврат цены',s.refund],['profit','Выше цены билета',s.profit]
+  ].filter(([, ,event])=>event.count);
+  Object.assign($('stats').dataset,{total:s.total,wins:s.any.count,profit:s.profit.count});
+  const rows=[...s.categories].reverse().map(c=>`<tr><th scope="row">${money(c.amount)}</th><td>${fmt(c.count)}</td><td>${chance(c.p)}</td><td class="${c.net<0?'negative':c.net>0?'positive':''}">${signed(c.net)}</td></tr>`).join('');
+  $('stats').innerHTML=`<div class="overview">
+    <article class="card analysis">
+      <div class="card-top"><h2>Шансы одного билета</h2><span class="badge">Весь выпуск</span></div>
+      <div class="pair">
+        <div><small>Любая выплата</small><strong>${chance(s.any.p)}</strong></div>
+        <div><small>Выплата выше цены</small><strong>${chance(s.profit.p)}</strong></div>
+      </div>
+      <div class="stack" aria-hidden="true">${segments.map(([key,,e])=>`<span class="seg-${key}" style="width:${100*e.p}%"></span>`).join('')}</div>
+      <div class="breakdown">${segments.map(([key,title,e])=>`<div><span><i class="seg-${key}"></i>${title}</span><span>${fmt(e.count)}</span><b>${chance(e.p)}</b></div>`).join('')}</div>
+      <div class="average"><span>В среднем с билета</span><strong class="negative">${signed(s.expectedNet)}</strong></div>
+      <p class="note">Средняя выплата — ${money(s.expectedPayout)} при цене ${money(s.price)}. Это расчёт для всего выпуска. Остаток непроданных билетов неизвестен.</p>
+    </article>
+    <aside class="card ticket">
+      <div class="ticket-art"><img id="ticket" src="/stoloto${game.key}-ticket.png" alt="Образец билета «${game.title}»"></div>
+      <div class="ticket-copy"><h2>Как проверить билет</h2><p>${panelRules[game.key]}</p>
+      <button class="primary" data-go="check">Проверить билет <span aria-hidden="true">→</span></button></div>
+    </aside>
+  </div>
+  <article class="card payouts">
+    <div class="card-top"><h2>Таблица выплат</h2><span class="badge">${fmt(s.total)} билетов</span></div>
+    <p class="note">${game.derived?'Размер выпуска рассчитан по сумме призов и доле призового фонда. ':''}Призовой фонд — ${money(s.prizeTotal)} (${s.ratePct}%). Все суммы до налогов.</p>
+    <div class="scroll"><table><thead><tr><th scope="col">Выплата</th><th scope="col">Билетов</th><th scope="col">Вероятность</th><th scope="col">За вычетом цены</th></tr></thead>
+      <tbody>${rows}<tr><th scope="row">Без приза</th><td>${fmt(s.none.count)}</td><td>${chance(s.none.p)}</td><td class="negative">${signed(-s.price)}</td></tr></tbody></table></div>
+  </article>`;
+}
+function seriesView(s) {
+  $('series').innerHTML=`<article class="card series-card">
+    <div class="card-top"><h2>Расчёт серии</h2><span class="badge">Билет · ${money(s.price)}</span></div>
+    <div class="controls"><label>Число билетов <input id="series-count" type="number" step="1" min="1" max="1000" value="10" inputmode="numeric"></label>
+      <div class="steps">${[1,5,10,20,50,100].map(n=>`<button data-size="${n}">${n}</button>`).join('')}</div>
+    </div><div id="series-summary" aria-live="polite"></div></article>
+    <article class="card explanation"><h2>Как читать результат</h2>
+      <p>Модель предполагает случайную выборку разных билетов из полного выпуска. Для соседних билетов из одной пачки вероятность может отличаться. Состав оставшихся билетов неизвестен.</p>
+      <p>Даже один билет с выплатой выше цены может не покрыть стоимость серии. Средняя выплата показывает результат по множеству подобных серий. Сумма на ваших билетах может быть другой.</p></article>`;
+  const input=$('series-count'), box=$('series-summary');
+  function render(){
+    const n=input.valueAsNumber;
+    for(const b of $('series').querySelectorAll('[data-size]'))b.setAttribute('aria-pressed',String(+b.dataset.size===n));
+    if(!Number.isInteger(n)||n<1||n>1000){
+      input.setAttribute('aria-invalid','true');
+      delete box.dataset.cost;delete box.dataset.expected;
+      box.innerHTML='<p class="negative">Введите целое число от 1 до 1 000.</p>';
+      return;
+    }
+    input.removeAttribute('aria-invalid');
+    const result=series(game,n);
+    Object.assign(box.dataset,{cost:result.cost,expected:result.expectedPayout});
+    const metric=(label,value,cls='')=>`<div><small>${label}</small><strong class="${cls}">${value}</strong></div>`;
+    box.innerHTML=`<div class="metrics">${metric('Стоимость серии',money(result.cost))}${metric('Средняя выплата',money(result.expectedPayout))}${metric('Средний итог',signed(result.expectedNet),'negative')}</div>
+    <h3>Вероятность хотя бы одного билета</h3>
+    ${[['any','С любой выплатой'],['profit','С выплатой выше цены билета'],['top','С главным призом']].map(([key,title])=>`<div class="probability"><div><span>${title}</span><b>${chance(result[key],n>s.total-s[key].count)}</b></div><div class="meter"><div style="width:${result[key]*100}%"></div></div></div>`).join('')}`;
+  }
+  input.addEventListener('input',render);
+  $('series').addEventListener('click',e=>{
+    const b=e.target.closest('[data-size]');
+    if(b){input.value=b.dataset.size;render();}
+  });
+  render();
+}
+function helpView(s){
+  $('help').innerHTML=`<article class="card explanation">
+    <h2>О лотерее «${game.title}»</h2>
+    <p>${panelRules[game.key]} Для проверки используйте билет с той же ценой и таблицей призов. Если встречаются сразу несколько выигрышных сочетаний, уточните результат у оператора.</p>
+    <h3>Почему здесь нет прогноза тиража</h3>
+    <p>Это моментальная лотерея. Результат заложен в билет при изготовлении. Архива розыгрышей у такой игры нет. Предыдущие записи журнала не показывают, что окажется на следующем билете.</p>
+    <h3>Откуда взяты вероятности</h3>
+    <p>Данные из карточки «Столото» на 18 декабря 2026 года. Размер выпуска — ${fmt(s.total)} билетов. ${game.derived?'Он рассчитан из таблицы выплат. Сумма всех призов делится на долю призового фонда и на цену билета.':'Размер выпуска указан на обороте билета.'} Шанс каждой выплаты равен доле соответствующих билетов. Для серии мы считаем вероятность выборки без возвращения.</p>
+    <h3>Как вести журнал</h3>
+    <p>Проверьте открытый билет и добавьте результат в журнал или внесите его вручную. У каждой игры свой журнал на этом компьютере. Суммы учитываются до налогов. Серийные номера, коды и личные данные для работы не нужны.</p>
+    <p>Проверка носит справочный характер. Для подтверждения выплаты предъявите билет оператору.</p>
+    <a target="_blank" rel="noopener noreferrer" href="https://www.stoloto.ru/ml">Открыть каталог «Столото» ↗</a></article>`;
+}
+function start() {
+  if(!game)throw new Error('Неизвестная моментальная лотерея.');
+  const s=analyze(game), preference='fc.stoloto.'+game.key+'.v1.theme';
+  document.body.dataset.game='stoloto'+game.key;
+  document.title=game.title+' — Столото · FortuneCollector';
+  $('game-title').textContent=game.title;
+  $('price').textContent=money(game.price);
+  $('grand').textContent=money(s.jackpot);
+  let mode='dark';
+  try{if(localStorage.getItem(preference)==='light')mode='light';}catch{}
+  setTheme(mode);
+  $('theme').addEventListener('click',()=>{
+    setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+    try{localStorage.setItem(preference,document.documentElement.dataset.theme);}catch{notice('Не удалось запомнить тему на этом компьютере.');}
+  });
+  buttons.forEach(btn=>btn.addEventListener('click',()=>tab(btn.dataset.tab)));
+  $('workspace').addEventListener('click',e=>{const btn=e.target.closest('[data-go]');if(btn)tab(btn.dataset.go);});
+  statsView(s);
+  seriesView(s);
+  helpView(s);
+  const journal=mountLog($('log'),game);
+  const showCount=()=>{$('log-count').textContent=fmt(journal.count());};
+  $('log').addEventListener('journalchange',showCount);
+  showCount();
+  mountCheck($('check'),game,amount=>{
+    const ok=journal.record(amount);
+    if(!ok)notice('Не удалось сохранить результат. Проверьте сообщение в журнале.');
+    return ok;
+  });
+  document.body.dataset.ready='yes';
+}
+try{start();}catch(e){document.body.dataset.error=String(e);notice('Не удалось открыть калькулятор. '+e.message);}

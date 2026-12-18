@@ -1,0 +1,143 @@
+// Данные полного выпуска. Модель не использует сведения о проданных билетах.
+function requireInt(value, min, max, label) {
+  if (!Number.isSafeInteger(value) || value < min || value > max) {
+    throw new RangeError(`Недопустимое значение «${label}».`);
+  }
+}
+const positive = (v, label) => requireInt(v, 1, Number.MAX_SAFE_INTEGER, label);
+
+export function analyze(game) {
+  const {price, ratePct, total, prizes} = game;
+  positive(price, 'Цена');
+  positive(total, 'Выпуск');
+  requireInt(ratePct, 1, 100, 'Призовой фонд, %');
+  if (!Array.isArray(prizes) || !prizes.length) throw new RangeError('Отсутствует таблица призов.');
+
+  let prizeTotal = 0, wins = 0, partial = 0, refund = 0;
+  const seen = new Set(), categories = [];
+  for (const row of prizes) {
+    const {amount, count} = row ?? {};
+    positive(amount, 'Сумма приза');
+    requireInt(count, 1, total, 'Число билетов категории');
+    if (seen.has(amount)) throw new RangeError('В таблице повторяется сумма приза.');
+    seen.add(amount);
+    wins += count;
+    if (wins > total) throw new RangeError('Призовых билетов больше, чем в выпуске.');
+    if (amount < price) partial += count;
+    if (amount === price) refund += count;
+    prizeTotal += amount * count;
+    positive(prizeTotal, 'Сумма призов');
+    categories.push({amount, count, p: count / total, net: amount - price});
+  }
+  // Целочисленная сверка даёт обнаружить даже расхождение в один рубль.
+  if (100n * BigInt(prizeTotal) !== BigInt(total) * BigInt(price) * BigInt(ratePct)) {
+    throw new RangeError('Таблица призов не соответствует цене, размеру выпуска или доле призового фонда.');
+  }
+  categories.sort((a, b) => a.amount - b.amount);
+  const highest = categories.at(-1), none = total - wins;
+  const event = count => ({count, p: count / total});
+  const expectedPayout = prizeTotal / total;
+  return {
+    total, price, ratePct, prizeTotal, expectedPayout, expectedNet: expectedPayout - price,
+    jackpot: highest.amount, any: event(wins), profit: event(wins - partial - refund),
+    refund: event(refund), loss: event(none + partial), none: event(none),
+    partial: event(partial), top: event(highest.count), categories
+  };
+}
+
+// 1 − C(total − count, n) / C(total, n). Равновероятный выбор без возвращения.
+// log1p/expm1 сохраняют малые вероятности. При одном таком билете ответ равен n / total.
+export function atLeastOne(total, count, n) {
+  positive(total, 'Выпуск');
+  requireInt(count, 0, total, 'Число подходящих билетов');
+  requireInt(n, 0, Math.min(total, 1000), 'Размер серии');
+  if (!n || !count) return 0;
+  if (n > total - count) return 1;
+  if (n === 1) return count / total;
+  if (count === 1) return n / total;
+  const steps = Math.min(count, n), excluded = Math.max(count, n);
+  let logMiss = 0, correction = 0;
+  for (let i = 0; i < steps; i++) {
+    const term = Math.log1p(-excluded / (total - i)) - correction;
+    const updated = logMiss + term;
+    correction = (updated - logMiss) - term;
+    logMiss = updated;
+  }
+  return -Math.expm1(logMiss);
+}
+
+export function series(game, n) {
+  const stats = analyze(game);
+  requireInt(n, 1, Math.min(stats.total, 1000), 'Размер серии');
+  const cost = stats.price * n, expectedPayout = stats.expectedPayout * n;
+  positive(cost, 'Стоимость серии');
+  const chance = event => atLeastOne(stats.total, event.count, n);
+  return {
+    n, cost, expectedPayout, expectedNet: expectedPayout - cost,
+    expectedWins: n * stats.any.p, expectedProfits: n * stats.profit.p,
+    any: chance(stats.any), profit: chance(stats.profit), top: chance(stats.top)
+  };
+}
+
+// Клетки слева направо, сверху вниз. Размер приза указан на стрелке билета.
+const line = (cells, amount, label) => Object.freeze({cells: Object.freeze(cells), amount, label});
+export const SYMBOL_LINES = Object.freeze([
+  line([0, 1, 2], 50, 'Верхняя строка'),
+  line([3, 4, 5], 100, 'Средняя строка'),
+  line([6, 7, 8], 150, 'Нижняя строка'),
+  line([0, 3, 6], 5000, 'Левый столбец'),
+  line([1, 4, 7], 1000, 'Средний столбец'),
+  line([2, 5, 8], 500, 'Правый столбец'),
+  line([0, 4, 8], 50000, 'Диагональ ↘'),
+  line([2, 4, 6], 1000000, 'Диагональ ↗')
+]);
+
+export function checkTicket(game, input) {
+  const {price, categories} = analyze(game);
+  const result = (status, message, amount = null, lines = [], symbol = null) =>
+    ({status, amount, net: amount == null ? null : amount - price, message, lines, symbol});
+  const missing = v => v == null || v === '';
+  const published = amount => categories.some(row => row.amount === amount);
+  const verify = 'Сверьте билет с правилами его выпуска у оператора.';
+
+  if (game.key === 'lemons') {
+    if (missing(input)) return result('incomplete', 'Укажите открытое число или отметьте, что числа нет.');
+    if (input === 0) return result('lose', 'Под защитным слоем нет числа.', 0);
+    if (!published(input)) return result('invalid', 'В таблице выпуска нет такой суммы. ' + verify);
+    return result('win', 'Число под защитным слоем соответствует сумме приза в рублях.', input);
+  }
+  const ice = game.key === 'ice';
+  if (!ice && game.key !== 'symbols') throw new RangeError('Для этой игры нет правил проверки.');
+  const incomplete = () => result('incomplete', 'Отметьте все девять символов на открытом билете.');
+  if (missing(input)) return incomplete();
+  if (!Array.isArray(input) || input.length > 9) return result('invalid', 'Нужно одно поле из девяти клеток.');
+  let empty = input.length < 9;
+  for (const value of input) {
+    if (missing(value)) empty = true;
+    else if (!Number.isInteger(value) || value < 0 || value > (ice ? 9 : 8)) {
+      return result('invalid', 'Неизвестный символ. Проверьте ввод.');
+    }
+  }
+  if (empty) return incomplete();
+
+  if (ice) {
+    if (categories.length !== 10) return result('invalid', 'Таблица выпуска не соответствует десяти символам. ' + verify);
+    const counts = Array(10).fill(0);
+    for (const value of input) counts[value]++;
+    const symbol = counts.findIndex(c => c >= 3);
+    if (symbol === -1) return result('lose', 'Трёх одинаковых символов нет.', 0);
+    if (counts.filter(c => c >= 3).length > 1 || counts[symbol] > 3) {
+      return result('ambiguous', 'Найдено несколько троек или больше трёх одинаковых символов. ' + verify);
+    }
+    return result('win', 'Три одинаковых символа могут находиться в любых клетках.', categories[symbol].amount, [], symbol);
+  }
+  const lines = [];
+  SYMBOL_LINES.forEach(({cells: [a, b, c]}, i) => {
+    if (input[a] === input[b] && input[b] === input[c]) lines.push(i);
+  });
+  if (!lines.length) return result('lose', 'Нет линии из трёх одинаковых символов.', 0);
+  if (lines.length > 1) return result('ambiguous', 'Совпало несколько линий. Правила сложения призов не указаны. ' + verify, null, lines);
+  const {cells, amount, label} = SYMBOL_LINES[lines[0]];
+  if (!published(amount)) return result('invalid', 'Сумма на стрелке отсутствует в таблице выпуска. ' + verify, null, lines);
+  return result('win', label + ' содержит три одинаковых символа.', amount, lines, input[cells[0]]);
+}

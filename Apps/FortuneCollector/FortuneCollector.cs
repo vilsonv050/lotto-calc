@@ -43,6 +43,7 @@ internal static class FortuneCollector
             args[0] == "--verify-auto" || args[0] == "--verify-lottery-calculators" ||
             args[0] == "--verify-lottery-live" || args[0] == "--verify-eights" || args[0] == "--verify-eights-live" ||
             args[0] == "--verify-online-watch" || args[0] == "--verify-stoloto" ||
+            args[0] == "--verify-instant" ||
             args[0] == "--verify-stoloto-live") && Path.IsPathRooted(args[1]);
         Guid updateRequest = Guid.Empty;
         bool startedByUpdater = args.Length == 2 && args[0] == "--update-start"
@@ -235,6 +236,7 @@ internal sealed class CollectorWindow : Form
         }
         foreach (var key in keys)
         {
+            if (verifyMode == "--verify-instant") continue;
             if (verifyMode != null && verifyMode.StartsWith("--verify-stoloto", StringComparison.Ordinal)) continue;
             if (verifyMode != null && verifyMode != "--verify-online-watch" &&
                 verifyMode.StartsWith("--verify-eights", StringComparison.Ordinal) != LotteryCalculatorWindow.IsEight(key)) continue;
@@ -271,6 +273,7 @@ internal sealed class CollectorWindow : Form
                 return;
             }
             if (verifyMode == "--verify-stoloto" || verifyMode == "--verify-stoloto-live" ||
+                verifyMode == "--verify-instant" ||
                 verifyMode == "--verify-lottery-calculators" || verifyMode == "--verify-lottery-live" ||
                 verifyMode == "--verify-eights" || verifyMode == "--verify-eights-live")
             {
@@ -340,6 +343,18 @@ internal sealed class CollectorWindow : Form
         menu.Items.Add(nloto);
         menu.Items.Add(stoloto);
         foreach (var key in LotteryCalculatorWindow.StolotoKeys) stoloto.DropDownItems.Add(CreateLotteryMenu(key));
+        var instant = new ToolStripMenuItem("Моментальные лотереи");
+        foreach (var key in LotteryCalculatorWindow.InstantKeys)
+        {
+            string game = key;
+            string title = LotteryCalculatorWindow.GameTitle(game);
+            instant.DropDownItems.Add(title, null, async (sender, args) =>
+            {
+                try { await OpenLotteryWindowAsync(game, false); }
+                catch (Exception error) { ShowLotteryError(title, error); }
+            });
+        }
+        stoloto.DropDownItems.Add(instant);
         foreach (var state in profiles)
         {
             var item = new ToolStripMenuItem(state.Profile.Name);
@@ -689,7 +704,8 @@ internal sealed class CollectorWindow : Form
         {
             window.Show();
             await window.StartAsync(calculatorEnvironment);
-            await PublishWindowStatusAsync(game, lotteryLive[game], false);
+            if (!LotteryCalculatorWindow.IsInstant(game))
+                await PublishWindowStatusAsync(game, lotteryLive[game], false);
             return window;
         }
         catch
@@ -742,7 +758,10 @@ internal sealed class CollectorWindow : Form
     {
         var results = new List<object>();
         var initial = new Dictionary<string, object>();
-        foreach (var game in lotteryLive.Keys)
+        var games = new List<string>(lotteryLive.Keys);
+        if (verifyMode == "--verify-instant" || verifyMode == "--verify-stoloto")
+            games.AddRange(LotteryCalculatorWindow.InstantKeys);
+        foreach (var game in games)
         {
             var window = await OpenLotteryWindowAsync(game, true);
             var before = await window.VerifyAsync(dataDirectory);

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Моментальные лотереи · FortuneCollector</title>
+  <link rel="stylesheet" href="/stoloto-instant.css">
+  <link rel="stylesheet" href="/stoloto-instant-check.css">
+  <link rel="stylesheet" href="/stoloto-instant-log.css">
+  <script type="module" src="/stoloto-instant-ui.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">К содержанию</a>
+  <header>
+    <div class="wrap mast">
+      <div class="brand"><img src="/stoloto-logo.svg" alt="Столото"><small>FortuneCollector</small></div>
+      <div class="name"><small>Моментальная лотерея</small><h1 id="game-title"></h1></div>
+      <div class="cost"><small>Билет</small><b id="price"></b></div>
+      <div class="grand"><small>Суперприз</small><b id="grand"></b></div>
+      <button id="theme" type="button" aria-label="Сменить тему">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></g><path class="moon" d="M20 14A9 9 0 0 1 10 4a9 9 0 1 0 10 10Z"/></svg>
+      </button>
+    </div>
+    <nav aria-label="Разделы калькулятора"><div class="wrap tabs">
+      <button id="tab-stats" data-tab="stats" aria-current="page">Анализ</button>
+      <button id="tab-check" data-tab="check">Проверить билет</button>
+      <button id="tab-series" data-tab="series">Расчёт серии</button>
+      <button id="tab-log" data-tab="log">Журнал <span id="log-count">0</span></button>
+      <button id="tab-help" data-tab="help">Справка</button>
+    </div></nav>
+  </header>
+  <main class="wrap" id="workspace">
+    <div id="notice" role="status" hidden></div>
+    <section id="stats" aria-labelledby="tab-stats"></section>
+    <section id="check" aria-labelledby="tab-check" hidden></section>
+    <section id="series" aria-labelledby="tab-series" hidden></section>
+    <section id="log" aria-labelledby="tab-log" hidden></section>
+    <section id="help" aria-labelledby="tab-help" hidden></section>
+    <noscript>Включите JavaScript для работы калькулятора.</noscript>
+  </main>
+  <footer class="wrap"><span>Данные выпуска на 18.12.2026 · 18+</span><a target="_blank" rel="noopener noreferrer" href="https://www.stoloto.ru/ml">Правила и таблицы «Столото» ↗</a></footer>
+</body>
+</html>
