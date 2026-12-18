@@ -408,6 +408,9 @@ internal sealed class CollectorWindow : Form
         });
         var toggle = new ToolStripMenuItem("Автообновление архива") { Checked = liveState.Enabled };
         if (liveState.Game == "stolotoall") toggle.ToolTipText = "Общий архив «Всё или ничего» и «Забавы от Русского лото»";
+        if (liveState.Game == "stolotohome") toggle.ToolTipText = "Общий архив «Жилищной лотереи» и «Драйвера удачи»";
+        if (liveState.Game == "stolotoalfa") toggle.ToolTipText = "Общий архив «4×20 Альфа» и «Альфа-Мании 4×20»";
+        if (liveState.Game == "stolotolite") toggle.ToolTipText = "Общий архив «5×36» и «Альфа-Мании 5×36»";
         toggle.Click += async (sender, args) => await ToggleLotteryUpdatesAsync(liveState);
         liveState.ToggleItems.Add(toggle);
         item.DropDownItems.Add(toggle);

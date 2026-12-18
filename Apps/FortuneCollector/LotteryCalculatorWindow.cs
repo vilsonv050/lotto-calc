@@ -39,6 +39,9 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotoshoe.html", "text/html; charset=utf-8" },
         { "/stolotograb.html", "text/html; charset=utf-8" },
         { "/stolotozabava.html", "text/html; charset=utf-8" },
+        { "/stolotodriver.html", "text/html; charset=utf-8" },
+        { "/stolotomaniafour.html", "text/html; charset=utf-8" },
+        { "/stolotomaniafive.html", "text/html; charset=utf-8" },
         { "/stolotoring.html", "text/html; charset=utf-8" },
         { "/stolotomoment.html", "text/html; charset=utf-8" },
         { "/stolotoalfa.html", "text/html; charset=utf-8" },
@@ -88,6 +91,9 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotograb.mjs", "text/javascript; charset=utf-8" },
         { "/stolotograb-math.mjs", "text/javascript; charset=utf-8" },
         { "/stolotozabava.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotodriver.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotomaniafour.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotomaniafive.mjs", "text/javascript; charset=utf-8" },
         { "/stolotozabava-math.mjs", "text/javascript; charset=utf-8" },
         { "/stolotoring.mjs", "text/javascript; charset=utf-8" },
         { "/stolotoring-math.mjs", "text/javascript; charset=utf-8" },
@@ -133,6 +139,9 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotoshoe-logo.png", "image/png" },
         { "/stolotograb-logo.png", "image/png" },
         { "/stolotozabava-logo.png", "image/png" },
+        { "/stolotodriver-logo.svg", "image/svg+xml" },
+        { "/stolotomaniafour-logo.png", "image/png" },
+        { "/stolotomaniafive-logo.png", "image/png" },
         { "/stolotoring-logo.png", "image/png" },
         { "/stolotomoment-logo.png", "image/png" },
         { "/stolotoalfa-logo.png", "image/png" },
@@ -154,6 +163,8 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotoshoe.css", "text/css; charset=utf-8" },
         { "/stolotograb.css", "text/css; charset=utf-8" },
         { "/stolotozabava.css", "text/css; charset=utf-8" },
+        { "/stolotodriver.css", "text/css; charset=utf-8" },
+        { "/stoloto-mania.css", "text/css; charset=utf-8" },
         { "/stolotoring.css", "text/css; charset=utf-8" },
         { "/stoloto-loto-ui.css", "text/css; charset=utf-8" },
         { "/stoloto-alpha-ui.css", "text/css; charset=utf-8" },
@@ -208,6 +219,8 @@ internal sealed class LotteryCalculatorWindow : Form
                 game == "stolotorussian" ? Color.FromArgb(23, 20, 23) : game == "stolotohome" ? Color.FromArgb(13, 23, 35) :
                 game == "stolotoshoe" ? Color.FromArgb(16, 27, 23) : game == "stolotograb" ? Color.FromArgb(17, 17, 16) :
                 game == "stolotozabava" ? Color.FromArgb(16, 19, 18) :
+                game == "stolotodriver" ? Color.FromArgb(12, 17, 35) :
+                game == "stolotomaniafour" ? Color.FromArgb(25, 21, 31) : game == "stolotomaniafive" ? Color.FromArgb(18, 27, 26) :
                 game == "stolotoring" ? Color.FromArgb(25, 22, 27) :
                 game == "stolotoexpress" ? Color.FromArgb(25, 23, 25) :
                 (game == "stolotocombo" || game == "stolotochange") ? Color.FromArgb(16, 18, 21) :
@@ -232,8 +245,18 @@ internal sealed class LotteryCalculatorWindow : Form
         Controls.Add(view);
     }
 
-    internal static readonly string[] StolotoKeys = { "stoloto3", "stolotoall", "stolotorapido", "stolotodrive", "stolotoultra", "stolotopro", "stolotosix", "stolotofour", "stolotomini", "stolotoseven", "stolotosixplus", "stolotofiveplus", "stolotobigsport", "stolotohunt", "stolotochallenge", "stolotokeno", "stolotocombo", "stolotochange", "stolotoexpress", "stolotomoment", "stolotoalfa", "stolotolite", "stolotorussian", "stolotohome", "stolotoring", "stolotoshoe", "stolotograb", "stolotozabava" };
-    internal static string ArchiveKey(string key) { return key == "stolotozabava" ? "stolotoall" : key; }
+    internal static readonly string[] StolotoKeys = { "stoloto3", "stolotoall", "stolotorapido", "stolotodrive", "stolotoultra", "stolotopro", "stolotosix", "stolotofour", "stolotomini", "stolotoseven", "stolotosixplus", "stolotofiveplus", "stolotobigsport", "stolotohunt", "stolotochallenge", "stolotokeno", "stolotocombo", "stolotochange", "stolotoexpress", "stolotomoment", "stolotoalfa", "stolotolite", "stolotorussian", "stolotohome", "stolotoring", "stolotoshoe", "stolotograb", "stolotozabava", "stolotodriver", "stolotomaniafour", "stolotomaniafive" };
+    internal static string ArchiveKey(string key)
+    {
+        switch (key)
+        {
+            case "stolotozabava": return "stolotoall";
+            case "stolotodriver": return "stolotohome";
+            case "stolotomaniafour": return "stolotoalfa";
+            case "stolotomaniafive": return "stolotolite";
+            default: return key;
+        }
+    }
     internal static bool IsStoloto(string key) { return Array.IndexOf(StolotoKeys, key) >= 0; }
     internal static readonly string[] Eights = { "super8", "great8", "big8", "bank8" };
     private static readonly Dictionary<string, string> Titles = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -255,6 +278,9 @@ internal sealed class LotteryCalculatorWindow : Form
         { "stolotoshoe", "Золотая подкова" },
         { "stolotograb", "ХочуСхвачу" },
         { "stolotozabava", "Забава от Русского лото" },
+        { "stolotodriver", "Драйвер удачи" },
+        { "stolotomaniafour", "Альфа-Мания 4×20" },
+        { "stolotomaniafive", "Альфа-Мания 5×36" },
         { "stolotoring", "Золотое кольцо от Русского лото" },
         { "stolotoexpress", "Русское лото Экспресс" },
         { "stolotomoment", "Лови момент" }, { "stolotoalfa", "4×20 Альфа" }, { "stolotolite", "5×36" },
@@ -319,7 +345,9 @@ internal sealed class LotteryCalculatorWindow : Form
             !uri.IsDefaultPort || uri.UserInfo.Length != 0) return;
         if (IsStoloto(game))
         {
-            string slug = game == "stolotomoment" ? "lovi_moment" : game == "stolotoalfa" ? "4x20alfa" :
+            string slug = game == "stolotodriver" ? "draiver-udachi" :
+                game == "stolotomaniafour" ? "4x20alfa" : game == "stolotomaniafive" ? "5x36lite" :
+                game == "stolotomoment" ? "lovi_moment" : game == "stolotoalfa" ? "4x20alfa" :
                 game == "stolotolite" ? "5x36lite" : game == "stolotocombo" ? "ostatki-sladki" : game == "stolotochange" ? "udachanasdachu" :
                 game == "stolotoshoe" ? "fzp" : game == "stolotograb" ? "spec" : game == "stolotozabava" ? "zabavaloto" :
                 game == "stolotorussian" ? "ruslotto" : game == "stolotohome" ? "gzhl" : game == "stolotoring" ? "goldenring" :
@@ -329,11 +357,14 @@ internal sealed class LotteryCalculatorWindow : Form
                 game == "stolotoseven" ? "7x49" : game == "stolotopro" ? "rapidopro" : game == "stolotosix" ? "6x45" : game == "stolotoultra" ? "rapidoultra" : game == "stolotodrive" ? "rapidodrive" : game == "stolotorapido" ? "rapido2" : game == "stolotoall" ? "vin" : "top-3";
             bool ticket = slug == "ostatki-sladki" || slug == "udachanasdachu" || slug == "rocketbingo" ||
                 slug == "fzp" || slug == "spec" || slug == "zabavaloto" ||
-                slug == "ruslotto" || slug == "gzhl" || slug == "goldenring" ||
+                slug == "ruslotto" || slug == "gzhl" || slug == "draiver-udachi" || slug == "goldenring" ||
                 slug == "4x20alfa" || slug == "5x36lite";
             bool official = uri.Host == "www.stoloto.ru" && slug != "oxota-vyzov" && (slug == "top-3"
                 ? (uri.AbsolutePath == "/new/top-3/archive" || uri.AbsolutePath == "/new/top-3/rules")
                 : ((!ticket && slug != "keno2" && uri.AbsolutePath == "/" + slug) || uri.AbsolutePath == "/" + slug + "/archive"));
+            if (uri.Host == "www.stoloto.ru" &&
+                ((game == "stolotomaniafour" && uri.AbsolutePath == "/check-ticket/4x20alfa2") ||
+                 (game == "stolotomaniafive" && uri.AbsolutePath == "/check-ticket/5x36lite2"))) official = true;
             if (game == "stolotodrive" && uri.Host == "www.stoloto.ru" && uri.AbsolutePath == "/rapido-drive/archive") official = true;
             if (game == "stolotoultra" && uri.Host == "m.stoloto.ru" && uri.AbsolutePath == "/rapido-ultra/archive/") official = true;
             if (game == "stolotopro" && uri.Host == "www.stoloto.ru" && uri.AbsolutePath == "/rapido/archive") official = true;
@@ -407,6 +438,9 @@ internal sealed class LotteryCalculatorWindow : Form
             !name.StartsWith("stolotoshoe", StringComparison.Ordinal) &&
             !name.StartsWith("stolotograb", StringComparison.Ordinal) &&
             !name.StartsWith("stolotozabava", StringComparison.Ordinal) &&
+            !name.StartsWith("stolotodriver", StringComparison.Ordinal) &&
+            !name.StartsWith("stolotomania", StringComparison.Ordinal) &&
+            name != "stoloto-mania.css" &&
             !name.StartsWith("stolotoring", StringComparison.Ordinal) &&
             !name.StartsWith("stoloto-loto-", StringComparison.Ordinal) &&
             !name.StartsWith("stolotoexpress", StringComparison.Ordinal) &&
@@ -1098,7 +1132,8 @@ internal sealed class LotteryCalculatorWindow : Form
     {
         string prefix = game.Substring("stoloto".Length);
         string probe = @"(() => {
-            const prefix='" + prefix + @"',moment=prefix==='moment',alfa=prefix==='alfa';
+            const prefix='" + prefix + @"',base='" + ArchiveKey(game).Substring("stoloto".Length) + @"';
+            const moment=base==='moment',alfa=base==='alfa';
             const el=id=>document.getElementById(id);
             if(el('archive-status')?.dataset.state==='error')return {error:el('warning').textContent};
             if(el('archive-status')?.dataset.state!=='ready')return null;
@@ -1114,7 +1149,7 @@ internal sealed class LotteryCalculatorWindow : Form
                 const count=Number(el('archive-state').dataset.count),last=Number(el('archive-state').dataset.latest);
                 const [size,range,other,extraRange,minRows,history,outcomes,price]={
                     moment:[8,20,1,4,217,50,18,7],alfa:[4,20,4,20,8,3,15,250],lite:[5,36,0,0,44,10,6,200]
-                }[prefix];
+                }[base];
                 const field=(a,n,max)=>a.length===n && new Set(a).size===n && a.every(x=>Number.isInteger(x)&&x>=1&&x<=max);
                 const valid=a=>field(a.slice(0,size),size,range) && field(a.slice(size),other,extraRange);
                 const balls=id=>nodes('#'+id+' b').map(b=>Number(b.textContent));
@@ -1123,6 +1158,7 @@ internal sealed class LotteryCalculatorWindow : Form
                 const marks=nodes('header img');
                 if(marks.some(img=>!img.complete))return null;
                 check(marks.length===2 && marks.every(img=>img.naturalWidth>0),'local logos');
+                if(prefix!==base)check(marks.some(img=>img.src.endsWith('/stoloto'+prefix+'-logo.png')),'brand logo');
                 const theme=document.documentElement.dataset.theme;
                 el('theme').click();
                 check(theme!==document.documentElement.dataset.theme,'theme');
@@ -1224,7 +1260,7 @@ internal sealed class LotteryCalculatorWindow : Form
   const nodes=selector=>[...document.querySelectorAll(selector)];
   const action=name=>document.querySelector('button[data-action='+name+']');
   const count=Number(el('archive-state').dataset.count),last=Number(el('archive-state').dataset.latest);
-  const [size,range,minRows,minId,price]={russian:[30,90,1010,1901,150],home:[30,90,733,733,150],ring:[24,75,135,135,100]}[prefix];
+  const [size,range,minRows,minId,price]={russian:[30,90,1010,1901,150],home:[30,90,733,733,150],ring:[24,75,135,135,100]}[prefix==='driver'?'home':prefix];
   const field=(a,n)=>a.length===n && new Set(a).size===n && a.every(x=>Number.isInteger(x)&&x>=1&&x<=range);
   const balls=id=>nodes('#'+id+' b').map(b=>Number(b.textContent));
   check(document.body.dataset.game==='stoloto'+prefix && count>=minRows && last>=minId,'archive');
@@ -1235,6 +1271,7 @@ internal sealed class LotteryCalculatorWindow : Form
   const marks=nodes('header img');
   if(marks.some(img=>!img.complete))return null;
   check(marks.length===2 && marks.every(img=>img.naturalWidth>0),'logos');
+  if(prefix==='driver')check(marks.some(img=>img.src.endsWith('/stolotodriver-logo.svg')),'brand logo');
   const theme=document.documentElement.dataset.theme;
   el('theme').click();
   check(theme!==document.documentElement.dataset.theme,'theme');
@@ -1829,6 +1866,7 @@ internal sealed class LotteryCalculatorWindow : Form
                         prefix == "hunt" || prefix == "challenge" || prefix == "keno" ||
                         prefix == "shoe" || prefix == "grab" || prefix == "zabava" ||
                         prefix == "russian" || prefix == "home" || prefix == "ring" ||
+                        prefix == "driver" || prefix == "maniafour" || prefix == "maniafive" ||
                         prefix == "combo" || prefix == "change" || prefix == "express" ||
                         prefix == "moment" || prefix == "alfa" || prefix == "lite") ? new[] { "forecast", "sets", "archive", "stats" } : new[] { "forecast", "sets", "stats" })
                     {
@@ -1883,9 +1921,9 @@ internal sealed class LotteryCalculatorWindow : Form
         if (game == "stolotorapido" || game == "stolotodrive" || game == "stolotoultra" || game == "stolotopro") return await VerifyRapidoAsync(directory);
         if (game == "stolotosix") return await VerifySixAsync(directory);
         if (game == "stolotoshoe" || game == "stolotograb") return await VerifyNewGamesAsync(directory);
-        if (game == "stolotorussian" || game == "stolotohome" || game == "stolotoring")
+        if (game == "stolotorussian" || ArchiveKey(game) == "stolotohome" || game == "stolotoring")
             return await VerifyBingoArchiveAsync(directory);
-        if (game == "stolotomoment" || game == "stolotoalfa" || game == "stolotolite")
+        if (game == "stolotomoment" || ArchiveKey(game) == "stolotoalfa" || ArchiveKey(game) == "stolotolite")
             return await VerifyShortHistoryAsync(directory);
         if (game == "stolotozabava" || game == "stolotocombo" || game == "stolotochange" || game == "stolotoexpress")
             return await VerifyTicketAsync(directory);

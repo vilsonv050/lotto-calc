@@ -3,8 +3,8 @@ import { $,money,n,percent,pretty,chance,pauses,escapeHtml,table,choice,countTex
 import { METHODS,LINES,positions,column,quote,analyze,forecast,backtest,historical,
   validTicket,sampleTicket,outcome,probabilities,ticketProbability } from './stoloto-loto-math.mjs';
 
-export function startLoto({game,kind,code,name}){
-const {read,persist}=storage('fc.stoloto.'+kind+'.v1.');
+export function startLoto({game,kind,code,name,storageKey=kind,ticketAnalysis}){
+const {read,persist}=storage('fc.stoloto.'+storageKey+'.v1.');
 const home=kind==='home';
 const special=home?'Две любые строки на 10-м ходу':'Одно из полей на 15-м ходу';
 const specialP=home?probabilities(10).pair:probabilities(15).field;
@@ -92,7 +92,7 @@ function analysisView(){
     ${metrics([['Частота',percent(v.rate)],['Средний ход',n(v.average)],['Пауза сейчас',pauses(v)],['Рекорд паузы',n(v.record)]])}
     <div class="x-summary"><div class="x-muted">В первых 15 ходах</div><div class="x-strong">${percent(v.early/sample.length)}</div><p class="sub">Теоретически — 16,67% при 15 ходах.</p></div>
     <strong>Хотя бы раз за серию</strong><div class="x-strong">${percent(chance(moves/90,horizon))}</div><p class="sub">При ${moves} ходах, как в № ${d.id}, если длина всех следующих розыгрышей совпадёт. Тиражей — ${horizon}.</p></section></div>
-    ${probabilityPanel()}
+    ${ticketAnalysis&&validTicket(active)?ticketAnalysis(sample,active):''}${probabilityPanel()}
     <section class="panel"><div class="head"><h2>Числа и паузы</h2><label class="inline">Сортировка <select id="sort">${choice([['hits','Частота'],['current','Пауза'],['early','Первые 15 ходов'],['value','По номеру']],sort)}</select></label></div>
     ${table(['Число','Выпало','Доля','До 15-го','Средний ход','Пауза','Средняя пауза','Рекорд','Последний №'],rows,'id="events"')}
     <p class="sub">Знак ≥ отмечает неполную паузу у начала периода или после пропуска. Средняя и рекорд учитывают только завершённые интервалы.</p></section>

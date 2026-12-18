@@ -97,6 +97,28 @@ try {
     Assert-Guard 'Драйв получает свою игровую страницу и архив' 0 $driveFiles[1] 'rapido-drive'
     Assert-Guard 'Старт не принимает файлы Драйва' 1 $driveFiles[0]
     foreach ($f in $driveFiles) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    $driverBrand = @('Apps/LotteryCalculators/stolotodriver.mjs','Apps/LotteryCalculators/stoloto-loto-ui.mjs')
+    $maniaFour = @('Apps/LotteryCalculators/stolotomaniafour-logo.png','Apps/LotteryCalculators/stoloto-alpha-ui.mjs','Apps/LotteryCalculators/stoloto-mania.css')
+    $maniaFive = 'Apps/LotteryCalculators/stolotomaniafive.html'
+    foreach ($f in $driverBrand) { Set-FixtureFile $client $f 'driver' }
+    Assert-Guard 'Драйвер удачи использует представление лото' 0 $driverBrand[0] 'draiver-udachi'
+    Assert-Guard 'Рапидо Драйв не принимает Драйвер удачи' 1 $driverBrand[0] 'rapido-drive'
+    foreach ($f in $maniaFour) { Set-FixtureFile $client $f 'mania' }
+    Assert-Guard 'Для тройки брендов нужна Альфа-Мания 5×36' 1 'нет изменений игры 5x36lite2' 'brand-trio'
+    Set-FixtureFile $client $maniaFive 'mania'
+    Assert-Guard 'Драйвер удачи и обе Альфа-Мании' 0 'для brand-trio пройдена' 'brand-trio'
+    Assert-Guard 'Предыдущий выпуск не включает тройку брендов' 1 'Файл другой игры' 'special-trio'
+    foreach ($otherBrandPath in @('Apps/LotteryCalculators/stolotodrive.mjs','Apps/LotteryCalculators/stoloto-loto-math.mjs',
+            'Apps/LotteryCalculators/stolotolite-math.mjs','Scripts/DrawArchives/stoloto-gzhl/archive.txt')) {
+        Set-FixtureFile $client $otherBrandPath 'unrelated'
+        Assert-Guard "Тройка брендов не включает $otherBrandPath" 1 $otherBrandPath 'brand-trio'
+        Remove-Item -LiteralPath (Join-Path $client $otherBrandPath)
+    }
+    foreach ($f in $driverBrand) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    Remove-Item -LiteralPath (Join-Path $client $maniaFive)
+    Assert-Guard 'Альфа-Мания 4×20 и общее оформление' 0 $maniaFour[0] '4x20alfa2'
+    Assert-Guard 'Базовая Альфа не включает новое оформление' 1 $maniaFour[0] '4x20alfa'
+    foreach ($f in $maniaFour) { Remove-Item -LiteralPath (Join-Path $client $f) }
     $shoe = @('Apps/LotteryCalculators/stolotoshoe.mjs','Scripts/DrawArchives/stoloto-fzp/archive.txt','Apps/FortuneCollector/tests/Test-StolotoShoeArchive.ps1')
     $grab = @('Apps/LotteryCalculators/stolotograb.html','Scripts/DrawArchives/stoloto-spec/archive.txt','Apps/FortuneCollector/tests/StolotoGrabArchiveTests.cs')
     $zabava = @('Apps/LotteryCalculators/stolotozabava-math.mjs','Apps/LotteryCalculators/stoloto-ticket-ui.mjs')

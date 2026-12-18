@@ -1,0 +1,42 @@
+/* «Драйвер удачи». Синий знак и зелёное колесо на светлой подложке в обеих темах. */
+:root[data-loto=driver] {
+  --page:#0c1123;--panel:#151e33;--focus-panel:#19284a;--inset:#222f4b;
+  --ink:#f7f9ff;--quiet:#e1e9fa;--muted:#b0bfdc;--line:#30405f;
+  --link:#9fc6ff;--control:#1b2843;--edge:#476086;--wash:#223d6c;
+  --hover:#293b62;--hover-row:#1d2b48;--accent-edge:#405e99;
+  --violet:#313bf3;--violet-hot:#2831cc;--button-text:white;
+  --status:#52d683;--blue:#58d789;--orange:#f7bb67;--warm-bg:#103d32;--warm-ink:#8eecb1;
+  --marque:#f4f7ff;--header-ink:#111739;--header-edge:#c9d2ec;
+  --bar:#101942;--tab-hover:#283865;
+  --ticket-red:#1926bc;--grid-edge:#c7d4ff;--ticket-paper:#f9fbff;
+}
+:root[data-loto=driver][data-theme=light] {
+  --page:#eff3fb;--panel:white;--focus-panel:#f6f9ff;--inset:#e9effb;
+  --ink:#101835;--quiet:#283e62;--muted:#475979;--line:#d3ddef;
+  --link:#1729ab;--control:white;--edge:#a8b8d7;--wash:#dbe7ff;
+  --hover:#e6eeff;--hover-row:#f0f5ff;--accent-edge:#a9c1f0;
+  --status:#006635;--blue:#078542;--orange:#a3500a;--warm-bg:#dcf7e6;--warm-ink:#006635;
+}
+.summary #latest-digits b,.summary #latest-digits b:nth-child(-n+6) {
+  color:white;background:#2026bf;box-shadow:inset 0 -2px 0 #0002;
+}
+#refresh svg {color:#81eba5}
+#refresh:focus-visible {outline-color:#0000f7}
+#shared-archive {color:var(--quiet);font-weight:600}
+.tabs button {color:#e4e9ff}
+.tabs button[aria-current],.tabs button[aria-current]:not(:disabled):hover {background:#323df5}
+.heat .cell {transition:none}
+.heat .cell[aria-pressed=true] {box-shadow:none}
+.heat .cell[aria-pressed=true] i {background:#90f4b0}
+#field-speed .sub {margin:12px 0 0}
+#field-speed td:nth-child(3) {font-weight:700;color:var(--link)}
+#entry input::placeholder {color:#63728b}
+@media(min-width:821px) and (max-width:1010px){
+  .mast .game-logo {width:160px}
+}
+@media(max-width:820px) {
+  .mast .game-logo {width:158px}
+}
+@media(max-width:365px) {
+  .mast .game-logo {width:132px}
+}

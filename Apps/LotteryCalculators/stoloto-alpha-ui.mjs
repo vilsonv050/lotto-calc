@@ -2,7 +2,7 @@ import { $, money, n, percent, pretty, chance, pauses, bounded, escapeHtml,
   table, choice, countText, metrics, message, formatClock, horizons, storage,
   startArchive, initRange, filterDraws } from './stoloto-common.mjs';
 // Одна и та же страница анализа, разные журналы и поля билета.
-export function mountAlpha({variant,gameTitle,code,sampleId},math) {
+export function mountAlpha({variant,gameTitle,code,sampleId,profile=variant,sharedTitle},math) {
   const {analyze,backtest,systemTicket,ticketSeries,LABELS,categoryCount,isPrize,isJackpot,
     drawPayout,PRIZE_P,JACKPOT_P,PRICE,CATEGORIES,TOTAL,HIT_WAYS,K,N,
     FIELD,SUM_MIN,SUM_MAX,model,PAYOUTS,WINDOW}=math;
@@ -13,7 +13,7 @@ export function mountAlpha({variant,gameTitle,code,sampleId},math) {
   const jackpot=dual?'4+4':'Все 5';
   const categories=dual?'12 категорий':'4 категории';
   const sampleRule=dual?'За 4+3 и 4+4 подтверждённых сумм в образце нет. Остальные суммы, кроме фиксированных 250 ₽ за 2+1, могут меняться.':'Сумма за пять совпадений зависит от тиража и числа победителей.';
-  const {read,persist}=storage('fc.stoloto.'+variant+'.v1.');
+  const {read,persist}=storage('fc.stoloto.'+profile+'.v1.');
   const normalize=x=>dual?math.normalize(x):{numbers:math.normalize(x.numbers)};
   const sums=x=>dual?sum(x.numbers)+' / '+sum(x.second):String(sum(x.numbers));
   function matches(a,b){
@@ -146,7 +146,9 @@ export function mountAlpha({variant,gameTitle,code,sampleId},math) {
     <section class="panel"><div class="head"><h2>Шанс хотя бы один раз за серию</h2><select id="probability" aria-label="Событие">${choice(groups,selectedGroup)}</select></div>
     ${horizons(p,horizon,chanceText)}</section>
     <section class="panel"><div class="head"><h2>Проверка на архиве</h2><span id="test-count" class="tag" data-count="${test.tested}">${countText(test.tested)}</span></div>
-    ${test.tested>0&&test.tested<50?'<p class="sub short-history">История пока короткая. Доля призовых результатов может сильно измениться даже после одного тиража.</p>':''}
+    ${sharedTitle&&test.tested<50
+      ?`<p class="sub short-history">Для одной проверки нужно ${countText(windowSize+1)} подряд. ${test.tested?'Один призовой результат меняет долю на '+n(100/test.tested)+' п. п. при таком числе проверок.':'Расширьте период или сократите историю метода.'}</p>`
+      :test.tested>0&&test.tested<50?'<p class="sub short-history">История пока короткая. Доля призовых результатов может сильно измениться даже после одного тиража.</p>':''}
     ${test.tested?`<p class="sub">Цели № ${test.firstId}–${test.lastId}. Перед каждой целью брались только предыдущие ${countText(windowSize)} подряд. Ожидаемое число призовых исходов по теории — ${n(test.frequent.expected)}.</p>
     <div class="row finance-controls"><label class="inline">Расчёт <select id="finance">${choice([['archive','Архив ×1'],['model','Условный тариф']],finance)}</select></label></div>
     ${table(['Метод','Призовых','Доля',jackpot,...(dual?['Среднее · поле 1','Среднее · поле 2']:['В среднем угадано']),'Расход','Выплаты','Итог'],scores,'id="backtest"')}
@@ -339,12 +341,15 @@ export function mountAlpha({variant,gameTitle,code,sampleId},math) {
 
   function help(){
     const source='https://www.lotonews.ru/draws/archive/'+code;
-    const game=dual?'В каждом из двух полей выберите по четыре разных числа от 1 до 20. Числа могут повторяться между полями. Альтернативное название игры — «Альфа-Мания 4×20».':'Выберите пять разных чисел от 1 до 36. В игре одно поле без бонусного числа. Второе название — «Альфа-Мания». Для «Спортлото 5 из 36» с дополнительным числом предусмотрен отдельный калькулятор.';
+    const game=sharedTitle
+      ?(dual?'Выберите в каждом поле по четыре разных числа от 1 до 20. Одно и то же число может быть в обоих полях.':'Выберите пять разных чисел от 1 до 36. В билете одно поле без бонусного числа.')
+        +` Розыгрыши и архив общие с игрой «${sharedTitle}». Наборы, журнал и тема сохраняются отдельно.`
+      :dual?'В каждом из двух полей выберите по четыре разных числа от 1 до 20. Числа могут повторяться между полями. Альтернативное название игры — «Альфа-Мания 4×20».':'Выберите пять разных чисел от 1 до 36. В игре одно поле без бонусного числа. Второе название — «Альфа-Мания». Для «Спортлото 5 из 36» с дополнительным числом предусмотрен отдельный калькулятор.';
     const formula=dual?`В каждом поле C(20, 4) = ${n(FIELD)} вариантов. Для k совпадений подходит C(4, k) × C(16, 4 − k) вариантов. Количества для полей перемножаются. Симметричные исходы объединяются.`:'Для k совпадений подходит C(5, k) × C(31, 5 − k) вариантов.';
     return `<section class="panel"><div class="head"><h2>Как работает «${gameTitle}»</h2></div>
     <div class="steps">
     <div><h3>Правила игры</h3><p>${game} ${groupRule} ${prizeRule} Суперприз дают за ${dual?'4+4':'пять совпадений'}.</p></div>
-    <div><h3>История розыгрышей</h3><p>Первый тираж прошёл ${dual?'3 декабря':'14 марта'} 2026 года. Время московское. Результаты загружаются из <a target="_blank" rel="noopener noreferrer" href="${source}">архива «Лотоновостей»</a>. ${dual?'': 'Первый тираж взят из общего архива «Альфа-Мании». '}Нажмите на номер для просмотра выплат. Если в категории не было победителей, точная сумма на одного победителя неизвестна.</p></div>
+    <div><h3>История розыгрышей</h3><p>Первый тираж прошёл ${dual?'3 декабря':'14 марта'} 2026 года. Время московское. Результаты загружаются из <a target="_blank" rel="noopener noreferrer" href="${source}">архива «Лотоновостей»</a>. ${dual||sharedTitle?'':'Первый тираж взят из общего архива «Альфа-Мании». '}Нажмите на номер для просмотра выплат. Если в категории не было победителей, точная сумма на одного победителя неизвестна.</p></div>
     <div><h3>Частоты и паузы</h3><p>Шанс выпадения числа в поле равен ${percent(K/N)}. Сумма чисел в поле — от ${SUM_MIN} до ${SUM_MAX}. ${dual?'Общая сумма — от 20 до 148. Поля можно сравнить по числу общих значений.':'Соседними считаем пары с разницей 1 независимо от порядка чисел.'} Паузы измеряются в тиражах. При вычислении среднего и рекорда пропуски не соединяем.</p></div>
     <div><h3>Прогноз и журнал</h3><p>По умолчанию перед каждым результатом рассматриваем предыдущие ${countText(WINDOW)} подряд. При равенстве берём меньшие номера. Пока наблюдений мало, доля призовых исходов может сильно колебаться. В журнале один прогноз фиксируется на серию. Учитываем только тиражи, прошедшие после записи по часам компьютера.</p></div>
     <div><h3>Шансы и серия</h3><p>Всего ${n(TOTAL)} равновероятных комбинаций. ${formula} Вероятность события хотя бы раз за t независимых испытаний равна 1 − (1 − p)ᵗ. Копии одной комбинации в одном тираже считаются одним испытанием. Частоты прошлых розыгрышей не повышают шансы в следующем.</p></div>
@@ -435,7 +440,7 @@ export function mountAlpha({variant,gameTitle,code,sampleId},math) {
     }
     message('');render();$(el.id)?.focus({preventScroll:true});
   });
-  startArchive('stoloto'+variant,(rows,checked,changed)=>{
+  startArchive('stoloto'+profile,(rows,checked,changed)=>{
     // The shared loader renders the first field before every snapshot, even if unchanged.
     if(dual&&rows.length){
       const result=rows.at(-1),target=$('latest-digits');
