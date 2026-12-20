@@ -58,14 +58,18 @@ export function mountCheck(root,game,onRecord){
     golf:[golfIcons,golfNames], ice:[iceIcons,iceNames], postcard:[postcardIcons,postcardNames],
     sevens:[sevenIcons,sevenNames], symbols:[icons,labels]
   }[game.key] || [[],[]];
-  const noPrize=game.key==='bowling'||game.key==='luckday'?'Без выигрыша':'Числа нет';
+  const noPrize=game.opening||game.key==='bowling'||game.key==='luckday'?'Без выигрыша':'Числа нет';
   const amounts=game.prizes.map(p=>p.amount).sort((a,b)=>a-b);
   const empty=()=>numberGame?null:Array(size).fill(null);
   let input=empty(), mode='stamp', selected=0, cursor=0, recorded=false;
   const history=[];
   function editor(){
     if(numberGame){
-      return `<p class="ic-intro">Какое число вы открыли под защитным слоем?</p>
+      const prompt=game.opening==='tear'?'Какая сумма указана внутри билета?':'Какое число вы открыли под защитным слоем?';
+      const hint=game.opening==='tear'?'Оторвите боковые части. Смотрите на строку с суммой в рублях. «0 РУБ» означает «Без выигрыша». Нижняя строка — служебный код.':
+        game.key==='threelemons'?'Если суммы нет в списке, уточните её у оператора. Выбирайте «Без выигрыша», только если под слоем нет числа.':'';
+      return `<p class="ic-intro">${prompt}</p>
+        ${hint?`<p class="ic-tip">${hint}</p>`:''}
         <div id="check-amounts" role="group" aria-label="Открытое число">
           ${[...amounts,0].map(v=>button(`data-check-amount="${v}"`,v?rub(v):noPrize)).join('')}
         </div>`;

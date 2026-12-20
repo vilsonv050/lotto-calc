@@ -1,3 +1,6 @@
+import tear from './stolototear.mjs';
+import colors from './stolotocolors.mjs';
+import threelemons from './stolotothreelemons.mjs';
 import bowling from './stolotobowling.mjs';
 import postcard from './stolotopostcard.mjs';
 import luckday from './stolotoluckday.mjs';
@@ -21,8 +24,17 @@ function chance(p,certain=false) {
   if(p>0.9999)return '>99,99%';
   return fmt(p*100,p<0.0001?6:p<0.01?4:2)+'%';
 }
-const game=[ice,lemons,symbols,golf,newyear,sevens,bowling,postcard,luckday].find(g=>'stoloto'+g.key===new URLSearchParams(location.search).get('game'));
+const game=[ice,lemons,symbols,golf,newyear,sevens,bowling,postcard,luckday,tear,colors,threelemons].find(g=>'stoloto'+g.key===new URLSearchParams(location.search).get('game'));
+const issueDate=game?.asOf || '2026-12-18';
+function formatIssueDate(dateStyle){
+  return new Date(issueDate+'T00:00:00Z').toLocaleDateString('ru-RU',{dateStyle,timeZone:'UTC'});
+}
+const tearOff=game?.opening==='tear';
+const cover=game && `/stoloto${game.key}-${tearOff?'preview':'ticket'}.png`;
 const panelRules={
+  tear:'Оторвите боковые части по пунктиру. Найдите сумму в рублях на игровом поле. Если видите «0 РУБ» или «НЕТ ВЫИГРЫША», выберите «Без выигрыша».',
+  colors:'Оторвите боковые части билета. Выберите сумму из верхней строки игрового поля. «0 РУБ» и «НЕТ ВЫИГРЫША» означают нулевую выплату.',
+  threelemons:'Сотрите слой на лимоне справа и выберите открытую сумму. Если числа нет, отметьте «Без выигрыша». Для этой игры нужен билет за 30 ₽.',
   bowling:'Сотрите слой на шаре. Если видите число, выберите эту сумму в рублях. Если написано «Без выигрыша», отметьте нулевую выплату.',
   postcard:'На билете «Пусть тебе повезёт» перенесите три знака из поля «Игра». Приз дают три одинаковых знака. Один цветок и букет — разные символы.',
   luckday:'Сотрите слой внутри облачка. Выберите открывшуюся сумму в рублях или «Без выигрыша», если числа нет.',
@@ -73,7 +85,7 @@ function statsView(s) {
       <p class="note">Средняя выплата — ${money(s.expectedPayout)} при цене ${money(s.price)}. Это расчёт для всего выпуска. Остаток непроданных билетов неизвестен.</p>
     </article>
     <aside class="card ticket">
-      <div class="ticket-art"><img id="ticket" src="/stoloto${game.key}-ticket.png" alt="Образец билета «${game.title}»"></div>
+      <div class="ticket-art"><img id="ticket" src="${cover}" alt="Образец билета «${game.title}»"></div>
       <div class="ticket-copy"><h2>Как проверить билет</h2><p>${panelRules[game.key]}</p>
       <button class="primary" data-go="check">Проверить билет <span aria-hidden="true">→</span></button></div>
     </aside>
@@ -123,14 +135,19 @@ function seriesView(s) {
 function helpView(s){
   $('help').innerHTML=`<article class="card explanation">
     <h2>О лотерее «${game.title}»</h2>
-    <p>${panelRules[game.key]} Для проверки используйте билет с той же ценой и таблицей призов. Если встречаются сразу несколько выигрышных сочетаний, уточните результат у оператора.</p>
+    <p>${panelRules[game.key]} Для проверки используйте билет с той же ценой и таблицей призов.${game.opening?'':' Если встречаются сразу несколько выигрышных сочетаний, уточните результат у оператора.'}</p>
+    ${tearOff?`<div class="opened-ticket">
+      <img src="/stoloto${game.key}-ticket.png" alt="Внутренняя сторона билета «${game.title}» с надписью «0 РУБ» и «НЕТ ВЫИГРЫША»">
+      <div><h3>Где указана сумма</h3><p>На образце в верхней строке указано «0 РУБ». В этом случае выплата равна нулю. Буквы и цифры в нижней строке — служебный код. Для расчёта он не нужен.</p></div>
+    </div>`:''}
+    ${game.key==='threelemons'?'<h3>Как сверить выпуск</h3><p>В «Трёх лимонах» шесть призовых сумм. На открытом образце в каталоге показан 1 000 000 ₽, но в таблице выплат этой суммы нет. Если сумма на билете отсутствует в таблице, уточните её у оператора. До проверки оставьте билет вне журнала.</p><p>У «Лимонов» за 60 ₽ отдельный калькулятор и своя таблица выплат.</p>':''}
     ${game.key==='newyear'?'<h3>Как учесть блок</h3><p>Для целого блока выберите «Проверить блок из 4 билетов». Каждое поле попадёт в журнал отдельной записью. Если вы уже внесли поле по отдельности, добавьте только остальные. Шансы одного билета не описывают весь блок.</p>':''}
     ${game.key==='luckday'?'<h3>Как часто бывает выплата</h3><p>В таблице 332 003 билета с выплатой на миллион. Из них 300 000 возвращают ровно 20 ₽. Частота по всему выпуску не задаёт порядок призовых билетов в пачке.</p>':''}
     ${game.key==='postcard'?'<h3>Как различать знаки</h3><p>Ромашка — один цветок. Букет — несколько цветов на стеблях. Пустой квадрат справа от трёх знаков не участвует в проверке. Если на билете другое поле или неизвестный знак, уточните результат у оператора.</p>':''}
     <h3>Почему здесь нет прогноза тиража</h3>
     <p>Это моментальная лотерея. Результат заложен в билет при изготовлении. Архива розыгрышей у такой игры нет. Предыдущие записи журнала не показывают, что окажется на следующем билете.</p>
     <h3>Откуда взяты вероятности</h3>
-    <p>Данные из карточки «Столото» на 18 декабря 2026 года. Размер выпуска — ${fmt(s.total)} билетов. ${game.derived?'Он рассчитан из таблицы выплат. Сумма всех призов делится на долю призового фонда и на цену билета.':'Размер выпуска указан на обороте билета.'} Шанс каждой выплаты равен доле соответствующих билетов. Для серии мы считаем вероятность выборки без возвращения.</p>
+    <p>Данные из карточки «Столото» на ${formatIssueDate('long').replace(/\s+г\.$/,' года')}. Размер выпуска — ${fmt(s.total)} билетов. ${game.derived?'Он рассчитан из таблицы выплат. Сумма всех призов делится на долю призового фонда и на цену билета.':'Размер выпуска указан на обороте билета.'} Шанс каждой выплаты равен доле соответствующих билетов. Для серии мы считаем вероятность выборки без возвращения.</p>
     <h3>Как вести журнал</h3>
     <p>Проверьте открытый билет и добавьте результат в журнал или внесите его вручную. У каждой игры свой журнал на этом компьютере. Суммы учитываются до налогов. Серийные номера, коды и личные данные для работы не нужны.</p>
     <p>Проверка носит справочный характер. Для подтверждения выплаты предъявите билет оператору.</p>
@@ -142,6 +159,14 @@ function start() {
   document.body.dataset.game='stoloto'+game.key;
   document.title=game.title+' — Столото · FortuneCollector';
   $('game-title').textContent=game.title;
+  $('source-date').textContent=`Данные выпуска на ${formatIssueDate('short')} · 18+`;
+  if(game.opening){
+    const brand=document.createElement('img');
+    brand.className='instant-cover';
+    brand.alt='';
+    brand.src=cover;
+    $('game-title').parentElement.prepend(brand);
+  }
   $('price').textContent=money(game.price);
   $('grand').textContent=money(s.jackpot);
   let mode='dark';

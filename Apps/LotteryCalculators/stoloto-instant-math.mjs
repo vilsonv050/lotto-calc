@@ -104,6 +104,7 @@ export const ticketLines = game => game.key === 'sevens' ? SEVEN_LINES : SYMBOL_
 export function ticketShape(game) {
   switch (game.key) {
     case 'lemons': case 'newyear': case 'bowling': case 'luckday':
+    case 'tear': case 'colors': case 'threelemons':
       return {numberGame:true, size:0};
     case 'postcard': return {triples:true, size:3, alphabet:7};
     case 'golf': return {triples:true, size:6, alphabet:9};
@@ -123,10 +124,14 @@ export function checkTicket(game, input) {
 
   const {numberGame, size, alphabet, triples} = ticketShape(game);
   if (numberGame) {
-    if (missing(input)) return result('incomplete', 'Укажите открытое число или отметьте, что числа нет.');
-    if (input === 0) return result('lose', 'Под защитным слоем нет числа.', 0);
+    const tearOff = game.opening === 'tear';
+    if (missing(input)) return result('incomplete', tearOff ? 'Отметьте сумму с игрового поля или «Без выигрыша».' :
+      'Укажите открытое число или отметьте, что числа нет.');
+    if (input === 0) return result('lose', tearOff ? 'На билете указано «0 РУБ» или «НЕТ ВЫИГРЫША».' :
+      'Под защитным слоем нет числа.', 0);
     if (!published(input)) return result('invalid', 'В таблице выпуска нет такой суммы. ' + verify);
-    return result('win', 'Число под защитным слоем соответствует сумме приза в рублях.', input);
+    return result('win', tearOff ? 'Выплата равна сумме, указанной в игровом поле.' :
+      'Число под защитным слоем соответствует сумме приза в рублях.', input);
   }
   const incomplete = () => result('incomplete', size === 3 ? 'Укажите все три символа с поля «Игра».' :
     size === 6 ? 'Отметьте все шесть символов на открытом билете.' : 'Отметьте все девять символов на открытом билете.');
