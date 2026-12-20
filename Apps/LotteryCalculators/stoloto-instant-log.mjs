@@ -78,7 +78,7 @@ const layout = `
   </div>`;
 
 export function mountLog(root, game) {
-  if (!['ice','lemons','symbols','golf','newyear','sevens'].includes(game.key) || !rubles(game.price) || !game.price) {
+  if (!['ice','lemons','symbols','golf','newyear','sevens','bowling','postcard','luckday'].includes(game.key) || !rubles(game.price) || !game.price) {
     throw new TypeError('Неизвестная игра или цена билета.');
   }
   const key = 'fc.stoloto.'+game.key+'.v1.journal';

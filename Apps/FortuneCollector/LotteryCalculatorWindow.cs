@@ -189,6 +189,13 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotonewyear-block.css", "text/css; charset=utf-8" },
         { "/stolotosevens.mjs", "text/javascript; charset=utf-8" },
         { "/stolotosevens-ticket.png", "image/png" },
+        { "/stolotobowling.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotobowling-ticket.png", "image/png" },
+        { "/stolotopostcard.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotopostcard-ticket.png", "image/png" },
+        { "/stolotopostcard-rules.bmp", "image/bmp" },
+        { "/stolotoluckday.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotoluckday-ticket.png", "image/png" },
         { "/stolotoring.css", "text/css; charset=utf-8" },
         { "/stoloto-loto-ui.css", "text/css; charset=utf-8" },
         { "/stoloto-alpha-ui.css", "text/css; charset=utf-8" },
@@ -238,7 +245,10 @@ internal sealed class LotteryCalculatorWindow : Form
         }
         else if (IsStoloto(game))
         {
-            BackColor = game == "stolotogolf" ? Color.FromArgb(11, 28, 43) :
+            BackColor = game == "stolotobowling" ? Color.FromArgb(9, 24, 48) :
+                game == "stolotopostcard" ? Color.FromArgb(16, 36, 34) :
+                game == "stolotoluckday" ? Color.FromArgb(31, 16, 29) :
+                game == "stolotogolf" ? Color.FromArgb(11, 28, 43) :
                 game == "stolotonewyear" ? Color.FromArgb(14, 33, 30) :
                 game == "stolotosevens" ? Color.FromArgb(11, 25, 34) :
                 game == "stolotoice" ? Color.FromArgb(21, 20, 19) :
@@ -288,7 +298,8 @@ internal sealed class LotteryCalculatorWindow : Form
         }
     }
     internal static readonly string[] InstantKeys = { "stolotoice", "stolotolemons", "stolotosymbols",
-        "stolotogolf", "stolotonewyear", "stolotosevens" };
+        "stolotogolf", "stolotonewyear", "stolotosevens",
+        "stolotobowling", "stolotopostcard", "stolotoluckday" };
     internal static bool IsInstant(string key) { return Array.IndexOf(InstantKeys, key) >= 0; }
     internal static bool IsStoloto(string key) { return Array.IndexOf(StolotoKeys, key) >= 0 || IsInstant(key); }
     internal static readonly string[] Eights = { "super8", "great8", "big8", "bank8" };
@@ -320,6 +331,9 @@ internal sealed class LotteryCalculatorWindow : Form
         { "stolotogolf", "Гольф" },
         { "stolotonewyear", "С Новым Годом!" },
         { "stolotosevens", "777" },
+        { "stolotobowling", "Боулинг" },
+        { "stolotopostcard", "Открытка" },
+        { "stolotoluckday", "Удачный день" },
         { "stolotoring", "Золотое кольцо от Русского лото" },
         { "stolotoexpress", "Русское лото Экспресс" },
         { "stolotomoment", "Лови момент" }, { "stolotoalfa", "4×20 Альфа" }, { "stolotolite", "5×36" },
@@ -486,6 +500,9 @@ internal sealed class LotteryCalculatorWindow : Form
             !name.StartsWith("stolotomania", StringComparison.Ordinal) &&
             name != "stoloto-mania.css" &&
             !name.StartsWith("stoloto-instant", StringComparison.Ordinal) &&
+            !name.StartsWith("stolotobowling", StringComparison.Ordinal) &&
+            !name.StartsWith("stolotopostcard", StringComparison.Ordinal) &&
+            !name.StartsWith("stolotoluckday", StringComparison.Ordinal) &&
             !name.StartsWith("stolotogolf", StringComparison.Ordinal) &&
             !name.StartsWith("stolotonewyear", StringComparison.Ordinal) &&
             !name.StartsWith("stolotoice", StringComparison.Ordinal) &&
@@ -1913,7 +1930,10 @@ internal sealed class LotteryCalculatorWindow : Form
                     symbols:[1000000,50,462611,62611,30,50],
                     golf:[1000000,20,363370,63370,10,20],
                     newyear:[2000000,250,740405,240405,162.5,500],
-                    sevens:[1000000,50,462611,62611,30,1000000]
+                    sevens:[1000000,50,462611,62611,30,1000000],
+                    bowling:[1000000,20,302556,102556,10,40],
+                    postcard:[1000000,100,301265,51265,50,500],
+                    luckday:[1000000,20,332003,32003,10,50]
                 }[key];
                 const stats=id('stats').dataset;
                 check(document.body.dataset.game==='stoloto'+key && Number(stats.total)===total &&
@@ -1931,11 +1951,12 @@ internal sealed class LotteryCalculatorWindow : Form
                 check(Number(id('series-summary').dataset.cost)===price*10 &&
                       Number(id('series-summary').dataset.expected)===average*10,'series');
                 id('tab-check').click();
-                if (key==='newyear') document.querySelector('[data-check-amount=""500""]').click();
-                else if (key==='lemons') document.querySelector('[data-check-amount=""200""]').click();
+                if (['newyear','lemons','bowling','luckday'].includes(key))
+                    document.querySelector('[data-check-amount=""'+amount+'""]').click();
                 else {
                     document.querySelector('[data-check-mode=order]').click();
-                    const input=key==='golf'?[0,1,2,0,3,0]:
+                    const input=key==='postcard'?[2,2,2]:
+                        key==='golf'?[0,1,2,0,3,0]:
                         key==='sevens'?[3,0,1,2,3,1,0,2,3]:
                         key==='ice'?[0,1,0,2,3,4,0,5,6]:[0,0,0,1,1,0,0,1,1];
                     input.forEach(v=>document.querySelector('[data-check-symbol=""'+v+'""]').click());

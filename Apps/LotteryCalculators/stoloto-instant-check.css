@@ -38,7 +38,12 @@
 #check #check-palette,#check #check-amounts {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 #check #check-amounts button {min-height:58px;background:var(--soft);font-size:clamp(15px,1.6cqw,19px);padding:10px 6px}
 #check #check-amounts button[aria-pressed=true] {background:var(--accent)}
-#check .ic-golf .ic-scroll {width:100%}
+#check .ic-postcard .ic-scroll,#check .ic-golf .ic-scroll {width:100%}
+#check .ic-postcard .ic-scroll img {width:100%;min-width:780px}
+#check .ic-postcard #check-palette {grid-template-columns:repeat(4,minmax(0,1fr))}
+#check .ic-postcard #check-palette button:last-child {grid-column:span 2}
+#check .ic-luckday #check-amounts {grid-template-columns:repeat(4,minmax(0,1fr))}
+#check .ic-bowling #check-amounts {grid-template-columns:repeat(3,minmax(0,1fr))}
 #check .ic-golf .ic-scroll img {display:block;width:100%;min-width:880px;height:auto}
 #check .ic-sevens #check-palette,#check .ic-golf #check-palette,
 #check .ic-symbols #check-palette {grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -93,6 +98,11 @@
   #check .ic-work {grid-template-columns:minmax(0,1fr);gap:18px}
   #check .ic-field {width:min(100%,270px)}
   #check #check-amounts {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #check .ic-postcard #check-palette {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #check .ic-postcard #check-palette button {padding:7px 2px}
+  #check .ic-postcard #check-palette svg {width:28px;height:28px}
+  #check .ic-bowling #check-amounts,#check .ic-luckday #check-amounts {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #check .ic-bowling #check-amounts button:last-child {grid-column:span 2}
   #check #check-amounts button {min-height:48px}
   #check #check-add {width:100%}
   #check .ic-card {border-radius:15px}

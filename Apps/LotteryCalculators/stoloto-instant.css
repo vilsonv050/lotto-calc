@@ -34,6 +34,24 @@ body[data-game=stolotosevens]{
   --accent:#ffce60;--on-accent:#2f1e05;--soft:#483922;--mast:#163923;
   --shine:#38713f;--highlight:#f7d986;--art:#3c7439;--empty:#708595;--refund:#85befa
 }
+body[data-game=stolotobowling]{
+  --bg:#091830;--panel:#102849;--ink:#f6fbff;--sub:#bbd1ee;--line:#305074;
+  --accent:#80dbff;--on-accent:#062646;--soft:#183e64;--mast:#072552;
+  --shine:#005ca2;--highlight:#ffdae7;--art:#098bce;--empty:#7086a1;--refund:#ff9daf
+}
+body[data-game=stolotopostcard]{
+  --bg:#102422;--panel:#193532;--ink:#fff8df;--sub:#c0d8c8;--line:#42655c;
+  --accent:#ffbd96;--on-accent:#412009;--soft:#25473e;--mast:#094239;
+  --shine:#126858;--highlight:#ffedaf;--art:#75bea4;--empty:#80988f;--refund:#f9ad82
+}
+body[data-game=stolotoluckday]{
+  --bg:#1f101d;--panel:#35192d;--ink:#fff8ee;--sub:#e9bed7;--line:#654058;
+  --accent:#ffafd9;--on-accent:#3c102d;--soft:#50233e;--mast:#340918;
+  --shine:#b41228;--highlight:#fff298;--art:#e54887;--empty:#997889;--refund:#ffb5ce
+}
+body[data-game=stolotoluckday] .ticket-art{
+  background:radial-gradient(#ffc8e24a 1.25px,transparent 1.5px) 0 0/9px 9px,linear-gradient(130deg,var(--art),var(--mast))
+}
 [data-theme=light] body{
   --bg:#f6f4ee;--panel:#fff;--ink:#272015;--sub:#645d52;--line:#d8d1c5;
   --accent:#8a5100;--on-accent:#fff;--soft:#f6ecd6;--ok:#006740;--bad:#a4322a;
@@ -53,6 +71,15 @@ body[data-game=stolotosevens]{
 }
 [data-theme=light] body[data-game=stolotosevens]{
   --bg:#f4f6ed;--ink:#172e21;--sub:#52624e;--line:#d3dec7;--accent:#246036;--soft:#e9f2d9
+}
+[data-theme=light] body[data-game=stolotobowling]{
+  --bg:#eff6fc;--ink:#0f2947;--sub:#465c77;--line:#c8d8ea;--accent:#0f508e;--soft:#deedff;--refund:#c24a6a
+}
+[data-theme=light] body[data-game=stolotopostcard]{
+  --bg:#eaf6ef;--ink:#12392c;--sub:#456252;--line:#c1ddcf;--accent:#00634f;--soft:#dbf2e7;--refund:#c05f37
+}
+[data-theme=light] body[data-game=stolotoluckday]{
+  --bg:#fff0f6;--ink:#3b122c;--sub:#6b435a;--line:#ebcbdc;--accent:#a50e3d;--soft:#ffdfec;--refund:#d34583
 }
 button,input,select{font:inherit;color:inherit}
 button{border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:10px 15px;cursor:pointer;font-weight:600}

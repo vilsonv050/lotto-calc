@@ -100,6 +100,19 @@ const SEVEN_LINES = Object.freeze([
 ]);
 export const ticketLines = game => game.key === 'sevens' ? SEVEN_LINES : SYMBOL_LINES;
 
+// Один и тот же размер поля нужен для редактора билета и для проверки.
+export function ticketShape(game) {
+  switch (game.key) {
+    case 'lemons': case 'newyear': case 'bowling': case 'luckday':
+      return {numberGame:true, size:0};
+    case 'postcard': return {triples:true, size:3, alphabet:7};
+    case 'golf': return {triples:true, size:6, alphabet:9};
+    case 'ice': return {triples:true, size:9, alphabet:10};
+    case 'symbols': case 'sevens': return {size:9, alphabet:9};
+    default: throw new RangeError('Для этой игры нет правил проверки.');
+  }
+}
+
 export function checkTicket(game, input) {
   const {price, categories} = analyze(game);
   const result = (status, message, amount = null, lines = [], symbol = null) =>
@@ -108,18 +121,18 @@ export function checkTicket(game, input) {
   const published = amount => categories.some(row => row.amount === amount);
   const verify = 'Сверьте билет с правилами его выпуска у оператора.';
 
-  if (game.key === 'lemons' || game.key === 'newyear') {
+  const {numberGame, size, alphabet, triples} = ticketShape(game);
+  if (numberGame) {
     if (missing(input)) return result('incomplete', 'Укажите открытое число или отметьте, что числа нет.');
     if (input === 0) return result('lose', 'Под защитным слоем нет числа.', 0);
     if (!published(input)) return result('invalid', 'В таблице выпуска нет такой суммы. ' + verify);
     return result('win', 'Число под защитным слоем соответствует сумме приза в рублях.', input);
   }
-  const golf = game.key === 'golf', triples = golf || game.key === 'ice';
-  if (!triples && game.key !== 'symbols' && game.key !== 'sevens') throw new RangeError('Для этой игры нет правил проверки.');
-  const size = golf ? 6 : 9, alphabet = game.key === 'ice' ? 10 : 9;
-  const incomplete = () => result('incomplete', golf ? 'Отметьте все шесть символов на открытом билете.' : 'Отметьте все девять символов на открытом билете.');
+  const incomplete = () => result('incomplete', size === 3 ? 'Укажите все три символа с поля «Игра».' :
+    size === 6 ? 'Отметьте все шесть символов на открытом билете.' : 'Отметьте все девять символов на открытом билете.');
   if (missing(input)) return incomplete();
-  if (!Array.isArray(input) || input.length > size) return result('invalid', golf ? 'Нужно одно поле из шести клеток.' : 'Нужно одно поле из девяти клеток.');
+  if (!Array.isArray(input) || input.length > size) return result('invalid', size === 3 ? 'Проверьте, что на билете одно поле из трёх символов.' :
+    size === 6 ? 'Нужно одно поле из шести клеток.' : 'Нужно одно поле из девяти клеток.');
   let empty = input.length < size;
   for (const value of input) {
     if (missing(value)) empty = true;
@@ -138,7 +151,7 @@ export function checkTicket(game, input) {
     if (counts.filter(c => c >= 3).length > 1 || counts[symbol] > 3) {
       return result('ambiguous', 'Найдено несколько троек или больше трёх одинаковых символов. ' + verify);
     }
-    return result('win', 'Три одинаковых символа могут находиться в любых клетках.', categories[symbol].amount, [], symbol);
+    return result('win', size === 3 ? 'Все три символа совпали.' : 'Три одинаковых символа могут находиться в любых клетках.', categories[symbol].amount, [], symbol);
   }
   const lines = [];
   const layout = ticketLines(game);

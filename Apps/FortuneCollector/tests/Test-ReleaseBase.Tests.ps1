@@ -135,7 +135,25 @@ try {
         Assert-Guard "Вторая тройка не меняет $other" 1 $other 'instant-next'
         Remove-Item -LiteralPath (Join-Path $client $other)
     }
-    foreach ($f in ($instantCommon + $nextGames)) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    Assert-Guard 'Третья тройка не включает вторую' 1 'Файл другой игры' 'instant-third'
+    foreach ($f in $nextGames) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    $thirdGames = @('Apps/LotteryCalculators/stolotobowling.mjs','Apps/LotteryCalculators/stolotopostcard-rules.bmp',
+        'Apps/LotteryCalculators/stolotoluckday-ticket.png')
+    Set-FixtureFile $client $thirdGames[0] 'bowling'
+    Assert-Guard 'Боулинг принимает свой профиль' 0 $thirdGames[0] 'bowling'
+    Set-FixtureFile $client $thirdGames[1] 'postcard'
+    Assert-Guard 'Третья тройка требует Удачный день' 1 'нет изменений игры luckday' 'instant-third'
+    Set-FixtureFile $client $thirdGames[2] 'luckday'
+    Assert-Guard 'Боулинг, Открытка и Удачный день вместе' 0 'для instant-third пройдена' 'instant-third'
+    Assert-Guard 'Вторая тройка не принимает третью' 1 $thirdGames[1] 'instant-next'
+    Assert-Guard 'Лимоны не принимают файлы Удачного дня' 1 $thirdGames[2] 'lemons'
+    foreach ($other in @('Apps/LotteryCalculators/stolotonewyear-block.mjs','Apps/LotteryCalculators/stolotosymbols.mjs',
+            'Apps/LotteryCalculators/stolotoseven.mjs','Scripts/DrawArchives/postcard/archive.txt','Scripts/DrawArchives/fortune/archive.txt')) {
+        Set-FixtureFile $client $other 'foreign'
+        Assert-Guard "Третья тройка не меняет $other" 1 $other 'instant-third'
+        Remove-Item -LiteralPath (Join-Path $client $other)
+    }
+    foreach ($f in ($instantCommon + $thirdGames)) { Remove-Item -LiteralPath (Join-Path $client $f) }
     $driverBrand = @('Apps/LotteryCalculators/stolotodriver.mjs','Apps/LotteryCalculators/stoloto-loto-ui.mjs')
     $maniaFour = @('Apps/LotteryCalculators/stolotomaniafour-logo.png','Apps/LotteryCalculators/stoloto-alpha-ui.mjs','Apps/LotteryCalculators/stoloto-mania.css')
     $maniaFive = 'Apps/LotteryCalculators/stolotomaniafive.html'
