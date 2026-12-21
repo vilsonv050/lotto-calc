@@ -42,6 +42,7 @@ $bundledAssets = @(
     'stolotobonustreasure.mjs', 'stolotobonustreasure-logo.png',
     'stolotobonuscarnival.mjs', 'stolotobonuscarnival-logo.png',
     'stolotobonuscharge.mjs', 'stolotobonuscharge-logo.png',
+    'stolotobonusvillage.mjs', 'stolotobonusvillage-logo.png',
     'stoloto-instant.html', 'stoloto-instant.css', 'stoloto-instant-ui.mjs',
     'stoloto-instant-math.mjs', 'stoloto-instant-check.mjs', 'stoloto-instant-check.css',
     'stoloto-instant-log.mjs', 'stoloto-instant-log.css', 'stolotoice.mjs',

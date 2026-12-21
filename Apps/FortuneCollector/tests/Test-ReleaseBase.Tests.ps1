@@ -264,6 +264,20 @@ try {
         Remove-Item -LiteralPath (Join-Path $client $other)
     }
     foreach ($f in $moreBonus) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    $village = @('Apps/LotteryCalculators/stolotobonusvillage.mjs','Apps/LotteryCalculators/stolotobonusvillage-logo.png',
+        'Apps/LotteryCalculators/stolotobonusvillage.test.mjs','Apps/LotteryCalculators/stoloto-bonus-ui.mjs')
+    foreach ($f in $village) { Set-FixtureFile $client $f 'village' }
+    Assert-Guard 'Новогодняя деревня и её регистрация' 0 'для village пройдена' 'village'
+    foreach ($group in @('bonus-trio','bonus-next','charge')) {
+        Assert-Guard "Новогодняя деревня не входит в $group" 1 'stolotobonusvillage' $group
+    }
+    foreach ($other in @($moreBonus[0],$bonusGames[0],'Apps/LotteryCalculators/stoloto-instant-ui.mjs',
+            'Scripts/DrawArchives/fortune/archive.txt')) {
+        Set-FixtureFile $client $other 'foreign'
+        Assert-Guard "Новогодняя деревня не меняет $other" 1 $other 'village'
+        Remove-Item -LiteralPath (Join-Path $client $other)
+    }
+    foreach ($f in $village) { Remove-Item -LiteralPath (Join-Path $client $f) }
     $driverBrand = @('Apps/LotteryCalculators/stolotodriver.mjs','Apps/LotteryCalculators/stoloto-loto-ui.mjs')
     $maniaFour = @('Apps/LotteryCalculators/stolotomaniafour-logo.png','Apps/LotteryCalculators/stoloto-alpha-ui.mjs','Apps/LotteryCalculators/stoloto-mania.css')
     $maniaFive = 'Apps/LotteryCalculators/stolotomaniafive.html'

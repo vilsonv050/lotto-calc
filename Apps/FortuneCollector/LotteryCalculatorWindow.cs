@@ -183,7 +183,9 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotobonuscarnival.mjs", "text/javascript; charset=utf-8" },
         { "/stolotobonuscarnival-logo.png", "image/png" },
         { "/stolotobonuscharge.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotobonusvillage.mjs", "text/javascript; charset=utf-8" },
         { "/stolotobonuscharge-logo.png", "image/png" },
+        { "/stolotobonusvillage-logo.png", "image/png" },
         { "/stoloto-instant.html", "text/html; charset=utf-8" },
         { "/stoloto-instant.css", "text/css; charset=utf-8" },
         { "/stoloto-instant-ui.mjs", "text/javascript; charset=utf-8" },
@@ -360,7 +362,7 @@ internal sealed class LotteryCalculatorWindow : Form
         "stolotopattern", "stolotofivebyten", "stolotomaynine" };
     internal static bool IsInstant(string key) { return Array.IndexOf(InstantKeys, key) >= 0; }
     internal static readonly string[] BonusKeys = { "stolotobonusmines", "stolotobonusbarrels", "stolotobonusplinko",
-        "stolotobonustreasure", "stolotobonuscarnival", "stolotobonuscharge" };
+        "stolotobonustreasure", "stolotobonuscarnival", "stolotobonuscharge", "stolotobonusvillage" };
     internal static bool IsBonus(string key) { return Array.IndexOf(BonusKeys, key) >= 0; }
     internal static bool IsOffline(string key) { return IsInstant(key) || IsBonus(key); }
     internal static bool IsStoloto(string key) { return Array.IndexOf(StolotoKeys, key) >= 0 || IsOffline(key); }
@@ -371,6 +373,7 @@ internal sealed class LotteryCalculatorWindow : Form
         { "stolotobonusplinko", "Плинко" },
         { "stolotobonustreasure", "Поиск сокровищ" }, { "stolotobonuscarnival", "Карнавал сладостей" },
         { "stolotobonuscharge", "Заряд удачи" },
+        { "stolotobonusvillage", "Новогодняя деревня" },
         { "stoloto3", "Топ-3" }, { "stolotoall", "Всё или ничего" },
         { "stolotorapido", "Рапидо Старт" }, { "stolotodrive", "Рапидо Драйв" },
         { "stolotoultra", "Рапидо Ультра" }, { "stolotopro", "Рапидо Про" },
@@ -516,7 +519,12 @@ internal sealed class LotteryCalculatorWindow : Form
         Uri uri;
         if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out uri) || uri.Scheme != "https" ||
             !uri.IsDefaultPort || uri.UserInfo.Length != 0) return;
-        if (IsBonus(game))
+        if (game == "stolotobonusvillage")
+        {
+            if (uri.Host != "derevnya2027.stoloto.ru" || uri.AbsolutePath != "/" ||
+                uri.Query.Length != 0 || uri.Fragment.Length != 0) return;
+        }
+        else if (IsBonus(game))
         {
             string slug = game == "stolotobonusmines" ? "minesweeper" :
                 game == "stolotobonusbarrels" ? "rl30" : game == "stolotobonusplinko" ? "plinko" :

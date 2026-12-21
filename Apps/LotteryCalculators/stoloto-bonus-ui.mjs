@@ -30,6 +30,11 @@ const games={
     title:'Заряд удачи', slug:'luckyCharge', calc:()=>import('./stolotobonuscharge.mjs'),
     method:'В журнале запишите расход и полученные бонусы за каждую партию. На вкладке «Анализ» выберите длину серии. Награды за пазлы входят в общий журнал отдельно и не искажают результат партий.',
     limit:'Расчёт сценария показывает суммарное списание и условный итог по вашим числам. Прошлые результаты и примеры не позволяют узнать вероятность следующей награды.'
+  },
+  stolotobonusvillage:{
+    title:'Новогодняя деревня', seasonal:true, url:'https://derevnya2027.stoloto.ru/', calc:()=>import('./stolotobonusvillage.mjs'),
+    method:'Сезон 2026–2027. Укажите ранг и остаток монет на момент начала учёта. Внесите дома и цены в порядке улучшения. Измените порядок, чтобы сравнить варианты. Дни накопления рассчитаны по вашему темпу без дополнительных трат.',
+    limit:'25-й ранг нужен для участия в розыгрыше 1 000 000 ₽. Достижение ранга не гарантирует выигрыш. Изменение ранга после улучшений отмечайте вручную. Цены и правила сверяйте в игре.'
   }
 };
 const $=id=>document.getElementById(id);
@@ -59,7 +64,7 @@ async function start(){
   $('help-title').textContent='Как пользоваться калькулятором «'+game.title+'»';
   $('help-method').textContent=game.method;
   $('help-limit').textContent=game.limit;
-  $('operator-link').href='https://www.stoloto.ru/bonus/games/'+game.slug;
+  $('operator-link').href=game.url??('https://www.stoloto.ru/bonus/games/'+game.slug);
   function theme(light){
     document.documentElement.dataset.theme=light?'light':'dark';
     $('theme').textContent=light?'☾':'☀';
@@ -80,7 +85,7 @@ async function start(){
     }
     window.scrollTo(0,0);
   };
-  mountJournal($('journal'),{read,save,count:$('entries')});
+  if(!game.seasonal)mountJournal($('journal'),{read,save,count:$('entries')});
   const {mount}=await game.calc();
   mount($('workspace'),{load:()=>read('draft'),save:data=>save('draft',data)});
   document.body.dataset.ready='true';

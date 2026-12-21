@@ -16,6 +16,7 @@
       lovi_moment   stolotomoment*, архив stoloto-lovi_moment, тесты *StolotoMoment*
       4x20alfa      stolotoalfa*, архив stoloto-4x20alfa, тесты *StolotoAlfa*
       5x36lite      stolotolite*, архив stoloto-5x36lite, тесты *StolotoLite*
+      village       stolotobonusvillage*, сезонная Новогодняя деревня
       bonus-next    Поиск сокровищ, Карнавал сладостей и Заряд удачи
       treasure      stolotobonustreasure*, карта находок
       carnival      stolotobonuscarnival*, сравнение раскладок
@@ -106,7 +107,7 @@
 param(
     [Alias('RepoRoot', 'Repository')]
     [string] $RepositoryRoot,
-    [ValidateSet('bonus-next','treasure','carnival','charge','bonus-trio','mines','barrels','plinko','design-trio','instant-sixth','instant-fifth','instant-fourth','instant-third','instant-next','instant-trio','brand-trio','special-trio','bingo-trio','alpha-trio','ticket-trio','hunt-trio','plus-trio','sport-trio','stoloto-trio','rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','fzp','spec','zabavaloto','draiver-udachi','4x20alfa2','5x36lite2','ice','lemons','symbols','golf','newyear','sevens','bowling','postcard','luckday','tear','colors','threelemons','gto','goldseekers','spacewalk','pattern','fivebyten','maynine','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')]
+    [ValidateSet('village','bonus-next','treasure','carnival','charge','bonus-trio','mines','barrels','plinko','design-trio','instant-sixth','instant-fifth','instant-fourth','instant-third','instant-next','instant-trio','brand-trio','special-trio','bingo-trio','alpha-trio','ticket-trio','hunt-trio','plus-trio','sport-trio','stoloto-trio','rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','fzp','spec','zabavaloto','draiver-udachi','4x20alfa2','5x36lite2','ice','lemons','symbols','golf','newyear','sevens','bowling','postcard','luckday','tear','colors','threelemons','gto','goldseekers','spacewalk','pattern','fivebyten','maynine','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')]
     [string] $Calculator,
     [switch] $BaseOnly
 )
@@ -312,6 +313,7 @@ function Get-PathOwner([string] $Path) {
         '^Apps/LotteryCalculators/stolotoluckday[^/]*$' { return 'luckday' }
         '^Apps/LotteryCalculators/stolotobonustreasure[^/]*$' { return 'treasure' }
         '^Apps/LotteryCalculators/stolotobonuscarnival[^/]*$' { return 'carnival' }
+        '^Apps/LotteryCalculators/stolotobonusvillage[^/]*$' { return 'village' }
         '^Apps/LotteryCalculators/stolotobonuscharge[^/]*$' { return 'charge' }
         '^Apps/LotteryCalculators/stolotobonusmines[^/]*$' { return 'mines' }
         '^Apps/LotteryCalculators/stolotobonusbarrels[^/]*$' { return 'barrels' }
@@ -444,7 +446,7 @@ function Read-ServerSnapshot {
 
 $gameNames = @('rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','fzp','spec','zabavaloto','draiver-udachi','4x20alfa2','5x36lite2','ice','lemons','symbols','golf','newyear','sevens','bowling','postcard','luckday','tear','colors','threelemons','gto','goldseekers','spacewalk','pattern','fivebyten','maynine','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')
 $families = @{
-    'bonus' = @('mines','barrels','plinko','treasure','carnival','charge')
+    'bonus' = @('mines','barrels','plinko','treasure','carnival','charge','village')
     'instant' = @('ice','lemons','symbols','golf','newyear','sevens','bowling','postcard','luckday','tear','colors','threelemons','gto','goldseekers','spacewalk','pattern','fivebyten','maynine')
     'mania' = @('4x20alfa2','5x36lite2')
     'alpha-view' = @('4x20alfa','5x36lite','4x20alfa2','5x36lite2')
