@@ -246,6 +246,24 @@ try {
         Remove-Item -LiteralPath (Join-Path $client $other)
     }
     foreach ($f in ($bonusCommon + $bonusGames)) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    $moreBonus = @('Apps/LotteryCalculators/stolotobonustreasure.mjs','Apps/LotteryCalculators/stolotobonuscarnival-logo.png',
+        'Apps/LotteryCalculators/stolotobonuscharge.test.mjs','Apps/LotteryCalculators/stoloto-bonus-ui.mjs')
+    Set-FixtureFile $client $moreBonus[0] 'treasure'
+    Set-FixtureFile $client $moreBonus[3] 'bonus-ui'
+    Assert-Guard 'Поиск сокровищ и регистрация' 0 $moreBonus[0] 'treasure'
+    Set-FixtureFile $client $moreBonus[1] 'carnival'
+    Assert-Guard 'Поиск сокровищ выпускается отдельно' 1 $moreBonus[1] 'treasure'
+    Assert-Guard 'Нужен Заряд удачи' 1 'нет изменений игры charge' 'bonus-next'
+    Set-FixtureFile $client $moreBonus[2] 'charge'
+    Assert-Guard 'Вторая тройка бонусных игр' 0 'для bonus-next пройдена' 'bonus-next'
+    Assert-Guard 'Первая тройка не включает вторую' 1 $moreBonus[0] 'bonus-trio'
+    foreach ($other in ($bonusGames + @('Apps/LotteryCalculators/stoloto-instant-ui.mjs','Apps/LotteryCalculators/stolotorussian.mjs',
+            'Scripts/DrawArchives/fortune/archive.txt'))) {
+        Set-FixtureFile $client $other 'foreign'
+        Assert-Guard "Вторая тройка не меняет $other" 1 $other 'bonus-next'
+        Remove-Item -LiteralPath (Join-Path $client $other)
+    }
+    foreach ($f in $moreBonus) { Remove-Item -LiteralPath (Join-Path $client $f) }
     $driverBrand = @('Apps/LotteryCalculators/stolotodriver.mjs','Apps/LotteryCalculators/stoloto-loto-ui.mjs')
     $maniaFour = @('Apps/LotteryCalculators/stolotomaniafour-logo.png','Apps/LotteryCalculators/stoloto-alpha-ui.mjs','Apps/LotteryCalculators/stoloto-mania.css')
     $maniaFive = 'Apps/LotteryCalculators/stolotomaniafive.html'
