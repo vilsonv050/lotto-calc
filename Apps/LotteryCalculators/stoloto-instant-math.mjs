@@ -106,6 +106,8 @@ export function ticketShape(game) {
     case 'lemons': case 'newyear': case 'bowling': case 'luckday':
     case 'tear': case 'colors': case 'threelemons':
       return {numberGame:true, size:0};
+    case 'gto': case 'goldseekers': case 'spacewalk':
+      return {match:true, own:5, size:10};
     case 'postcard': return {triples:true, size:3, alphabet:7};
     case 'golf': return {triples:true, size:6, alphabet:9};
     case 'ice': return {triples:true, size:9, alphabet:10};
@@ -122,7 +124,40 @@ export function checkTicket(game, input) {
   const published = amount => categories.some(row => row.amount === amount);
   const verify = 'Сверьте билет с правилами его выпуска у оператора.';
 
-  const {numberGame, size, alphabet, triples} = ticketShape(game);
+  const {numberGame, size, alphabet, triples, match, own} = ticketShape(game);
+  if (match) {
+    const {numbers, play, prizes} = input ?? {};
+    if (![numbers, play, prizes].every(Array.isArray) ||
+        numbers.length !== own || play.length !== size || prizes.length !== size) {
+      return result('invalid', 'Нужны пять ваших чисел и десять игровых ячеек.');
+    }
+    const all = [...numbers, ...play];
+    const twoDigits = v => typeof v === 'string' && /^[1-9][0-9]$/.test(v);
+    if (all.some(v => !missing(v) && !twoDigits(v))) {
+      return result('invalid', 'Перенесите двузначные числа с билета без дополнительных знаков.');
+    }
+    // Каждая игровая ячейка участвует один раз, даже если число есть в списке дважды.
+    const hits = [];
+    let payout = 0, waiting = false;
+    for (let i = 0; i < size; i++) {
+      if (missing(play[i]) || !numbers.includes(play[i])) continue;
+      hits.push(i);
+      const value = prizes[i];
+      if (missing(value)) { waiting = true; continue; }
+      if (typeof value !== 'string' || !/^[1-9][0-9]*$/.test(value) || !Number.isSafeInteger(Number(value))) {
+        return result('invalid', 'Введите сумму в целых рублях под совпавшим числом.', null, hits);
+      }
+      payout += Number(value);
+      if (!Number.isSafeInteger(payout)) return result('invalid', verify, null, hits);
+    }
+    if (all.some(missing)) return result('incomplete', 'Заполните оба поля. Укажите суммы под совпавшими числами.', null, hits);
+    if (!hits.length) return result('lose', 'Совпавших чисел нет.', 0);
+    if (waiting) return result('incomplete', 'Укажите сумму под каждым совпавшим числом.', null, hits);
+    if (!published(payout)) return result('invalid', 'Суммы ' + payout.toLocaleString('ru-RU') +
+      ' ₽ нет в таблице выплат за билет. ' + verify, null, hits);
+    const parts = hits.map(i => play[i] + ' → ' + Number(prizes[i]).toLocaleString('ru-RU') + ' ₽');
+    return result('win', parts.join('  ·  '), payout, hits);
+  }
   if (numberGame) {
     const tearOff = game.opening === 'tear';
     if (missing(input)) return result('incomplete', tearOff ? 'Отметьте сумму с игрового поля или «Без выигрыша».' :

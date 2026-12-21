@@ -52,7 +52,7 @@ const postcardIcons=[
 const button=(attrs,text)=>`<button type="button" ${attrs}>${text}</button>`;
 
 export function mountCheck(root,game,onRecord){
-  const {triples, numberGame, size}=ticketShape(game);
+  const {triples, numberGame, size, match, own}=ticketShape(game);
   const golf=game.key==='golf', postcard=game.key==='postcard', lines=ticketLines(game);
   const [pictures,names]={
     golf:[golfIcons,golfNames], ice:[iceIcons,iceNames], postcard:[postcardIcons,postcardNames],
@@ -60,10 +60,22 @@ export function mountCheck(root,game,onRecord){
   }[game.key] || [[],[]];
   const noPrize=game.opening||game.key==='bowling'||game.key==='luckday'?'Без выигрыша':'Числа нет';
   const amounts=game.prizes.map(p=>p.amount).sort((a,b)=>a-b);
-  const empty=()=>numberGame?null:Array(size).fill(null);
+  const empty=()=>match?{numbers:Array(own).fill(''),play:Array(size).fill(''),prizes:Array(size).fill('')}:
+    numberGame?null:Array(size).fill(null);
   let input=empty(), mode='stamp', selected=0, cursor=0, recorded=false;
   const history=[];
   function editor(){
+    if(match){
+      const field=(type,i,label)=>`<input type="text" inputmode="numeric" autocomplete="off" data-${type}="${i}"
+        aria-label="${label} ${i+1}" placeholder="${type==='prize'?'₽':'—'}">`;
+      return `<p class="ic-intro">Перенесите двузначные числа с одного билета. Для каждого совпадения впишите сумму под числом в рублях.</p>
+        <div class="ic-field-head"><strong>Ваши числа</strong><span id="check-count"></span></div>
+        <div class="ic-numbers">${input.numbers.map((_,i)=>field('own',i,'Ваше число')).join('')}</div>
+        <div class="ic-field-head"><strong>Игра</strong><span id="match-count"></span></div>
+        <div class="ic-plays">${input.play.map((_,i)=>`<div class="ic-slot">
+          ${field('play',i,'Игровое число')}${field('prize',i,'Сумма под числом в ячейке')}</div>`).join('')}</div>
+        <p class="ic-tip">Суммы совпадений складываются. Вводите только цифры без пробелов. Служебный код не нужен.</p>`;
+    }
     if(numberGame){
       const prompt=game.opening==='tear'?'Какая сумма указана внутри билета?':'Какое число вы открыли под защитным слоем?';
       const hint=game.opening==='tear'?'Оторвите боковые части. Смотрите на строку с суммой в рублях. «0 РУБ» означает «Без выигрыша». Нижняя строка — служебный код.':
@@ -121,10 +133,31 @@ export function mountCheck(root,game,onRecord){
   function known(r){return (r.status==='win'||r.status==='lose')&&Number.isSafeInteger(r.amount)&&r.amount>=0;}
   function render(){
     const r=checkTicket(game,input), ready=known(r);
-    const count=numberGame?Number(input!==null):input.filter(v=>v!==null).length;
+    const count=match?[...input.numbers,...input.play].filter(Boolean).length:
+      numberGame?Number(input!==null):input.filter(v=>v!==null).length;
     find('#check-undo').disabled=!history.length;
     find('#check-reset').disabled=!count&&!history.length;
-    if(numberGame){
+    if(match){
+      find('#check-count').textContent=`${count} из ${own+size}`;
+      const isHit=i=>/^[1-9][0-9]$/.test(input.play[i]) && input.numbers.includes(input.play[i]);
+      const hits=input.play.filter((_,i)=>isHit(i)).length;
+      find('#match-count').textContent=`Совпадений — ${hits}`;
+      for(const [attr,values] of [['own',input.numbers],['play',input.play],['prize',input.prizes]]){
+        all(`[data-${attr}]`).forEach((el,i)=>{
+          const prize=attr==='prize', value=values[i];
+          if(el.value!==value)el.value=value;
+          if(prize){
+            el.disabled=recorded||!isHit(i);
+            el.required=isHit(i);
+            el.parentElement.classList.toggle('ic-hit',isHit(i));
+          }else el.disabled=recorded;
+          const valid=prize?/^[1-9][0-9]*$/.test(value):/^[1-9][0-9]$/.test(value);
+          el.setAttribute('aria-invalid',String(!!value&&!valid));
+        });
+      }
+      find('#check-undo').disabled=recorded||!history.length;
+      find('#check-reset').textContent=recorded?'Новый билет':'Очистить';
+    }else if(numberGame){
       all('[data-check-amount]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.checkAmount===input)));
     }else{
       const order=mode==='order';
@@ -162,7 +195,7 @@ export function mountCheck(root,game,onRecord){
     add.textContent=recorded?'Добавлено в журнал':'Добавить в журнал';
   }
   function change(next,at=cursor){
-    if(numberGame?input===next:input.every((v,i)=>v===next[i]))return;
+    if(!match&&(numberGame?input===next:input.every((v,i)=>v===next[i])))return;
     if(history.length===60)history.shift();
     history.push({input,cursor,recorded});
     input=next;cursor=at;recorded=false;
@@ -179,6 +212,20 @@ export function mountCheck(root,game,onRecord){
     change(next,at);
     cursor=at;
   }
+  if(match)card.addEventListener('input',e=>{
+    const el=e.target;
+    if(recorded||el.disabled)return;
+    const key='own' in el.dataset?'numbers':'play' in el.dataset?'play':'prizes';
+    const index=Number(el.dataset.own??el.dataset.play??el.dataset.prize);
+    if(!Number.isInteger(index)||input[key][index]===el.value)return;
+    const next={...input,[key]:input[key].slice()};
+    next[key][index]=el.value;
+    // Не переносим прежний приз на исправленное число или исчезнувшее совпадение.
+    if(key!=='prizes')next.prizes=input.prizes.map((p,i)=>
+      input.play[i]===next.play[i]&&next.numbers.includes(next.play[i])?p:'');
+    change(next);
+    render();
+  });
   card.addEventListener('click',e=>{
     const b=e.target.closest('button');
     if(!b||b.disabled)return;
@@ -187,7 +234,9 @@ export function mountCheck(root,game,onRecord){
       const r=checkTicket(game,input);
       if(!recorded&&known(r)&&onRecord(r.amount)!==false)recorded=true;
     }else if(b.id==='check-reset'){
-      change(empty(),0);cursor=0;selected=0;
+      if(match&&recorded){input=empty();recorded=false;history.length=0;}
+      else change(empty(),0);
+      cursor=0;selected=0;
     }else if(b.id==='check-undo'){
       const prev=history.pop();
       if(prev)({input,cursor,recorded}=prev);

@@ -34,6 +34,21 @@ body[data-game=stolotosevens]{
   --accent:#ffce60;--on-accent:#2f1e05;--soft:#483922;--mast:#163923;
   --shine:#38713f;--highlight:#f7d986;--art:#3c7439;--empty:#708595;--refund:#85befa
 }
+body[data-game=stolotogto]{
+  --bg:#240e13;--panel:#38191e;--ink:#fffaf3;--sub:#eac7be;--line:#704046;
+  --accent:#ffcf81;--on-accent:#461111;--soft:#54272b;--mast:#760e19;
+  --shine:#b72a26;--highlight:#ffe095;--art:#c1241f;--empty:#9c7876;--refund:#ff998c
+}
+body[data-game=stolotogoldseekers]{
+  --bg:#19140d;--panel:#2b2318;--ink:#fff9e9;--sub:#dfcbaa;--line:#665032;
+  --accent:#ffd459;--on-accent:#2f1b02;--soft:#43331f;--mast:#21170e;
+  --shine:#865115;--highlight:#ffdb68;--art:#ad721c;--empty:#94806a;--refund:#e9a33b
+}
+body[data-game=stolotospacewalk]{
+  --bg:#100e2f;--panel:#1f1b48;--ink:#f7f8ff;--sub:#ccc9ef;--line:#4e457c;
+  --accent:#64f2e1;--on-accent:#12113a;--soft:#322c61;--mast:#290c5d;
+  --shine:#5733a0;--highlight:#ffe17a;--art:#227693;--empty:#847db5;--refund:#ffbd53
+}
 body[data-game=stolototear]{
   --bg:#1d1533;--panel:#2c2046;--ink:#fffcf1;--sub:#d6c9e6;--line:#53406c;
   --accent:#ffeb3d;--on-accent:#2f1644;--soft:#41325b;--mast:#30164b;
@@ -48,6 +63,24 @@ body[data-game=stolotothreelemons]{
   --bg:#09241b;--panel:#113529;--ink:#f7ffe8;--sub:#c0ddcd;--line:#396251;
   --accent:#e7f84e;--on-accent:#163817;--soft:#234c38;--mast:#10432b;
   --shine:#327034;--highlight:#f6ee44;--art:#7cb51c;--empty:#719883;--refund:#ffbd66
+}
+[data-theme=light] body[data-game=stolotogto]{
+  --bg:#fff6ef;--ink:#381319;--sub:#735051;--line:#e6c6bd;--accent:#a2141a;--soft:#fce3db;--refund:#c17926
+}
+[data-theme=light] body[data-game=stolotogoldseekers]{
+  --bg:#fff8e7;--ink:#271a10;--sub:#685331;--line:#dfc993;--accent:#784808;--soft:#fff0c6;--refund:#ad6300
+}
+[data-theme=light] body[data-game=stolotospacewalk]{
+  --bg:#f3f3ff;--ink:#211949;--sub:#514d78;--line:#c9c3ec;--accent:#452b99;--soft:#e3e2ff;--refund:#078282
+}
+body[data-game=stolotogto] .ticket-art{
+  background:repeating-radial-gradient(circle at 0 0,#ffda9222 0 12px,transparent 13px 30px),#961d20
+}
+body[data-game=stolotogoldseekers] .ticket-art{
+  background:repeating-linear-gradient(145deg,#ffd47716 0 12px,transparent 13px 37px),linear-gradient(135deg,#925509,#281701)
+}
+body[data-game=stolotospacewalk] .ticket-art{
+  background:radial-gradient(circle,#fffc 1px,transparent 1.5px) 0 0/37px 37px,linear-gradient(165deg,#2d0e59,#3a2081 60%,#039896)
 }
 [data-theme=light] body[data-game=stolototear]{
   --bg:#faf5fe;--ink:#271b3d;--sub:#635475;--line:#d5c9e1;--accent:#5d298b;--soft:#f1e7fa;--refund:#c24b78

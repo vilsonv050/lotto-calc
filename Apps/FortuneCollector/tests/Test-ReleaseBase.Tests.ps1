@@ -171,7 +171,25 @@ try {
         Assert-Guard "Четвёртая тройка не меняет $other" 1 $other 'instant-fourth'
         Remove-Item -LiteralPath (Join-Path $client $other)
     }
-    foreach ($f in ($instantCommon + $fourthGames)) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    Assert-Guard 'Пятая тройка не принимает четвёртую' 1 $fourthGames[0] 'instant-fifth'
+    foreach ($f in $fourthGames) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    $fifthGames = @('Apps/LotteryCalculators/stolotogto.mjs','Apps/LotteryCalculators/stolotogoldseekers-ticket.png',
+        'Apps/LotteryCalculators/stolotospacewalk-preview.png')
+    Set-FixtureFile $client $fifthGames[0] 'gto'
+    Assert-Guard 'ГТО принимает свой профиль' 0 $fifthGames[0] 'gto'
+    Set-FixtureFile $client $fifthGames[1] 'goldseekers'
+    Assert-Guard 'Пятой тройке нужна Звездная экспедиция' 1 'нет изменений игры spacewalk' 'instant-fifth'
+    Set-FixtureFile $client $fifthGames[2] 'spacewalk'
+    Assert-Guard 'Пятая тройка вместе' 0 'для instant-fifth пройдена' 'instant-fifth'
+    Assert-Guard 'Четвёртая тройка не включает пятую' 1 $fifthGames[1] 'instant-fourth'
+    Assert-Guard 'ГТО не принимает другую игру' 1 $fifthGames[2] 'gto'
+    foreach ($other in @('Apps/LotteryCalculators/stolotonewyear-block.mjs','Apps/LotteryCalculators/stolotocolors.mjs',
+            'Apps/LotteryCalculators/stolotogoldenring.mjs','Scripts/DrawArchives/gto/archive.txt','Scripts/DrawArchives/fortune/archive.txt')) {
+        Set-FixtureFile $client $other 'foreign'
+        Assert-Guard "Пятая тройка не меняет $other" 1 $other 'instant-fifth'
+        Remove-Item -LiteralPath (Join-Path $client $other)
+    }
+    foreach ($f in ($instantCommon + $fifthGames)) { Remove-Item -LiteralPath (Join-Path $client $f) }
     $driverBrand = @('Apps/LotteryCalculators/stolotodriver.mjs','Apps/LotteryCalculators/stoloto-loto-ui.mjs')
     $maniaFour = @('Apps/LotteryCalculators/stolotomaniafour-logo.png','Apps/LotteryCalculators/stoloto-alpha-ui.mjs','Apps/LotteryCalculators/stoloto-mania.css')
     $maniaFive = 'Apps/LotteryCalculators/stolotomaniafive.html'

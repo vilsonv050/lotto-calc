@@ -1,3 +1,6 @@
+import gto from './stolotogto.mjs';
+import goldseekers from './stolotogoldseekers.mjs';
+import spacewalk, {mountSpaceBlock} from './stolotospacewalk.mjs';
 import tear from './stolototear.mjs';
 import colors from './stolotocolors.mjs';
 import threelemons from './stolotothreelemons.mjs';
@@ -24,14 +27,17 @@ function chance(p,certain=false) {
   if(p>0.9999)return '>99,99%';
   return fmt(p*100,p<0.0001?6:p<0.01?4:2)+'%';
 }
-const game=[ice,lemons,symbols,golf,newyear,sevens,bowling,postcard,luckday,tear,colors,threelemons].find(g=>'stoloto'+g.key===new URLSearchParams(location.search).get('game'));
+const game=[ice,lemons,symbols,golf,newyear,sevens,bowling,postcard,luckday,tear,colors,threelemons,gto,goldseekers,spacewalk].find(g=>'stoloto'+g.key===new URLSearchParams(location.search).get('game'));
 const issueDate=game?.asOf || '2026-12-18';
 function formatIssueDate(dateStyle){
   return new Date(issueDate+'T00:00:00Z').toLocaleDateString('ru-RU',{dateStyle,timeZone:'UTC'});
 }
 const tearOff=game?.opening==='tear';
-const cover=game && `/stoloto${game.key}-${tearOff?'preview':'ticket'}.png`;
+const cover=game && `/stoloto${game.key}-${tearOff||game.opening==='match'?'preview':'ticket'}.png`;
 const panelRules={
+  gto:'Перенесите пять чисел из верхнего ряда и десять чисел из поля «Игра». Впишите суммы под совпавшими числами. Призы складываются.',
+  goldseekers:'Найдите пять чисел вверху и десять игровых чисел ниже. Для совпадений введите суммы под числами. Призы складываются.',
+  spacewalk:'У каждого билета свои пять чисел и десять игровых ячеек. Выплаты за совпадения складываются. Можно проверить и весь блок из трёх билетов за 300 ₽.',
   tear:'Оторвите боковые части по пунктиру. Найдите сумму в рублях на игровом поле. Если видите «0 РУБ» или «НЕТ ВЫИГРЫША», выберите «Без выигрыша».',
   colors:'Оторвите боковые части билета. Выберите сумму из верхней строки игрового поля. «0 РУБ» и «НЕТ ВЫИГРЫША» означают нулевую выплату.',
   threelemons:'Сотрите слой на лимоне справа и выберите открытую сумму. Если числа нет, отметьте «Без выигрыша». Для этой игры нужен билет за 30 ₽.',
@@ -105,6 +111,7 @@ function seriesView(s) {
     </div><div id="series-summary" aria-live="polite"></div></article>
     <article class="card explanation"><h2>Как читать результат</h2>
       ${game.key==='newyear'?'<p><strong>Единица расчёта — один билет за 250 ₽.</strong> Четыре билета, выбранные случайно из выпуска, и готовый блок за 1 000 ₽ имеют разные условия. По данным «Столото», в каждом блоке есть выигрыш. Он может быть меньше стоимости блока.</p>':''}
+      ${game.key==='spacewalk'?'<p><strong>Здесь считаются отдельные билеты по 100 ₽.</strong> У готового блока за 300 ₽ есть хотя бы одна выплата, которая может быть ниже цены блока. Распределение призов по блокам неизвестно.</p>':''}
       <p>Модель предполагает случайную выборку разных билетов из полного выпуска. Для соседних билетов из одной пачки вероятность может отличаться. Состав оставшихся билетов неизвестен.</p>
       <p>Даже один билет с выплатой выше цены может не покрыть стоимость серии. Средняя выплата показывает результат по множеству подобных серий. Сумма на ваших билетах может быть другой.</p></article>`;
   const input=$('series-count'), box=$('series-summary');
@@ -136,6 +143,12 @@ function helpView(s){
   $('help').innerHTML=`<article class="card explanation">
     <h2>О лотерее «${game.title}»</h2>
     <p>${panelRules[game.key]} Для проверки используйте билет с той же ценой и таблицей призов.${game.opening?'':' Если встречаются сразу несколько выигрышных сочетаний, уточните результат у оператора.'}</p>
+    ${game.opening==='match'?`<div class="opened-ticket">
+      <img src="/stoloto${game.key}-ticket.png" alt="Открытый образец «${game.title}»">
+      <div><h3>Как складывать выплаты</h3>
+      <p>Число из поля «Игра» должно совпасть с одним из ваших пяти чисел. Учитывайте сумму под каждой совпавшей ячейкой один раз. Например, две выплаты по 500 ₽ дают 1 000 ₽ за билет.</p>
+      <p>Введите двузначные числа от 10 до 99. Если разметка или итоговая сумма отличаются от карточки выпуска, уточните результат у оператора.</p></div></div>`:''}
+    ${game.key==='spacewalk'?'<h3>Блок за 300 ₽</h3><p>Проверьте три билета по очереди, затем выберите их выплаты в разделе «Проверить блок из 3 билетов». Записать результаты можно по одному или всем блоком. Учитывайте каждый билет только один раз. «Столото» указывает, что выигрыш есть в каждом блоке. Для возврата цены общая выплата должна быть не меньше 300 ₽.</p>':''}
     ${tearOff?`<div class="opened-ticket">
       <img src="/stoloto${game.key}-ticket.png" alt="Внутренняя сторона билета «${game.title}» с надписью «0 РУБ» и «НЕТ ВЫИГРЫША»">
       <div><h3>Где указана сумма</h3><p>На образце в верхней строке указано «0 РУБ». В этом случае выплата равна нулю. Буквы и цифры в нижней строке — служебный код. Для расчёта он не нужен.</p></div>
@@ -190,6 +203,7 @@ function start() {
     if(!ok)notice('Не удалось сохранить результат. Проверьте сообщение в журнале.');
     return ok;
   });
+  if(game.key==='spacewalk')mountSpaceBlock($('check'),game,journal);
   if(game.key==='newyear')mountBlock($('check'),game,journal);
   document.body.dataset.ready='yes';
 }

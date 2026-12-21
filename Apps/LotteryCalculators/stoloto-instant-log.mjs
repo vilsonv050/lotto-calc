@@ -1,3 +1,4 @@
+import {checkSpaceBlock} from './stolotospacewalk.mjs';
 import {checkBlock} from './stolotonewyear-block.mjs';
 
 // The journal holds only the local purchase date, ticket cost and actual payout.
@@ -78,7 +79,7 @@ const layout = `
   </div>`;
 
 export function mountLog(root, game) {
-  if (!['ice','lemons','symbols','golf','newyear','sevens','bowling','postcard','luckday','tear','colors','threelemons'].includes(game.key) || !rubles(game.price) || !game.price) {
+  if (!['ice','lemons','symbols','golf','newyear','sevens','bowling','postcard','luckday','tear','colors','threelemons','gto','goldseekers','spacewalk'].includes(game.key) || !rubles(game.price) || !game.price) {
     throw new TypeError('Неизвестная игра или цена билета.');
   }
   const key = 'fc.stoloto.'+game.key+'.v1.journal';
@@ -211,10 +212,11 @@ export function mountLog(root, game) {
     return save([...entries,{date:when,price:game.price,amount:value}],'Билет добавлен. Выплата '+money(value)+'.',true);
   }
   function recordBlock(values) {
-    if (signal.aborted || checkBlock(game,values).status !== 'ready' || !refresh()) return false;
+    const validate = game.key === 'spacewalk' ? checkSpaceBlock : checkBlock;
+    if (signal.aborted || validate(game,values).status !== 'ready' || !refresh()) return false;
     const date=day();
     const tickets=values.map(amount => ({date,price:game.price,amount}));
-    return save([...entries,...tickets],'В журнал добавлены четыре билета из блока.',true);
+    return save([...entries,...tickets],game.key === 'spacewalk' ? 'В журнал добавлены три билета из блока.' : 'В журнал добавлены четыре билета из блока.',true);
   }
   listen(get('form'),'submit',event => {
     event.preventDefault();
