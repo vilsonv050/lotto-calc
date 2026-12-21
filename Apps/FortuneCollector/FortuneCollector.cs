@@ -43,7 +43,7 @@ internal static class FortuneCollector
             args[0] == "--verify-auto" || args[0] == "--verify-lottery-calculators" ||
             args[0] == "--verify-lottery-live" || args[0] == "--verify-eights" || args[0] == "--verify-eights-live" ||
             args[0] == "--verify-online-watch" || args[0] == "--verify-stoloto" ||
-            args[0] == "--verify-instant" ||
+            args[0] == "--verify-instant" || args[0] == "--verify-bonus" ||
             args[0] == "--verify-stoloto-live") && Path.IsPathRooted(args[1]);
         Guid updateRequest = Guid.Empty;
         bool startedByUpdater = args.Length == 2 && args[0] == "--update-start"
@@ -236,7 +236,7 @@ internal sealed class CollectorWindow : Form
         }
         foreach (var key in keys)
         {
-            if (verifyMode == "--verify-instant") continue;
+            if (verifyMode == "--verify-instant" || verifyMode == "--verify-bonus") continue;
             if (verifyMode != null && verifyMode.StartsWith("--verify-stoloto", StringComparison.Ordinal)) continue;
             if (verifyMode != null && verifyMode != "--verify-online-watch" &&
                 verifyMode.StartsWith("--verify-eights", StringComparison.Ordinal) != LotteryCalculatorWindow.IsEight(key)) continue;
@@ -273,7 +273,7 @@ internal sealed class CollectorWindow : Form
                 return;
             }
             if (verifyMode == "--verify-stoloto" || verifyMode == "--verify-stoloto-live" ||
-                verifyMode == "--verify-instant" ||
+                verifyMode == "--verify-instant" || verifyMode == "--verify-bonus" ||
                 verifyMode == "--verify-lottery-calculators" || verifyMode == "--verify-lottery-live" ||
                 verifyMode == "--verify-eights" || verifyMode == "--verify-eights-live")
             {
@@ -359,6 +359,18 @@ internal sealed class CollectorWindow : Form
             });
         }
         menu.Items.Add(instant);
+        var bonus = new ToolStripMenuItem("Бонусные игры");
+        foreach (var key in LotteryCalculatorWindow.BonusKeys)
+        {
+            string game = key;
+            string title = LotteryCalculatorWindow.GameTitle(game);
+            bonus.DropDownItems.Add(title, null, async (sender, args) =>
+            {
+                try { await OpenLotteryWindowAsync(game, false); }
+                catch (Exception error) { ShowLotteryError(title, error); }
+            });
+        }
+        menu.Items.Add(bonus);
         foreach (var state in profiles)
         {
             var item = new ToolStripMenuItem(state.Profile.Name);
@@ -713,7 +725,7 @@ internal sealed class CollectorWindow : Form
         {
             window.Show();
             await window.StartAsync(calculatorEnvironment, design);
-            if (!LotteryCalculatorWindow.IsInstant(game))
+            if (!LotteryCalculatorWindow.IsOffline(game))
                 await PublishWindowStatusAsync(game, lotteryLive[game], false);
             return window;
         }
@@ -770,6 +782,7 @@ internal sealed class CollectorWindow : Form
         var games = new List<string>(lotteryLive.Keys);
         if (verifyMode == "--verify-instant" || verifyMode == "--verify-stoloto")
             games.AddRange(LotteryCalculatorWindow.InstantKeys);
+        if (verifyMode == "--verify-bonus") games.AddRange(LotteryCalculatorWindow.BonusKeys);
         foreach (var game in games)
         {
             var window = await OpenLotteryWindowAsync(game, true);

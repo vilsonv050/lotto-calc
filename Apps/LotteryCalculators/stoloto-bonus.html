@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Бонусные игры · FortuneCollector</title>
+  <link rel="stylesheet" href="/stoloto-bonus.css">
+  <script type="module" src="/stoloto-bonus-ui.mjs"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap mast">
+      <img class="game-logo" width="86" height="86" alt="">
+      <div class="identity"><small>Бонусные игры</small><h1 id="game-title">Калькулятор</h1></div>
+      <div class="operator"><img src="/stoloto-logo.svg" alt="Столото"><small>FortuneCollector</small></div>
+    </div>
+  </header>
+  <div class="tabs"><div class="wrap rail">
+    <nav aria-label="Разделы калькулятора">
+      <button id="tab-analysis" data-tab="analysis" aria-current="page">Анализ</button>
+      <button id="tab-journal" data-tab="journal">Журнал <span id="entries">0</span></button>
+      <button id="tab-help" data-tab="help">Справка</button>
+    </nav>
+    <button id="theme" aria-label="Сменить тему"></button>
+  </div></div>
+  <main class="wrap">
+    <p class="notice warn" id="storage-warning" role="alert" hidden></p>
+    <section id="workspace" aria-labelledby="tab-analysis"></section>
+    <section id="journal" aria-labelledby="tab-journal" hidden></section>
+    <section id="help" aria-labelledby="tab-help" hidden>
+      <article class="panel guide">
+        <h2 id="help-title"></h2>
+        <p id="help-method"></p><p id="help-limit"></p>
+        <h3>Как вести журнал</h3>
+        <p>После партии внесите фактические списания и начисления в бонусах. Укажите ноль, если начисления не было. Запись о собранном пазле добавляйте отдельно после получения награды. Не учитывайте одну награду дважды.</p>
+        <p>Черновик расчёта и журнал хранятся на этом компьютере отдельно для каждой игры. Калькулятор не подключается к личному кабинету и не отправляет ходы. Перепроверьте условия в игре перед расчётом.</p>
+        <a id="operator-link" target="_blank" rel="noopener noreferrer">Открыть игру на сайте «Столото» ↗</a>
+        <p class="muted">Сайт может запросить вход. Участие с 18 лет.</p>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

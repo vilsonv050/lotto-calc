@@ -226,6 +226,26 @@ try {
         Remove-Item -LiteralPath (Join-Path $client $other)
     }
     foreach ($f in ($designCommon + $designGames)) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    $bonusGames = @('Apps/LotteryCalculators/stolotobonusmines.mjs','Apps/LotteryCalculators/stolotobonusbarrels-logo.png',
+        'Apps/LotteryCalculators/stolotobonusplinko.test.mjs')
+    $bonusCommon = @('Apps/LotteryCalculators/stoloto-bonus.html','Apps/LotteryCalculators/stoloto-bonus.css',
+        'Apps/LotteryCalculators/stoloto-bonus-ui.mjs','Apps/LotteryCalculators/stoloto-bonus-log.mjs')
+    foreach ($f in $bonusCommon) { Set-FixtureFile $client $f 'shared' }
+    Set-FixtureFile $client $bonusGames[0] 'mines'
+    Assert-Guard 'Сапёр и общие файлы бонусных игр' 0 $bonusGames[0] 'mines'
+    Set-FixtureFile $client $bonusGames[1] 'barrels'
+    Assert-Guard 'Сапёр не включает бочонки' 1 $bonusGames[1] 'mines'
+    Assert-Guard 'Бонусной тройке нужен Плинко' 1 'нет изменений игры plinko' 'bonus-trio'
+    Set-FixtureFile $client $bonusGames[2] 'plinko'
+    Assert-Guard 'Три бонусных игры' 0 'для bonus-trio пройдена' 'bonus-trio'
+    Assert-Guard 'Моментальные игры не включают бонусные' 1 $bonusGames[1] 'instant-sixth'
+    foreach ($other in @('Apps/LotteryCalculators/stoloto-instant-ui.mjs','Apps/LotteryCalculators/stolotorussian.mjs',
+            'Apps/LotteryCalculators/stolotogto.mjs','Scripts/DrawArchives/fortune/archive.txt')) {
+        Set-FixtureFile $client $other 'foreign'
+        Assert-Guard "Бонусные игры не меняют $other" 1 $other 'bonus-trio'
+        Remove-Item -LiteralPath (Join-Path $client $other)
+    }
+    foreach ($f in ($bonusCommon + $bonusGames)) { Remove-Item -LiteralPath (Join-Path $client $f) }
     $driverBrand = @('Apps/LotteryCalculators/stolotodriver.mjs','Apps/LotteryCalculators/stoloto-loto-ui.mjs')
     $maniaFour = @('Apps/LotteryCalculators/stolotomaniafour-logo.png','Apps/LotteryCalculators/stoloto-alpha-ui.mjs','Apps/LotteryCalculators/stoloto-mania.css')
     $maniaFive = 'Apps/LotteryCalculators/stolotomaniafive.html'
