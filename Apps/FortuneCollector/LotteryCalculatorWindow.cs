@@ -135,6 +135,9 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotochange-logo.png", "image/png" },
         { "/stolotoexpress-logo.png", "image/png" },
         { "/stolotorussian-logo.png", "image/png" },
+        { "/stolotorussian-milliard-logo.svg", "image/svg+xml" },
+        { "/stolotorussian-milliard.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotorussian-milliard.css", "text/css; charset=utf-8" },
         { "/stolotohome-logo.png", "image/png" },
         { "/stolotoshoe-logo.png", "image/png" },
         { "/stolotograb-logo.png", "image/png" },
@@ -392,19 +395,61 @@ internal sealed class LotteryCalculatorWindow : Form
     internal static bool IsEight(string key) { return Array.IndexOf(Eights, key) >= 0; }
     internal static string GameTitle(string key) { return Titles[key]; }
 
+    internal static string DefaultDesign(string key)
+    {
+        return key == "stolotorussian" ? "russian" : key == "stolotocombo" ? "sweet" :
+            key == "stolotochallenge" ? "challenge" : null;
+    }
+
+    internal static string DesignTitle(string key, string design)
+    {
+        if (design == DefaultDesign(key)) return GameTitle(key);
+        if (key == "stolotorussian" && design == "milliard") return "Новогодний Миллиард";
+        if (key == "stolotocombo" && design == "crazy") return "Безумное комбо";
+        if (key == "stolotochallenge" && design == "simple") return "Проще, чем дважды два";
+        throw new ArgumentOutOfRangeException("design");
+    }
+
+    private string requestedDesign;
+    private int designRevision;
+
+    internal async Task SelectDesignAsync(string design)
+    {
+        if (IsDisposed || lifetime.IsCancellationRequested) return;
+        DesignTitle(game, design);
+        requestedDesign = design;
+        int revision = ++designRevision;
+        // StartAsync applies the most recent click if the page is still loading.
+        if (!ready.Task.IsCompleted || view.CoreWebView2 == null) return;
+        var encoded = WebViewConfiguration.CreateSerializer().Serialize(design);
+        string result = await WebViewConfiguration.WithTimeout(view.CoreWebView2.ExecuteScriptAsync(
+            "window.fortuneDesign && window.fortuneDesign(" + encoded + ")"), TimeSpan.FromSeconds(10), lifetime.Token);
+        if (revision == designRevision && !IsDisposed && result != "true")
+            throw new InvalidOperationException("Не удалось сменить оформление калькулятора.");
+    }
+
     private static string DocumentPath(string key)
     {
         if (IsInstant(key)) return "/stoloto-instant.html?game=" + key;
         return IsEight(key) ? "/eights.html?game=" + key : "/" + key + ".html";
     }
 
-    internal async Task StartAsync(Task<CoreWebView2Environment> environment)
+    internal async Task StartAsync(Task<CoreWebView2Environment> environment, string design = null)
     {
+        requestedDesign = design;
         var engine = await WebViewConfiguration.WithTimeout(environment, TimeSpan.FromSeconds(45), lifetime.Token);
         await view.EnsureCoreWebView2Async(engine);
         lifetime.Token.ThrowIfCancellationRequested();
         var core = view.CoreWebView2;
         WebViewConfiguration.Configure(core);
+        if (DefaultDesign(game) != null)
+        {
+            core.DocumentTitleChanged += (sender, args) =>
+            {
+                if (!IsDisposed && !String.IsNullOrWhiteSpace(core.DocumentTitle))
+                    Text = core.DocumentTitle;
+            };
+        }
         core.NavigationStarting += NavigationStarting;
         core.NewWindowRequested += OpenOperatorPage;
         core.NavigationCompleted += (sender, args) =>
@@ -417,6 +462,7 @@ internal sealed class LotteryCalculatorWindow : Form
         core.WebResourceRequested += HandleRequest;
         core.Navigate("https://" + Host + DocumentPath(game));
         await WebViewConfiguration.WithTimeout(ready.Task, TimeSpan.FromSeconds(45), lifetime.Token);
+        if (requestedDesign != null) await SelectDesignAsync(requestedDesign);
     }
 
     private static bool IsLocal(Uri uri)
@@ -505,6 +551,7 @@ internal sealed class LotteryCalculatorWindow : Form
                 uri.AbsolutePath == "/" + slug + "/rules") official = true;
             if (game == "stolotomini" && uri.Host == "www.stoloto.ru" &&
                 uri.AbsolutePath == "/press/news/2026/10/26/menishe-kategoriy-vyigryshey-v-sportloto-4-iz-20-mini") official = true;
+            if (game == "stolotorussian" && uri.Host == "milliard.stoloto.ru" && uri.AbsolutePath == "/") official = true;
             if (uri.Query.Length != 0 || !(official || source)) return;
         }
         else if (uri.Host != "nloto.ru" || !IsOperatorLotteryPage(uri.AbsolutePath, "/lottery/" + archive.GetSlug(game))) return;

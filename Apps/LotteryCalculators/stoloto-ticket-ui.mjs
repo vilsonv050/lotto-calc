@@ -399,4 +399,13 @@ export function mountTicket({variant,gameTitle,code,sampleId,compare},math) {
     draws=rows;index=new Map(rows.map(d=>[d.id,d]));cachedTest=null;
     render();
   });
+  // A tray selection must not discard a draft or change the stored manual preference.
+  if(variant==='combo')return value=>{
+    if(value!=='sweet'&&value!=='crazy')return false;
+    if(document.body.dataset.design!==value){
+      setDesign(value);
+      if(tab==='help')render();
+    }
+    return true;
+  };
 }

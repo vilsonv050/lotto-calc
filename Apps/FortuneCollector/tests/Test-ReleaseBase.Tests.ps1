@@ -208,6 +208,24 @@ try {
         Remove-Item -LiteralPath (Join-Path $client $other)
     }
     foreach ($f in ($instantCommon + $sixthGames)) { Remove-Item -LiteralPath (Join-Path $client $f) }
+    $designGames = @('Apps/LotteryCalculators/stolotorussian.mjs','Apps/LotteryCalculators/stolotocombo.mjs',
+        'Apps/LotteryCalculators/stolotochallenge.mjs')
+    $designCommon = @('Apps/LotteryCalculators/stoloto-loto-ui.mjs','Apps/LotteryCalculators/stoloto-ticket-ui.mjs',
+        'Apps/LotteryCalculators/stoloto-hunt-ui.mjs','Apps/FortuneCollector/FortuneCollector.cs')
+    Set-FixtureFile $client $designGames[0] 'milliard'
+    Set-FixtureFile $client $designGames[1] 'crazy'
+    Assert-Guard 'Три входа требуют Проще, чем дважды два' 1 'нет изменений игры oxota-vyzov' 'design-trio'
+    Set-FixtureFile $client $designGames[2] 'simple'
+    foreach ($f in $designCommon) { Set-FixtureFile $client $f 'common' }
+    Assert-Guard 'Три дополнительных входа с общими окнами' 0 'для design-trio пройдена' 'design-trio'
+    Assert-Guard 'Моментальные игры не включают тиражные' 1 $designGames[0] 'instant-sixth'
+    foreach ($other in @('Apps/LotteryCalculators/stolotopattern.mjs','Apps/LotteryCalculators/stolotohunt.mjs',
+            'Apps/LotteryCalculators/stolotohome.mjs','Scripts/DrawArchives/fortune/archive.txt')) {
+        Set-FixtureFile $client $other 'foreign'
+        Assert-Guard "Три входа не меняют $other" 1 $other 'design-trio'
+        Remove-Item -LiteralPath (Join-Path $client $other)
+    }
+    foreach ($f in ($designCommon + $designGames)) { Remove-Item -LiteralPath (Join-Path $client $f) }
     $driverBrand = @('Apps/LotteryCalculators/stolotodriver.mjs','Apps/LotteryCalculators/stoloto-loto-ui.mjs')
     $maniaFour = @('Apps/LotteryCalculators/stolotomaniafour-logo.png','Apps/LotteryCalculators/stoloto-alpha-ui.mjs','Apps/LotteryCalculators/stoloto-mania.css')
     $maniaFive = 'Apps/LotteryCalculators/stolotomaniafive.html'

@@ -1,0 +1,35 @@
+body[data-design=milliard]{
+ --marque:#721522;--header-ink:#fff1d3;--header-edge:#b66a52;--bar:#36111b;
+ --tab-hover:#612431;--violet:#ffdc92;--violet-hot:#ffebb9;--button-text:#35160e;
+ --blue:#ffdb98;--link:#ffdb98;--status:#ffdb98;--ticket-red:#a51d28
+}
+[data-theme=light] body[data-design=milliard]{--blue:#84202c;--link:#85222c;--status:#85222c}
+body[data-design=milliard] header{background:linear-gradient(110deg,#571222,#8b1825 64%,#5d1121)}
+[data-loto=russian] body[data-design=milliard] .mast h1{width:clamp(145px,20vw,255px);overflow:visible}
+[data-loto=russian] body[data-design=milliard] .mast .game-logo{display:block;width:100%;max-width:255px;height:auto}
+body[data-design=milliard] .operator-logo{filter:brightness(0) invert(1)}
+body[data-design=milliard] #system-summary{display:none}
+#milliard-panel:not([hidden]){
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,30%);gap:16px 28px;align-items:center;
+ margin:5px 0 18px;padding:20px 24px;color:#fff7e7;border-radius:18px;border:1px solid #ac7050;
+ background:radial-gradient(ellipse at 83% 5%,#af492855,transparent 48%),linear-gradient(120deg,#44111e,#7b1a28)
+}
+#milliard-panel .m-edition{color:#ffe39d;font-size:13px;font-weight:650;letter-spacing:.03em}
+#milliard-panel h2{margin:5px 0 0;font-size:clamp(21px,2.2vw,30px);color:#fff7e7}
+#milliard-panel p{color:#fff3e2;margin:6px 0;line-height:1.5}
+#milliard-panel .m-actions,#milliard-panel .m-budget>div{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#milliard-panel .m-actions{margin-top:13px;font-size:13px}
+#milliard-panel button{background:#ffdf9b;border:1px solid #ffdf9b;color:#43111b}
+#milliard-panel button:disabled{background:#591421;border-color:#be8275;color:#efd5cd;opacity:1}
+#milliard-panel .m-budget{border:1px solid #e5bd7b77;background:#370f1a77;padding:15px;border-radius:14px}
+#milliard-panel label,#milliard-panel small{color:#fff0dc;font-size:14px}
+#milliard-count{background:#fff8ed;border:1px solid #ffda91;color:#401624;padding:8px;width:94px;font-size:17px}
+#milliard-panel .m-budget>div{margin:8px 0}
+#milliard-cost{color:#ffdf9b;font-weight:750;font-size:20px;overflow-wrap:anywhere}
+#milliard-panel details{grid-column:1/-1;border-top:1px solid #f5d49655;padding-top:12px;font-size:14px}
+#milliard-panel summary,#milliard-panel a{cursor:pointer;color:#ffe2a5;font-weight:600}
+#milliard-panel :focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:760px){
+ #milliard-panel:not([hidden]){grid-template-columns:1fr;padding:16px;gap:12px}
+ #milliard-panel .m-budget{padding:12px}
+}

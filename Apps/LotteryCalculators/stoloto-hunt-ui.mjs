@@ -430,4 +430,13 @@ export function mountHunt({variant,gameTitle,code},math) {
     draws=rows;index=new Map(rows.map(d=>[d.id,d]));cachedTest=null;
     render();
   });
+  // A tray selection must not discard a draft or change the stored manual preference.
+  if(variant==='challenge')return value=>{
+    if(value!=='challenge'&&value!=='simple')return false;
+    if(document.body.dataset.design!==value){
+      setDesign(value);
+      if(tab==='help')render();
+    }
+    return true;
+  };
 }

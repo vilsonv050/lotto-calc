@@ -343,6 +343,10 @@ internal sealed class CollectorWindow : Form
         menu.Items.Add(nloto);
         menu.Items.Add(stoloto);
         foreach (var key in LotteryCalculatorWindow.StolotoKeys) stoloto.DropDownItems.Add(CreateLotteryMenu(key));
+        // Alternate entries share the original archive, live state and calculator window.
+        stoloto.DropDownItems.Add(CreateLotteryMenu("stolotorussian", "milliard"));
+        stoloto.DropDownItems.Add(CreateLotteryMenu("stolotocombo", "crazy"));
+        stoloto.DropDownItems.Add(CreateLotteryMenu("stolotochallenge", "simple"));
         var instant = new ToolStripMenuItem("Моментальные лотереи");
         foreach (var key in LotteryCalculatorWindow.InstantKeys)
         {
@@ -408,9 +412,10 @@ internal sealed class CollectorWindow : Form
         tray.DoubleClick += async (sender, args) => await ShowCalculatorAsync(profiles[0]);
     }
 
-    private ToolStripMenuItem CreateLotteryMenu(string game)
+    private ToolStripMenuItem CreateLotteryMenu(string game, string design = null)
     {
-        var title = LotteryCalculatorWindow.GameTitle(game);
+        design = design ?? LotteryCalculatorWindow.DefaultDesign(game);
+        var title = LotteryCalculatorWindow.DesignTitle(game, design);
         var item = new ToolStripMenuItem(title);
         var liveState = lotteryLive[game];
         var statusItem = new ToolStripMenuItem("Подготовка архива…") { Enabled = false };
@@ -418,7 +423,7 @@ internal sealed class CollectorWindow : Form
         item.DropDownItems.Add(statusItem);
         item.DropDownItems.Add("Открыть калькулятор", null, async (sender, args) =>
         {
-            try { await OpenLotteryWindowAsync(game, false); }
+            try { await OpenLotteryWindowAsync(game, false, design); }
             catch (Exception error) { ShowLotteryError(title, error); }
         });
         var toggle = new ToolStripMenuItem("Автообновление архива") { Checked = liveState.Enabled };
@@ -426,6 +431,9 @@ internal sealed class CollectorWindow : Form
         if (liveState.Game == "stolotohome") toggle.ToolTipText = "Общий архив «Жилищной лотереи» и «Драйвера удачи»";
         if (liveState.Game == "stolotoalfa") toggle.ToolTipText = "Общий архив «4×20 Альфа» и «Альфа-Мании 4×20»";
         if (liveState.Game == "stolotolite") toggle.ToolTipText = "Общий архив «5×36» и «Альфа-Мании 5×36»";
+        if (game == "stolotorussian") toggle.ToolTipText = "Общий архив «Русского лото» и «Новогоднего Миллиарда»";
+        if (game == "stolotocombo") toggle.ToolTipText = "Общий архив «Остатки сладки» и «Безумного комбо»";
+        if (game == "stolotochallenge") toggle.ToolTipText = "Общий архив «Охоты. Вызов» и «Проще, чем дважды два»";
         toggle.Click += async (sender, args) => await ToggleLotteryUpdatesAsync(liveState);
         liveState.ToggleItems.Add(toggle);
         item.DropDownItems.Add(toggle);
@@ -679,13 +687,14 @@ internal sealed class CollectorWindow : Form
         MessageBox.Show(error.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
 
-    private async Task<LotteryCalculatorWindow> OpenLotteryWindowAsync(string game, bool verification)
+    private async Task<LotteryCalculatorWindow> OpenLotteryWindowAsync(string game, bool verification, string design = null)
     {
         LotteryCalculatorWindow window;
         if (lotteryWindows.TryGetValue(game, out window))
         {
             window.WindowState = FormWindowState.Normal;
             window.Activate();
+            if (design != null) await window.SelectDesignAsync(design);
             return window;
         }
         if (calculatorEnvironment == null || calculatorEnvironment.IsFaulted || calculatorEnvironment.IsCanceled)
@@ -703,7 +712,7 @@ internal sealed class CollectorWindow : Form
         try
         {
             window.Show();
-            await window.StartAsync(calculatorEnvironment);
+            await window.StartAsync(calculatorEnvironment, design);
             if (!LotteryCalculatorWindow.IsInstant(game))
                 await PublishWindowStatusAsync(game, lotteryLive[game], false);
             return window;

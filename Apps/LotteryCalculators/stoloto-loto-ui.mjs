@@ -3,7 +3,7 @@ import { $,money,n,percent,pretty,chance,pauses,escapeHtml,table,choice,countTex
 import { METHODS,LINES,positions,column,quote,analyze,forecast,backtest,historical,
   validTicket,sampleTicket,outcome,probabilities,ticketProbability } from './stoloto-loto-math.mjs';
 
-export function startLoto({game,kind,code,name,storageKey=kind,ticketAnalysis}){
+export function startLoto({game,kind,code,name,storageKey=kind,ticketAnalysis,mountEvent}){
 const {read,persist}=storage('fc.stoloto.'+storageKey+'.v1.');
 const home=kind==='home';
 const special=home?'Две любые строки на 10-м ходу':'Одно из полей на 15-м ходу';
@@ -27,6 +27,29 @@ let draws=[],index=new Map(),sample=[],stats,tab='stats',statKey='',cached=null,
 let method='frequent',windowSize=50,active=sets[0]?.slice()||empty(),query='',roundFilter='',moveFilter=0,page=0,openId=null,step=0;
 let expanded=null,tickets=1,series=1,targetMove=86,paste='',pasteOpen=false,matchedKey='',matchedStats;
 const nextId=()=>draws.at(-1).id+1;
+let regularHorizon=horizon;
+const event=mountEvent?.({
+  onSwitch(enabled){
+    if(enabled)regularHorizon=horizon;
+    horizon=enabled?1:regularHorizon;
+    $('horizon').value=horizon;
+    document.querySelector('.ahead').hidden=enabled;
+    if(['stats','forecast','help'].includes(tab))render();
+  },
+  openResult(){
+    const draw=index.get(event.id);
+    if(!draw)return;
+    $('period').value='all';
+    resetQuery();
+    query=String(event.id);
+    changeTab('archive');
+    openId=event.id;
+    step=draw.numbers.length;
+    render();
+    $('archive-rows')?.scrollIntoView({block:'nearest'});
+  }
+});
+const festive=()=>event?.active()??false;
 function changeTab(next){
   tab=next;message('');render();window.scrollTo(0,0);
 }
@@ -101,6 +124,10 @@ function analysisView(){
     <p class="sub">Среднее по длинам розыгрышей периода — ${rate(stats.meanTicket)}. Это расчёт для случайного порядка при заданном числе ходов. Он не определяет, на каком ходу выиграет первый участник.</p></section>`;
 }
 function forecastView(){
+  if(festive()&&event.state()!=='upcoming'){
+    return `<section class="panel"><h2>Тираж № ${event.id}</h2>
+      <p>${event.state()==='result'?'Результат загружен. Откройте ходы тиража в верхней панели и сравните с билетом.':'Прогноз для этого тиража закрыт. Обновите архив для проверки результата.'}</p></section>`;
+  }
   if(!cached||cached.window!==windowSize){
     const args={window:windowSize};cached={window:windowSize,pred:forecast(sample,args),test:backtest(sample,args)};
   }
@@ -109,7 +136,8 @@ function forecastView(){
     const sc=test[m];
     return `<tr class="${m===method?'active':''}"><td><button class="link" data-method="${m}">${titles[m]}</button></td><td>${n(sc.lines)}</td><td>${n(sc.fields)}</td><td>${n(sc.hits)}</td><td>${percent(sc.rate)}</td><td>${n(sc.expected)}</td><td>${money(sc.cost)}</td></tr>`;
   }).join('');
-  return `<div class="x-grid balance"><section class="panel"><div class="head"><h2>${past?'Исторический расчёт':'Прогноз'} № ${ids({start:d.id+1,horizon})}</h2></div>
+  return `<div class="x-grid balance"><section class="panel"><div class="head"><h2>${past?'Исторический расчёт':'Прогноз'} № ${ids({start:festive()&&!past?event.id:d.id+1,horizon})}</h2></div>
+    ${festive()&&!past?`<p class="sub">Для специального тиража № ${event.id} использованы данные по № ${d.id} включительно. В журнал попадёт только праздничный тираж.</p>`:''}
     <div class="x-flex"><label>Метод <select id="method">${choice(Object.entries(titles),method)}</select></label>
     <label>История <select id="window-size">${choice([10,20,30,50,100,200,500].map(v=>[v,countText(v)]),windowSize)}</select></label></div>
     ${pick?board(pick,[],'prediction'):`<p class="notice x-gap">Нужны ${countText(windowSize)} подряд. В конце периода доступно ${pred.available}.</p>`}
@@ -130,8 +158,9 @@ function forecastView(){
     <p class="sub">Для каждого столбца сравниваем числа из своего диапазона. Первыми ставим частые, редкие или дольше всего не выпадавшие. При равенстве идёт меньшее число.</p></section>`;
 }
 function saveForecast(){
+  if(festive()&&event.state()!=='upcoming'){render();return;}
   if(!cached?.pred.ready||sample.at(-1).id+1!==nextId())return;
-  const row={numbers:cached.pred[method].slice(),method,window:windowSize,horizon,start:nextId(),created:Date.now()};
+  const row={numbers:cached.pred[method].slice(),method,window:windowSize,horizon,start:festive()?event.id:nextId(),created:Date.now()};
   if(journal.some(x=>x.start===row.start&&x.horizon===horizon&&x.method===method&&x.window===windowSize&&equal(x.numbers,row.numbers))){
     changeTab('log');message('Такой прогноз уже есть. Сохранили исходную дату.');return;
   }
@@ -271,7 +300,7 @@ function archiveView(){
     <div class="x-flex"><button data-page="-1" ${page?'':'disabled'}>Назад</button><span>${page+1} из ${pages}</span><button data-page="1" ${page+1<pages?'':'disabled'}>Далее</button></div></section>`;
 }
 function help(){
-  return `<section class="panel x-note"><h2>Как проверить билет «${name}»</h2>
+  return `<section class="panel x-note"><h2>Как проверить билет «${festive()?'Новогодний Миллиард':name}»</h2>
     <h3>1. Перенесите числа по строкам</h3><p>В продаже готовые билеты. Откройте «Мои билеты» и введите 30 разных чисел от 1 до 90. Сначала три строки по пять чисел верхнего поля, затем три строки нижнего. Пропускайте пустые места. Перенос числа из одной строки в другую может изменить результат.</p>
     <h3>2. Проследите за ходами</h3><p>В «Архиве» нажмите на номер тиража. Двигайте ползунок, чтобы увидеть выпавшие числа и закрытые строки. У каждого розыгрыша своя длина. В начале страницы показаны числа, которые не выпали в последнем тираже.</p>
     <h3>3. Сравните с границами туров</h3><p>В первом туре нужно раньше других закрыть любую горизонтальную строку из пяти чисел. Во втором — одно поле целиком, верхнее или нижнее. В третьем и следующих турах — весь билет. В таблицах показан первый ход закрытия. Для сравнения с итогом тура учитывается точное совпадение с его последним ходом.</p>
@@ -360,7 +389,7 @@ document.addEventListener('change',e=>{
   switch(el.id){
     case 'period':if(['ids','dates'].includes(v)&&draws.length)initRange(draws);page=0;break;
     case 'from':case 'to':page=0;break;
-    case 'horizon':horizon=clamp(v,1,1000);el.value=horizon;break;
+    case 'horizon':horizon=festive()?1:clamp(v,1,1000);el.value=horizon;break;
     case 'sort':sort=v;break;
     case 'method':method=v;break;
     case 'window-size':windowSize=+v;break;
@@ -381,6 +410,7 @@ startArchive(game,(rows,checked,changed)=>{
   }
   if(!changed)return;
   draws=rows;index=new Map(rows.map(d=>[d.id,d]));statKey='';cached=null;
+  event?.update(draws,index);
   render();
 });
 }
