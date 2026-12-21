@@ -1,13 +1,13 @@
 {
-  "version": "1.3.26",
+  "version": "1.3.27",
   "setup": {
-    "url": "https://github.com/vilsonv050/lotto-calc/releases/download/fortune-collector-v1.3.26/Setup.exe",
-    "size": 22203392,
-    "sha256": "A45F73AA9BCBC6D4AC9D4A110E5606114F876F38E820543742403372E7D13059"
+    "url": "https://github.com/vilsonv050/lotto-calc/releases/download/fortune-collector-v1.3.27/Setup.exe",
+    "size": 25135616,
+    "sha256": "1205E9146205322A5520800C1FDE3DB602B1A948CC25D34E9911551854904B37"
   },
   "update": {
-    "url": "https://github.com/vilsonv050/lotto-calc/releases/download/fortune-collector-v1.3.26/FortuneCollector-update.zip",
-    "size": 22014416,
-    "sha256": "7EAE693E83626138017E6746B2FE41D9AEE950E4F6B356C97517730D628F5B60"
+    "url": "https://github.com/vilsonv050/lotto-calc/releases/download/fortune-collector-v1.3.27/FortuneCollector-update.zip",
+    "size": 24946766,
+    "sha256": "1811B27E8CE930B856E9C4092DAD8B200DEDDCDBE5B963289755AA0D2AE49AEE"
   }
 }
