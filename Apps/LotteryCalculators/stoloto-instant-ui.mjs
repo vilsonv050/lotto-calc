@@ -1,3 +1,6 @@
+import pattern from './stolotopattern.mjs';
+import fivebyten from './stolotofivebyten.mjs';
+import maynine from './stolotomaynine.mjs';
 import gto from './stolotogto.mjs';
 import goldseekers from './stolotogoldseekers.mjs';
 import spacewalk, {mountSpaceBlock} from './stolotospacewalk.mjs';
@@ -27,7 +30,7 @@ function chance(p,certain=false) {
   if(p>0.9999)return '>99,99%';
   return fmt(p*100,p<0.0001?6:p<0.01?4:2)+'%';
 }
-const game=[ice,lemons,symbols,golf,newyear,sevens,bowling,postcard,luckday,tear,colors,threelemons,gto,goldseekers,spacewalk].find(g=>'stoloto'+g.key===new URLSearchParams(location.search).get('game'));
+const game=[ice,lemons,symbols,golf,newyear,sevens,bowling,postcard,luckday,tear,colors,threelemons,gto,goldseekers,spacewalk,pattern,fivebyten,maynine].find(g=>'stoloto'+g.key===new URLSearchParams(location.search).get('game'));
 const issueDate=game?.asOf || '2026-12-18';
 function formatIssueDate(dateStyle){
   return new Date(issueDate+'T00:00:00Z').toLocaleDateString('ru-RU',{dateStyle,timeZone:'UTC'});
@@ -35,6 +38,9 @@ function formatIssueDate(dateStyle){
 const tearOff=game?.opening==='tear';
 const cover=game && `/stoloto${game.key}-${tearOff||game.opening==='match'?'preview':'ticket'}.png`;
 const panelRules={
+  pattern:'Оторвите боковые части билета. Выберите сумму из строки «Игровое поле». Если указано «0 РУБ» или «НЕТ ВЫИГРЫША», отметьте «Без выигрыша».',
+  fivebyten:'Введите пять чисел из нижней полосы «Ваши числа» и десять чисел с секундомера в поле «Игра». Суммы под совпавшими числами складываются.',
+  maynine:'Введите четыре выигрышных числа со звёзд и восемь чисел из двух рядов «Ваши числа». Сложите суммы под совпавшими числами.',
   gto:'Перенесите пять чисел из верхнего ряда и десять чисел из поля «Игра». Впишите суммы под совпавшими числами. Призы складываются.',
   goldseekers:'Найдите пять чисел вверху и десять игровых чисел ниже. Для совпадений введите суммы под числами. Призы складываются.',
   spacewalk:'У каждого билета свои пять чисел и десять игровых ячеек. Выплаты за совпадения складываются. Можно проверить и весь блок из трёх билетов за 300 ₽.',
@@ -146,7 +152,8 @@ function helpView(s){
     ${game.opening==='match'?`<div class="opened-ticket">
       <img src="/stoloto${game.key}-ticket.png" alt="Открытый образец «${game.title}»">
       <div><h3>Как складывать выплаты</h3>
-      <p>Число из поля «Игра» должно совпасть с одним из ваших пяти чисел. Учитывайте сумму под каждой совпавшей ячейкой один раз. Например, две выплаты по 500 ₽ дают 1 000 ₽ за билет.</p>
+      ${game.key==='maynine'?'<p>Сравните каждое из восьми ваших чисел с четырьмя выигрышными. Учитывайте сумму под каждым совпадением один раз. Например, 15 000 ₽ и 25 000 ₽ вместе дают 40 000 ₽. По таблице проверяется общая выплата за билет.</p>':
+      '<p>Число из поля «Игра» должно совпасть с одним из ваших пяти чисел. Учитывайте сумму под каждой совпавшей ячейкой один раз. Например, две выплаты по 500 ₽ дают 1 000 ₽ за билет.</p>'}
       <p>Введите двузначные числа от 10 до 99. Если разметка или итоговая сумма отличаются от карточки выпуска, уточните результат у оператора.</p></div></div>`:''}
     ${game.key==='spacewalk'?'<h3>Блок за 300 ₽</h3><p>Проверьте три билета по очереди, затем выберите их выплаты в разделе «Проверить блок из 3 билетов». Записать результаты можно по одному или всем блоком. Учитывайте каждый билет только один раз. «Столото» указывает, что выигрыш есть в каждом блоке. Для возврата цены общая выплата должна быть не меньше 300 ₽.</p>':''}
     ${tearOff?`<div class="opened-ticket">

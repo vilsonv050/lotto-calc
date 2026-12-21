@@ -196,6 +196,15 @@ internal sealed class LotteryCalculatorWindow : Form
         { "/stolotopostcard-rules.bmp", "image/bmp" },
         { "/stolotoluckday.mjs", "text/javascript; charset=utf-8" },
         { "/stolotoluckday-ticket.png", "image/png" },
+        { "/stolotopattern.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotopattern-preview.png", "image/png" },
+        { "/stolotopattern-ticket.png", "image/png" },
+        { "/stolotofivebyten.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotofivebyten-preview.png", "image/png" },
+        { "/stolotofivebyten-ticket.png", "image/png" },
+        { "/stolotomaynine.mjs", "text/javascript; charset=utf-8" },
+        { "/stolotomaynine-preview.png", "image/png" },
+        { "/stolotomaynine-ticket.png", "image/png" },
         { "/stolotogto.mjs", "text/javascript; charset=utf-8" },
         { "/stolotogto-preview.png", "image/png" },
         { "/stolotogto-ticket.png", "image/png" },
@@ -265,6 +274,9 @@ internal sealed class LotteryCalculatorWindow : Form
             BackColor = game == "stolotobowling" ? Color.FromArgb(9, 24, 48) :
                 game == "stolotopostcard" ? Color.FromArgb(16, 36, 34) :
                 game == "stolotoluckday" ? Color.FromArgb(31, 16, 29) :
+                game == "stolotopattern" ? Color.FromArgb(11, 35, 23) :
+                game == "stolotofivebyten" ? Color.FromArgb(45, 10, 32) :
+                game == "stolotomaynine" ? Color.FromArgb(29, 22, 22) :
                 game == "stolotogto" ? Color.FromArgb(36, 14, 19) :
                 game == "stolotogoldseekers" ? Color.FromArgb(25, 20, 13) :
                 game == "stolotospacewalk" ? Color.FromArgb(16, 14, 47) :
@@ -324,7 +336,8 @@ internal sealed class LotteryCalculatorWindow : Form
         "stolotogolf", "stolotonewyear", "stolotosevens",
         "stolotobowling", "stolotopostcard", "stolotoluckday",
         "stolototear", "stolotocolors", "stolotothreelemons",
-        "stolotogto", "stolotogoldseekers", "stolotospacewalk" };
+        "stolotogto", "stolotogoldseekers", "stolotospacewalk",
+        "stolotopattern", "stolotofivebyten", "stolotomaynine" };
     internal static bool IsInstant(string key) { return Array.IndexOf(InstantKeys, key) >= 0; }
     internal static bool IsStoloto(string key) { return Array.IndexOf(StolotoKeys, key) >= 0 || IsInstant(key); }
     internal static readonly string[] Eights = { "super8", "great8", "big8", "bank8" };
@@ -359,6 +372,9 @@ internal sealed class LotteryCalculatorWindow : Form
         { "stolotobowling", "Боулинг" },
         { "stolotopostcard", "Открытка" },
         { "stolotoluckday", "Удачный день" },
+        { "stolotopattern", "Узор удачи" },
+        { "stolotofivebyten", "5 на 10" },
+        { "stolotomaynine", "9 Мая" },
         { "stolotogto", "ГТО" },
         { "stolotogoldseekers", "Золотоискатели" },
         { "stolotospacewalk", "Звездная экспедиция" },
@@ -534,6 +550,9 @@ internal sealed class LotteryCalculatorWindow : Form
             !name.StartsWith("stolotobowling", StringComparison.Ordinal) &&
             !name.StartsWith("stolotopostcard", StringComparison.Ordinal) &&
             !name.StartsWith("stolotoluckday", StringComparison.Ordinal) &&
+            !name.StartsWith("stolotopattern", StringComparison.Ordinal) &&
+            !name.StartsWith("stolotofivebyten", StringComparison.Ordinal) &&
+            !name.StartsWith("stolotomaynine", StringComparison.Ordinal) &&
             !name.StartsWith("stolotogto", StringComparison.Ordinal) &&
             !name.StartsWith("stolotogoldseekers", StringComparison.Ordinal) &&
             !name.StartsWith("stolotospacewalk", StringComparison.Ordinal) &&
@@ -1973,6 +1992,9 @@ internal sealed class LotteryCalculatorWindow : Form
                     luckday:[1000000,20,332003,32003,10,50],
                     tear:[1000000,30,370856,110856,18,50],
                     colors:[1000000,20,310591,60591,10,40],
+                    pattern:[1000000,20,302556,102556,10,40],
+                    fivebyten:[1000000,100,376006,26006,50,1000],
+                    maynine:[1000000,50,338122,38122,30,40000],
                     gto:[1000000,100,376006,26006,50,1000],
                     goldseekers:[1000000,100,376006,26006,50,1000],
                     spacewalk:[1000000,100,376006,26006,50,1000],
@@ -1980,8 +2002,8 @@ internal sealed class LotteryCalculatorWindow : Form
                 }[key];
                 const stats=id('stats').dataset;
                 const current=['tear','colors','threelemons'].includes(key);
-                const match=['gto','goldseekers','spacewalk'].includes(key);
-                const date=match?'21':current?'20':'18';
+                const match=['gto','goldseekers','spacewalk','fivebyten','maynine'].includes(key);
+                const date=match||key==='pattern'?'21':current?'20':'18';
                 check(id('source-date').textContent.includes(date+'.12.2026') &&
                     id('help').textContent.includes(date+' декабря 2026 года'),'issue date');
                 check(document.body.dataset.game==='stoloto'+key && Number(stats.total)===total &&
@@ -2006,10 +2028,11 @@ internal sealed class LotteryCalculatorWindow : Form
                         f.value=String(values[i]);
                         f.dispatchEvent(new Event('input',{bubbles:true}));
                     });
-                    enter('own',[12,34,56,78,90]);
-                    enter('play',[12,28,54,56,60,63,65,68,86,87]);
-                    enter('prize',[500,null,null,500]);
-                } else if (['newyear','lemons','bowling','luckday','tear','colors','threelemons'].includes(key))
+                    const may=key==='maynine';
+                    enter('own',may?[12,34,56,78]:[12,34,56,78,90]);
+                    enter('play',may?[12,28,54,56,60,63,65,68]:[12,28,54,56,60,63,65,68,86,87]);
+                    enter('prize',may?[15000,null,null,25000]:[500,null,null,500]);
+                } else if (['newyear','lemons','bowling','luckday','tear','colors','threelemons','pattern'].includes(key))
                     document.querySelector('[data-check-amount=""'+amount+'""]').click();
                 else {
                     document.querySelector('[data-check-mode=order]').click();

@@ -104,9 +104,10 @@ export const ticketLines = game => game.key === 'sevens' ? SEVEN_LINES : SYMBOL_
 export function ticketShape(game) {
   switch (game.key) {
     case 'lemons': case 'newyear': case 'bowling': case 'luckday':
-    case 'tear': case 'colors': case 'threelemons':
+    case 'tear': case 'colors': case 'threelemons': case 'pattern':
       return {numberGame:true, size:0};
-    case 'gto': case 'goldseekers': case 'spacewalk':
+    case 'maynine': return {match:true, own:4, size:8};
+    case 'gto': case 'goldseekers': case 'spacewalk': case 'fivebyten':
       return {match:true, own:5, size:10};
     case 'postcard': return {triples:true, size:3, alphabet:7};
     case 'golf': return {triples:true, size:6, alphabet:9};
@@ -129,7 +130,8 @@ export function checkTicket(game, input) {
     const {numbers, play, prizes} = input ?? {};
     if (![numbers, play, prizes].every(Array.isArray) ||
         numbers.length !== own || play.length !== size || prizes.length !== size) {
-      return result('invalid', 'Нужны пять ваших чисел и десять игровых ячеек.');
+      return result('invalid', game.key === 'maynine' ? 'Нужны четыре выигрышных числа и восемь ваших чисел.' :
+        'Нужны пять ваших чисел и десять игровых ячеек.');
     }
     const all = [...numbers, ...play];
     const twoDigits = v => typeof v === 'string' && /^[1-9][0-9]$/.test(v);

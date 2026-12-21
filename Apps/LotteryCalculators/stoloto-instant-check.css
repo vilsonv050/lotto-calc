@@ -44,6 +44,7 @@
 #check .ic-postcard #check-palette button:last-child {grid-column:span 2}
 #check .ic-luckday #check-amounts {grid-template-columns:repeat(4,minmax(0,1fr))}
 #check :is(.ic-bowling,.ic-tear,.ic-colors,.ic-threelemons) #check-amounts {grid-template-columns:repeat(3,minmax(0,1fr))}
+#check .ic-pattern #check-amounts{grid-template-columns:repeat(3,minmax(0,1fr))}
 #check .ic-threelemons #check-amounts button:last-child {grid-column:1/-1}
 #check .ic-tip + #check-amounts {margin-top:14px}
 #check .ic-golf .ic-scroll img {display:block;width:100%;min-width:880px;height:auto}
@@ -103,8 +104,8 @@
   #check .ic-postcard #check-palette {grid-template-columns:repeat(2,minmax(0,1fr))}
   #check .ic-postcard #check-palette button {padding:7px 2px}
   #check .ic-postcard #check-palette svg {width:28px;height:28px}
-  #check :is(.ic-bowling,.ic-luckday,.ic-tear,.ic-colors,.ic-threelemons) #check-amounts {grid-template-columns:repeat(2,minmax(0,1fr))}
-  #check :is(.ic-bowling,.ic-tear,.ic-colors) #check-amounts button:last-child {grid-column:span 2}
+  #check :is(.ic-bowling,.ic-luckday,.ic-tear,.ic-colors,.ic-threelemons,.ic-pattern) #check-amounts {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #check :is(.ic-bowling,.ic-tear,.ic-colors,.ic-pattern) #check-amounts button:last-child {grid-column:span 2}
   #check #check-amounts button {min-height:48px}
   #check #check-add {width:100%}
   #check .ic-card {border-radius:15px}
@@ -127,6 +128,10 @@
 #check .ic-numbers,#check .ic-plays,#check .ic-block-fields{
   display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1.1cqw,12px);margin:10px 0 18px
 }
+@container instant-check (min-width:561px){
+  #check .ic-maynine :is(.ic-numbers,.ic-plays){grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+#check .ic-maynine .ic-numbers{grid-template-columns:repeat(4,minmax(0,1fr))}
 #check .ic-numbers input,#check .ic-slot input,#check .ic-block-fields select{
   min-width:0;width:100%;text-align:center;background:var(--bg);color:var(--ink);
   border:1px solid var(--line);border-radius:10px;padding:8px 2px;font-size:18px;font-weight:700

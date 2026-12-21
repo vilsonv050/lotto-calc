@@ -354,7 +354,7 @@ internal sealed class CollectorWindow : Form
                 catch (Exception error) { ShowLotteryError(title, error); }
             });
         }
-        stoloto.DropDownItems.Add(instant);
+        menu.Items.Add(instant);
         foreach (var state in profiles)
         {
             var item = new ToolStripMenuItem(state.Profile.Name);

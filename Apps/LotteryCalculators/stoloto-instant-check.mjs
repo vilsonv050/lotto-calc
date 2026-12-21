@@ -66,15 +66,16 @@ export function mountCheck(root,game,onRecord){
   const history=[];
   function editor(){
     if(match){
+      const may=game.key==='maynine';
       const field=(type,i,label)=>`<input type="text" inputmode="numeric" autocomplete="off" data-${type}="${i}"
         aria-label="${label} ${i+1}" placeholder="${type==='prize'?'₽':'—'}">`;
       return `<p class="ic-intro">Перенесите двузначные числа с одного билета. Для каждого совпадения впишите сумму под числом в рублях.</p>
-        <div class="ic-field-head"><strong>Ваши числа</strong><span id="check-count"></span></div>
-        <div class="ic-numbers">${input.numbers.map((_,i)=>field('own',i,'Ваше число')).join('')}</div>
-        <div class="ic-field-head"><strong>Игра</strong><span id="match-count"></span></div>
+        <div class="ic-field-head"><strong>${may?'Выигрышные числа':'Ваши числа'}</strong><span id="check-count"></span></div>
+        <div class="ic-numbers">${input.numbers.map((_,i)=>field('own',i,may?'Выигрышное число':'Ваше число')).join('')}</div>
+        <div class="ic-field-head"><strong>${may?'Ваши числа':'Игра'}</strong><span id="match-count"></span></div>
         <div class="ic-plays">${input.play.map((_,i)=>`<div class="ic-slot">
-          ${field('play',i,'Игровое число')}${field('prize',i,'Сумма под числом в ячейке')}</div>`).join('')}</div>
-        <p class="ic-tip">Суммы совпадений складываются. Вводите только цифры без пробелов. Служебный код не нужен.</p>`;
+          ${field('play',i,may?'Ваше число':'Игровое число')}${field('prize',i,'Сумма под числом в ячейке')}</div>`).join('')}</div>
+        <p class="ic-tip">${may?'Сверяйте с таблицей итог по билету. Суммы под отдельными числами могут отличаться.':'Суммы совпадений складываются.'} Вводите только цифры без пробелов. Служебный код не нужен.</p>`;
     }
     if(numberGame){
       const prompt=game.opening==='tear'?'Какая сумма указана внутри билета?':'Какое число вы открыли под защитным слоем?';

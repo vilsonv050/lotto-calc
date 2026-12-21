@@ -34,6 +34,21 @@ body[data-game=stolotosevens]{
   --accent:#ffce60;--on-accent:#2f1e05;--soft:#483922;--mast:#163923;
   --shine:#38713f;--highlight:#f7d986;--art:#3c7439;--empty:#708595;--refund:#85befa
 }
+body[data-game=stolotopattern]{
+  --bg:#0b2317;--panel:#123723;--ink:#f7ffef;--sub:#c8e6bf;--line:#437350;
+  --accent:#dbf85c;--on-accent:#103b19;--soft:#254e34;--mast:#06522f;
+  --shine:#287830;--highlight:#ffef4f;--art:#75ac30;--empty:#789680;--refund:#70c7f5
+}
+body[data-game=stolotofivebyten]{
+  --bg:#2d0a20;--panel:#43132f;--ink:#fff7fc;--sub:#f4cede;--line:#813857;
+  --accent:#ffd058;--on-accent:#49142a;--soft:#622142;--mast:#650c35;
+  --shine:#ae1845;--highlight:#ffdf70;--art:#b72458;--empty:#9b738e;--refund:#ff9a77
+}
+body[data-game=stolotomaynine]{
+  --bg:#1d1616;--panel:#332626;--ink:#fff9f4;--sub:#e4ccc1;--line:#6e504b;
+  --accent:#ffad69;--on-accent:#351010;--soft:#503331;--mast:#670b0a;
+  --shine:#b42117;--highlight:#ffcc72;--art:#b72c13;--empty:#917d7c;--refund:#ff8065
+}
 body[data-game=stolotogto]{
   --bg:#240e13;--panel:#38191e;--ink:#fffaf3;--sub:#eac7be;--line:#704046;
   --accent:#ffcf81;--on-accent:#461111;--soft:#54272b;--mast:#760e19;
@@ -63,6 +78,24 @@ body[data-game=stolotothreelemons]{
   --bg:#09241b;--panel:#113529;--ink:#f7ffe8;--sub:#c0ddcd;--line:#396251;
   --accent:#e7f84e;--on-accent:#163817;--soft:#234c38;--mast:#10432b;
   --shine:#327034;--highlight:#f6ee44;--art:#7cb51c;--empty:#719883;--refund:#ffbd66
+}
+[data-theme=light] body[data-game=stolotopattern]{
+  --bg:#f1fae5;--ink:#113824;--sub:#405e47;--line:#c1daba;--accent:#126039;--soft:#dff4ca;--refund:#2474a8
+}
+[data-theme=light] body[data-game=stolotofivebyten]{
+  --bg:#fff4f8;--ink:#3b122c;--sub:#704056;--line:#e4bfd1;--accent:#991244;--soft:#ffe3ef;--refund:#ae5d12
+}
+[data-theme=light] body[data-game=stolotomaynine]{
+  --bg:#f9f4ee;--ink:#2d1a1a;--sub:#6d4943;--line:#dec9c2;--accent:#96150e;--soft:#ffe5d5;--refund:#c06116
+}
+body[data-game=stolotopattern] .ticket-art{
+  background:radial-gradient(circle,transparent 28%,#d5ff9b33 29% 42%,transparent 43%) 0 0/34px 34px,linear-gradient(150deg,#408636,#165a34)
+}
+body[data-game=stolotofivebyten] .ticket-art{
+  background:repeating-conic-gradient(at 50% 58%,#fff1 0 3deg,transparent 3deg 9deg),linear-gradient(135deg,#dc4b60,#760c4b)
+}
+body[data-game=stolotomaynine] .ticket-art{
+  background:linear-gradient(155deg,#25252b,#716968 47%,#c51f14 47% 60%,#881309 60% 76%,#ca510c 76%)
 }
 [data-theme=light] body[data-game=stolotogto]{
   --bg:#fff6ef;--ink:#381319;--sub:#735051;--line:#e6c6bd;--accent:#a2141a;--soft:#fce3db;--refund:#c17926
