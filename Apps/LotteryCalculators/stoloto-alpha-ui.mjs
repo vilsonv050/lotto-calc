@@ -1,6 +1,6 @@
 import { $, money, n, percent, pretty, chance, pauses, bounded, escapeHtml,
   table, choice, countText, metrics, message, formatClock, horizons, storage,
-  startArchive, initRange, filterDraws } from './stoloto-common.mjs';
+  bindHorizon,startArchive, initRange, filterDraws } from './stoloto-common.mjs';
 // Одна и та же страница анализа, разные журналы и поля билета.
 export function mountAlpha({variant,gameTitle,code,sampleId,profile=variant,sharedTitle},math) {
   const {analyze,backtest,systemTicket,ticketSeries,LABELS,categoryCount,isPrize,isJackpot,
@@ -13,7 +13,7 @@ export function mountAlpha({variant,gameTitle,code,sampleId,profile=variant,shar
   const jackpot=dual?'4+4':'Все 5';
   const categories=dual?'12 категорий':'4 категории';
   const sampleRule=dual?'За 4+3 и 4+4 подтверждённых сумм в образце нет. Остальные суммы, кроме фиксированных 250 ₽ за 2+1, могут меняться.':'Сумма за пять совпадений зависит от тиража и числа победителей.';
-  const {read,persist}=storage('fc.stoloto.'+profile+'.v1.');
+  const {read,persist,readJournal}=storage('fc.stoloto.'+profile+'.v1.');
   const normalize=x=>dual?math.normalize(x):{numbers:math.normalize(x.numbers)};
   const sums=x=>dual?sum(x.numbers)+' / '+sum(x.second):String(sum(x.numbers));
   function matches(a,b){
@@ -56,7 +56,7 @@ export function mountAlpha({variant,gameTitle,code,sampleId,profile=variant,shar
   const latest=()=>draws.at(-1);
   const validMethod=m=>typeof m==='string'&&Object.hasOwn(methods,m);
   let sets=read('sets').filter(validSet).map(normalize).slice(0,100);
-  let journal=read('journal').filter(x=>x&&validSet(x)&&validMethod(x.method)&&
+  let journal=readJournal(x=>x&&validSet(x)&&validMethod(x.method)&&
     Number.isInteger(x.start)&&x.start>=1&&x.start<=1e7&&Number.isInteger(x.horizon)&&bounded(x.horizon,1,1000)&&
     Number.isInteger(x.window)&&bounded(x.window,1,10000)&&Number.isSafeInteger(x.created)&&x.created>0&&x.created<8640000000000000);
   let draws=[], index=new Map(), sample=[], stats=null;
@@ -399,7 +399,7 @@ export function mountAlpha({variant,gameTitle,code,sampleId,profile=variant,shar
     if(k.page){page+=+k.page;render();window.scrollTo(0,0);return;}
     switch(k.action){
       case 'reset':$('period').value='all';page=0;render();break;
-      case 'save-prediction':savePrediction();break;
+      case 'save-prediction':verifyForecast(savePrediction);break;
       case 'forecast-set':selectSet(forecast(sample,windowSize)[method]);break;
       case 'save-set':saveSet();break;
       case 'random':selectSet({numbers:randomField(),second:dual?randomField():[]});break;
@@ -420,7 +420,6 @@ export function mountAlpha({variant,gameTitle,code,sampleId,profile=variant,shar
     switch(el.id){
       case 'period':if(['ids','dates'].includes(el.value))initRange(draws);page=0;break;
       case 'from':case 'to':page=0;break;
-      case 'horizon':if(bounded(el.value,1,1000))horizon=+el.value;el.value=horizon;break;
       case 'sort':order=el.value;break;
       case 'window-size':windowSize=+el.value;break;
       case 'system-main':systemMain=Number(el.value);break;
@@ -440,7 +439,8 @@ export function mountAlpha({variant,gameTitle,code,sampleId,profile=variant,shar
     }
     message('');render();$(el.id)?.focus({preventScroll:true});
   });
-  startArchive('stoloto'+profile,(rows,checked,changed)=>{
+  bindHorizon(()=>horizon,value=>{horizon=value;message('');render();});
+  const verifyForecast=startArchive('stoloto'+profile,(rows,checked,changed)=>{
     // The shared loader renders the first field before every snapshot, even if unchanged.
     if(dual&&rows.length){
       const result=rows.at(-1),target=$('latest-digits');

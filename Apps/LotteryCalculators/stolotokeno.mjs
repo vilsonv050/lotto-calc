@@ -1,9 +1,9 @@
 import { $,money,n,percent,pretty,chance,pauses,balls,escapeHtml,table,choice,countText,metrics,
-  message,formatClock,horizons,storage,startArchive,initRange,filterDraws } from './stoloto-common.mjs';
+  message,formatClock,horizons,storage,kenoStatus,bindHorizon,startArchive,initRange,filterDraws } from './stoloto-common.mjs';
 import { PRICE,PARITY,MODES,METHODS,validPick,ticketDigits,quote,analyze,historical,matches,
   prizeCode,hitProbabilities,prizeProbability,forecast,backtest } from './stolotokeno-math.mjs';
 
-const {read,persist}=storage('fc.stoloto.keno.v1.');
+const {read,persist,readJournal}=storage('fc.stoloto.keno.v1.');
 const modeLabels={numbers:'Числа',parity:'Чётность',column:'Столбец'};
 const methods={frequent:'Частые',rare:'Редкие',overdue:'Длинные паузы'};
 const labels={EVEN:'Больше чётных',ODD:'Больше нечётных',FIFTY_FIFTY:'Поровну'};
@@ -16,8 +16,8 @@ const same=(a,b)=>a.mode===b.mode&&String(a.pick)===String(b.pick);
 const bounded=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Math.round(Number(v)||a)));
 let sets=read('sets').filter(valid).slice(0,100);
-let journal=read('journal').filter(x=>valid(x)&&METHODS.includes(x.method)&&bounded(x.start,1,1e8)&&
-  bounded(x.horizon,1,1000)&&bounded(x.window,1,10000)&&bounded(x.created,1,8640000000000000)).slice(0,300);
+let journal=readJournal(x=>valid(x)&&METHODS.includes(x.method)&&bounded(x.start,1,1e8)&&
+  bounded(x.horizon,1,1000)&&bounded(x.window,1,10000)&&bounded(x.created,1,8640000000000000),300);
 let tab='stats',draws=[],index=new Map(),sample=[],stats=null,statKey='',horizon=5,group='numbers',selected=0,position=0,sort='default';
 let mode='numbers',size=10,method='frequent',windowSize=50,cached=null,active=sets[0]??{mode:'numbers',pick:[]};
 let page=0,search='',column=0,parity='',sortDraw=false,onlyWins=false,record=null,openId=null,multiplier=1,drawCount=1;
@@ -117,13 +117,14 @@ function saveForecast(){
 function logView(){
   const rows=journal.map((x,i)=>{
     const expanded=record===x;
-    let hits=0,tested=0,skipped=0,details='';
+    let hits=0,tested=0,late=0,missing=0,details='';
     for(let id=x.start;id<x.start+x.horizon;id++){
       const d=index.get(id);
       const early=d&&Date.parse(`${d.date}T${d.time}+03:00`)<=x.created;
       const result=d&&!early?matches(d,x.mode,x.pick):null;
       if(result){tested++;hits+=Number(result.won);}
-      else if(early||latest()?.id>=id)skipped++;
+      else if(early)late++;
+      else if(latest()?.id>=id)missing++;
       if(expanded){
         const label=!d?(latest()?.id>=id?'Пропуск':'Ожидание'):early?'До записи':result.won?'Приз':'Без приза';
         const actual=result?(x.mode==='numbers'?result.hits+' из '+x.pick.length:text(x.mode,d[x.mode])):'—';
@@ -133,7 +134,7 @@ function logView(){
     const last=x.start+x.horizon-1;
     return `<tr><td><button class="link" data-record="${i}" aria-expanded="${expanded}">${expanded?'▾':'▸'} ${x.start}${x.horizon>1?'–'+last:''}</button><small class="quiet">${formatClock(x.created)}</small></td>
       <td>${methods[x.method]}<small class="quiet">${countText(x.window)}</small></td><td><button data-journal-set="${i}" class="link">${text(x.mode,x.pick)}</button></td>
-      <td>${tested} из ${x.horizon}</td><td>${hits}</td><td>${skipped?'Исключено '+skipped:tested===x.horizon?'Готово':'Ожидание'}</td>
+      <td>${tested} из ${x.horizon}</td><td>${hits}</td><td>${kenoStatus(tested,x.horizon,late,missing)}</td>
       <td><button class="link danger" data-delete="${i}">Удалить</button></td></tr>
       ${expanded?`<tr><td colspan="7">${table(['Тираж','Результат','Статус','Выплата ×1'],details)}</td></tr>`:''}`;
   }).join('');
@@ -287,7 +288,7 @@ document.addEventListener('click',event=>{
     case 'clear-query':resetQuery();break;
     case 'show-hits':resetQuery();onlyWins=true;return changeTab('archive');
     case 'to-archive':resetQuery();return changeTab('archive');
-    case 'save-prediction':return saveForecast();
+    case 'save-prediction':return verifyForecast(saveForecast);
     case 'use-pick':return selectSet({mode,pick:cached.pred[method]});
     case 'check-ticket':return checkTicket();
     default:return;
@@ -308,7 +309,6 @@ document.addEventListener('change',event=>{
   switch(el.id){
     case 'period':if(['ids','dates'].includes(v)&&draws.length)initRange(draws);page=0;break;
     case 'from':case 'to':page=0;break;
-    case 'horizon':horizon=clamp(v,1,1000);el.value=horizon;break;
     case 'sort':sort=v;break;
     case 'position':position=+v;break;
     case 'mode':mode=v;break;
@@ -326,7 +326,8 @@ document.addEventListener('change',event=>{
   }
   render();
 });
-startArchive('stolotokeno',(rows,checked,changed)=>{
+bindHorizon(()=>horizon,value=>{horizon=value;message('');render();});
+const verifyForecast=startArchive('stolotokeno',(rows,checked,changed)=>{
   if(!changed)return;
   draws=rows;index=new Map(rows.map(d=>[d.id,d]));statKey='';cached=null;
   render();

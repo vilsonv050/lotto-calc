@@ -913,9 +913,66 @@ internal sealed class LotteryCalculatorWindow : Form
             await view.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, stream);
     }
 
+    // Only VerifyAsync uses these probes, in the isolated verification profile.
+    // Replay the local snapshot for the journal POST without changing the real
+    // HTTP handler. The live test checks the remote feed separately afterwards.
+    private string ForecastVerification(string probe)
+    {
+        // WebView2 returns immediately for a Promise. Poll one in-flight probe
+        // until its result is ready instead of replaying clicks on each poll.
+        return @"(() => {
+            const key='__fortuneForecastVerification';
+            if(window[key]) {
+                const result=window[key].result;
+                if(result!==null)delete window[key];
+                return result;
+            }
+            const state=window[key]={result:null};
+            async function verifySave() {
+                const original=window.fetch;
+                let posts=0;
+                window.fetch=async (input,init)=>{
+                    const url=new URL(input,location.href);
+                    if(url.origin!==location.origin || url.pathname!=='/api/refresh' ||
+                        url.search!=='?game=" + game + @"' || init?.method!=='POST')
+                        throw new Error('Unexpected verification request');
+                    posts++;
+                    url.pathname='/api/archive';
+                    const response=await original.call(window,url,{cache:'no-store'});
+                    if(!response.ok)throw new Error('Local archive unavailable');
+                    const {draws}=await response.json();
+                    return new Response(JSON.stringify({draws,updatedAt:new Date().toISOString(),added:0,verified:true}),
+                        {headers:{'Content-Type':'application/json'}});
+                };
+                try {
+                    const button=document.getElementById('save-prediction');
+                    button.click();
+                    button.click();
+                    const until=Date.now()+10000;
+                    while(!document.querySelector('#journal [data-record]')) {
+                        const flash=document.getElementById('flash');
+                        if(flash && !flash.hidden && flash.textContent.includes('уже') && posts===1) {
+                            document.getElementById('tab-log').click();
+                        } else if(flash && !flash.hidden && flash.classList.contains('bad')) {
+                            throw new Error(flash.textContent);
+                        }
+                        if(Date.now()>until)throw new Error('Journal timeout: '+flash?.textContent);
+                        await new Promise(resolve=>setTimeout(resolve,25));
+                    }
+                    if(posts!==1)throw new Error('Expected one verification POST, got '+posts);
+                } finally {window.fetch=original;}
+            }
+            (" + probe + @").then(value=>{
+                if(value===null)delete window[key];
+                else state.result=value;
+            },error=>{state.result={error:String(error)};});
+            return null;
+        })()";
+    }
+
     private async Task<object> VerifyTop3Async(string directory)
     {
-        const string probe = @"(() => {
+        const string probe = @"(async () => {
             const el = id => document.getElementById(id);
             if (el('archive-status')?.dataset.state === 'error') return {error: el('warning').textContent};
             if (el('archive-status')?.dataset.state !== 'ready') return null;
@@ -947,7 +1004,7 @@ internal sealed class LotteryCalculatorWindow : Form
                 change('method','exact');
                 const forecast=el('prediction').textContent;
                 check(/^[0-9]{3}$/.test(forecast),'forecast');
-                el('save-prediction').click();
+                await verifySave();
                 if(!el('journal'))el('tab-log').click();
                 check(el('journal').textContent.includes(String(last+1)) &&
                     el('journal').textContent.includes(forecast),'journal');
@@ -982,10 +1039,11 @@ internal sealed class LotteryCalculatorWindow : Form
                 return {game:document.body.dataset.game,count,last,tested,forecast,verified:['logos','theme','analysis','forecast','journal','007','combo','search','period','help']};
             } catch(e) {return {error:String(e)};}
         })()";
+        var script = ForecastVerification(probe);
         var deadline = DateTime.UtcNow.AddSeconds(35);
         while (DateTime.UtcNow < deadline)
         {
-            string value = await WebViewConfiguration.WithTimeout(view.CoreWebView2.ExecuteScriptAsync(probe),
+            string value = await WebViewConfiguration.WithTimeout(view.CoreWebView2.ExecuteScriptAsync(script),
                 TimeSpan.FromSeconds(10), lifetime.Token);
             if (value != "null")
             {
@@ -1031,7 +1089,7 @@ internal sealed class LotteryCalculatorWindow : Form
 
     private async Task<object> VerifyAllAsync(string directory)
     {
-        const string probe = @"(() => {
+        const string probe = @"(async () => {
             const el = id => document.getElementById(id);
             if (el('archive-status')?.dataset.state === 'error') return {error: el('warning').textContent};
             if (el('archive-status')?.dataset.state !== 'ready') return null;
@@ -1075,7 +1133,7 @@ internal sealed class LotteryCalculatorWindow : Form
                 check(inverse(forecast,prediction()),'inverse forecast');
                 change('method','frequent');
                 check(same(forecast,prediction()),'restore forecast');
-                el('save-prediction').click();
+                await verifySave();
                 if(!el('journal'))el('tab-log').click();
                 const row=stored('journal').find(x=>x.start===last+1 && x.horizon===3 && x.window===50 &&
                     x.method==='frequent' && same(x.numbers,forecast));
@@ -1123,7 +1181,7 @@ internal sealed class LotteryCalculatorWindow : Form
 
     private async Task<object> VerifySixAsync(string directory)
     {
-        const string probe = @"(() => {
+        const string probe = @"(async () => {
             const el = id => document.getElementById(id);
             if (el('archive-status')?.dataset.state === 'error') return {error:el('warning').textContent};
             if (el('archive-status')?.dataset.state !== 'ready') return null;
@@ -1164,7 +1222,7 @@ internal sealed class LotteryCalculatorWindow : Form
                 change('test-mode','archive');
                 check(el('test-mode').value==='archive' && nodes('#backtest tbody tr').length>=3,'historic tariffs');
                 change('test-mode','model');
-                el('save-prediction').click();
+                await verifySave();
                 check(el('journal') && stored('journal').some(row=>row.start===last+1 && row.horizon===3 &&
                     row.numbers.join()===forecast.join()),'journal');
                 el('tab-sets').click();
@@ -1202,7 +1260,7 @@ internal sealed class LotteryCalculatorWindow : Form
     private async Task<object> VerifySportAsync(string directory)
     {
         string prefix = game.Substring("stoloto".Length);
-        string probe = @"(() => {
+        string probe = @"(async () => {
             const prefix = '" + prefix + @"', seven = prefix==='seven', mini = prefix==='mini';
             const el = id => document.getElementById(id);
             if (el('archive-status')?.dataset.state === 'error') return {error:el('warning').textContent};
@@ -1268,7 +1326,7 @@ internal sealed class LotteryCalculatorWindow : Form
                 if(seven||plus)change('test-mode','archive');
                 check(nodes('#backtest tbody tr').length>=3,'historic tariffs');
                 if(seven||plus)change('test-mode','model');
-                el('save-prediction').click();
+                await verifySave();
                 check(el('journal') && stored('journal').some(row=>row.start===last+1 && row.horizon===3 &&
                     (seven?row.numbers:row.numbers.concat(plus?row.bonus:row.second)).join()===forecast.join()),'journal');
                 el('tab-sets').click();
@@ -1347,7 +1405,7 @@ internal sealed class LotteryCalculatorWindow : Form
     private async Task<object> VerifyShortHistoryAsync(string directory)
     {
         string prefix = game.Substring("stoloto".Length);
-        string probe = @"(() => {
+        string probe = @"(async () => {
             const prefix='" + prefix + @"',base='" + ArchiveKey(game).Substring("stoloto".Length) + @"';
             const moment=base==='moment',alfa=base==='alfa';
             const el=id=>document.getElementById(id);
@@ -1417,7 +1475,7 @@ internal sealed class LotteryCalculatorWindow : Form
                 }
                 const forecast=balls('prediction');
                 if(!moment && last===minRows)check(forecast.join()===(alfa?'1,2,9,18,2,3,5,18':'7,8,17,27,33'),'reference forecast');
-                el('save-prediction').click();
+                await verifySave();
                 if(!el('journal'))el('tab-log').click();
                 check(el('journal') && stored('journal').some(row=>row.start===last+1 && row.horizon===3 &&
                     row.window===history && row.numbers.concat(moment?[row.bonus]:alfa?row.second:[]).join()===forecast.join()),'saved forecast');
@@ -1462,7 +1520,7 @@ internal sealed class LotteryCalculatorWindow : Form
     private async Task<object> VerifyBingoArchiveAsync(string directory)
     {
         string prefix = game.Substring("stoloto".Length);
-        string probe = @"(() => {
+        string probe = @"(async () => {
  const prefix='" + prefix + @"',ring=prefix==='ring';
  const el=id=>document.getElementById(id);
  if(el('archive-status')?.dataset.state==='error')return {error:el('warning').textContent};
@@ -1509,7 +1567,7 @@ internal sealed class LotteryCalculatorWindow : Form
    change('finance','archive');
   }
   check(nodes('#backtest tbody tr').length===3,'historical comparison');
-  el('save-prediction').click();
+  await verifySave();
   check(nodes('#journal tbody tr').length>0,'journal');
   el('tab-sets').click();
   action('clear-set').click();
@@ -1565,7 +1623,7 @@ internal sealed class LotteryCalculatorWindow : Form
     private async Task<object> VerifyNewGamesAsync(string directory)
     {
         string prefix = game.Substring("stoloto".Length);
-        string probe = @"(() => {
+        string probe = @"(async () => {
  const prefix='" + prefix + @"';
  const el=id=>document.getElementById(id);
  if(el('archive-status')?.dataset.state==='error')return {error:el('warning')?.textContent||'archive error'};
@@ -1622,7 +1680,7 @@ internal sealed class LotteryCalculatorWindow : Form
    forecast=balls('prediction');
    if(last===589)check(forecast.join()==='7,12,21,36,40,2,17,28,30,45,4,11,24,33,44','draw 590 example');
    check(nodes('#backtest tbody tr').length===3,'historical comparison');
-   el('save-prediction').click();
+   await verifySave();
    check(nodes('#journal button[data-record]').length>0,'journal');
    el('tab-sets').click();
    action('clear-set').click();
@@ -1687,7 +1745,7 @@ internal sealed class LotteryCalculatorWindow : Form
    }
    forecast=balls('prediction');
    if(count===3393)check(tested===12&&forecast.join('')==='33901','reference series');
-   el('save-prediction').click();
+   await verifySave();
    const record=document.querySelector('#journal button[data-record]');
    check(record,'journal');
    if(!nodes('#journal .series tbody tr').length)record.click();
@@ -1735,7 +1793,7 @@ internal sealed class LotteryCalculatorWindow : Form
     private async Task<object> VerifyTicketAsync(string directory)
     {
         string prefix = game.Substring("stoloto".Length);
-        string probe = @"(() => {
+        string probe = @"(async () => {
             const prefix='" + prefix + @"',zabava=prefix==='zabava',combo=prefix==='combo'||zabava,express=prefix==='express';
             const el=id=>document.getElementById(id);
             if(el('archive-status')?.dataset.state==='error')return {error:el('warning').textContent};
@@ -1790,7 +1848,7 @@ internal sealed class LotteryCalculatorWindow : Form
                     change('test-mode','archive');
                 }
                 check(nodes('#backtest tbody tr').length===3,'historical comparison');
-                el('save-prediction').click();
+                await verifySave();
                 check(el('journal') && el('journal').innerText.trim().length>0,'journal');
                 if(!express)check(stored('journal').some(row=>row.start===last+1 && row.horizon===3 &&
                     row.numbers.join()===forecast.join()),'saved forecast');
@@ -1856,7 +1914,7 @@ internal sealed class LotteryCalculatorWindow : Form
 
     private async Task<object> VerifyKenoAsync(string directory)
     {
-        const string probe = @"(() => {
+        const string probe = @"(async () => {
             const el=id=>document.getElementById(id);
             if(el('archive-status')?.dataset.state==='error')return {error:el('warning').textContent};
             if(el('archive-status')?.dataset.state!=='ready')return null;
@@ -1899,7 +1957,7 @@ internal sealed class LotteryCalculatorWindow : Form
                     check(field(balls('prediction'),10),'prediction '+method);
                 }
                 const forecast=balls('prediction');
-                el('save-prediction').click();
+                await verifySave();
                 check(el('journal') && el('journal').innerText.trim().length>0,'journal');
                 el('tab-sets').click();
                 action('clear-set').click();
@@ -1928,7 +1986,7 @@ internal sealed class LotteryCalculatorWindow : Form
         bool pro = game == "stolotopro";
         bool ultra = game == "stolotoultra";
         bool drive = game == "stolotodrive";
-        string probe = @"(() => {
+        string probe = @"(async () => {
             const el = id => document.getElementById(id);
             if (el('archive-status')?.dataset.state === 'error') return {error: el('warning').textContent};
             if (el('archive-status')?.dataset.state !== 'ready') return null;
@@ -1983,7 +2041,7 @@ internal sealed class LotteryCalculatorWindow : Form
                 check(valid(prediction()),'forecast with pauses');
                 change('method','frequent');
                 check(same(forecast,prediction()),'restore forecast');
-                el('save-prediction').click();
+                await verifySave();
                 if(!el('journal'))el('tab-log').click();
                 const row=stored('journal').find(x=>x.start===last+1 && x.horizon===3 && x.window===50 &&
                     x.method==='frequent' && same(x,forecast));
@@ -2162,6 +2220,7 @@ internal sealed class LotteryCalculatorWindow : Form
 
     private async Task<object> VerifyNumberPageAsync(string directory, string probe, string prefix, string[] captureTabs = null)
     {
+        if (IsStoloto(game) && !IsOffline(game)) probe = ForecastVerification(probe);
         var deadline = DateTime.UtcNow.AddSeconds(35);
         while (DateTime.UtcNow < deadline)
         {

@@ -1,13 +1,13 @@
 import { $, money, n, percent, pretty, chance, pauses, bounded, escapeHtml,
   table, choice, countText, metrics, message, formatClock, horizons, storage,
-  startArchive, initRange, filterDraws } from './stoloto-common.mjs';
+  bindHorizon,startArchive, initRange, filterDraws } from './stoloto-common.mjs';
 import * as math from './stolotobigsport-math.mjs';
 {
   const gameTitle='Большое Спортлото',code='5x2',variant='bigsport';
   const {analyze,forecast,backtest,systemTicket,normalize,LABELS,matches,categoryCount,
     isPrize,drawPayout,PRIZE_P,JACKPOT_P,PRIZE_13,PRIZE_15,PRICE,CATEGORIES,TOTAL,HIT_WAYS}=math;
   const size=key=>key==='second'?2:5;
-  const {read,persist}=storage('fc.stoloto.'+variant+'.v1.');
+  const {read,persist,readJournal}=storage('fc.stoloto.'+variant+'.v1.');
   const mainField=Array.from({length:50},(_,i)=>i+1),extraField=mainField.slice(0,10);
   const methods={frequent:'Частые числа',rare:'Редкие числа',overdue:'Длинные паузы'};
   const descriptions={
@@ -31,7 +31,7 @@ import * as math from './stolotobigsport-math.mjs';
   const latest=()=>draws.at(-1);
   const validMethod=m=>typeof m==='string'&&Object.hasOwn(methods,m);
   let sets=read('sets').filter(validSet).map(normalize).slice(0,100);
-  let journal=read('journal').filter(x=>x&&validSet(x)&&validMethod(x.method)&&
+  let journal=readJournal(x=>x&&validSet(x)&&validMethod(x.method)&&
     Number.isInteger(x.start)&&x.start>=1&&x.start<=1e7&&Number.isInteger(x.horizon)&&bounded(x.horizon,1,1000)&&
     Number.isInteger(x.window)&&bounded(x.window,1,10000)&&Number.isSafeInteger(x.created)&&x.created>0&&x.created<8640000000000000);
   let draws=[], index=new Map(), sample=[], stats=null;
@@ -341,7 +341,7 @@ import * as math from './stolotobigsport-math.mjs';
     if(k.page){page+=+k.page;render();window.scrollTo(0,0);return;}
     switch(k.action){
       case 'reset':$('period').value='all';page=0;render();break;
-      case 'save-prediction':savePrediction();break;
+      case 'save-prediction':verifyForecast(savePrediction);break;
       case 'forecast-set':selectSet(forecast(sample,windowSize)[method]);break;
       case 'save-set':saveSet();break;
       case 'random':selectSet({numbers:randomField(mainField,5),second:randomField(extraField,2)});break;
@@ -362,7 +362,6 @@ import * as math from './stolotobigsport-math.mjs';
     switch(el.id){
       case 'period':if(['ids','dates'].includes(el.value))initRange(draws);page=0;break;
       case 'from':case 'to':page=0;break;
-      case 'horizon':if(bounded(el.value,1,1000))horizon=+el.value;el.value=horizon;break;
       case 'sort':order=el.value;break;
       case 'window-size':windowSize=+el.value;break;
       case 'system-main':systemMain=Number(el.value);break;
@@ -377,7 +376,8 @@ import * as math from './stolotobigsport-math.mjs';
     }
     message('');render();$(el.id)?.focus({preventScroll:true});
   });
-  startArchive('stoloto'+variant,(rows,checked,changed)=>{
+  bindHorizon(()=>horizon,value=>{horizon=value;message('');render();});
+  const verifyForecast=startArchive('stoloto'+variant,(rows,checked,changed)=>{
     // The shared loader renders the first field before every snapshot, even if unchanged.
     if(rows.length){
       const result=rows.at(-1),target=$('latest-digits');

@@ -4,13 +4,13 @@ import { ticketModes, simulate } from './stoloto3-tickets.mjs';
 
 import { $, money, n, percent, pretty, chance, pauses, balls, bounded, escapeHtml,
   table, choice, countText, metrics, message, formatClock, horizons, storage,
-  startArchive, initRange, filterDraws } from './stoloto-common.mjs';
+  bindHorizon,startArchive, initRange, filterDraws } from './stoloto-common.mjs';
 
 const sum = s => +s[0] + +s[1] + +s[2];
-const {read,persist}=storage('fc.stoloto.top3.v1.');
+const {read,persist,readJournal}=storage('fc.stoloto.top3.v1.');
 const methods = {frequent:'Частая сумма',rare:'Редкая сумма',fixed13:'Всегда 13',exact:'Тройка по позициям'};
 let sets = [...new Set(read('sets').filter(x=>typeof x==='string' && /^\d{3}$/.test(x)))].slice(0,100);
-let journal = read('journal').filter(x=>x && Number.isSafeInteger(x.start) && x.start>0 && x.start<=10000000 && Number.isSafeInteger(x.horizon) && bounded(x.horizon,1,1000)
+let journal = readJournal(x=>x && Number.isSafeInteger(x.start) && x.start>0 && x.start<=10000000 && Number.isSafeInteger(x.horizon) && bounded(x.horizon,1,1000)
   && typeof x.method==='string' && Object.hasOwn(methods,x.method) && Number.isFinite(x.created) && x.created>0 && x.created<8640000000000000
   && Number.isSafeInteger(x.window) && bounded(x.window,1,10000) && (x.method==='exact'?typeof x.value==='string' && /^\d{3}$/.test(x.value):Number.isInteger(x.value) && bounded(x.value,0,27)));
 let draws=[], index=new Map(), sample=[], stats, tab='stats', metric='sum_13', group='groups', horizon=5, windowSize=50;
@@ -242,7 +242,7 @@ document.addEventListener('click',e=>{
   switch(k.action) {
     case 'reset':$('period').value='all';page=0;render();break;
     case 'event-forecast':changeTab('forecast');$('event-choice').focus();break;
-    case 'save-prediction':savePrediction();break;
+    case 'save-prediction':verifyForecast(savePrediction);break;
     case 'save-set':pickDigits($('digits').value,true);break;
     case 'clear-query':query='';by='all';page=0;render();break;
   }
@@ -264,7 +264,6 @@ document.addEventListener('change',e=>{
   switch(el.id){
     case 'period':if(['ids','dates'].includes(el.value))initRange(draws);page=0;break;
     case 'to':case 'from':page=0;break;
-    case 'horizon':if(bounded(el.value,1,1000))horizon=+el.value;el.value=horizon;break;
     case 'method':method=el.value;break;
     case 'window-size':windowSize=+el.value;break;
     case 'event-choice':metric=el.value;break;
@@ -278,7 +277,8 @@ document.addEventListener('change',e=>{
 
 
 
-startArchive('stoloto3',(rows,checked,changed)=>{
+bindHorizon(()=>horizon,value=>{horizon=value;message('');render();});
+const verifyForecast=startArchive('stoloto3',(rows,checked,changed)=>{
   latestCheck=checked;
   if(!changed)return;
   draws=rows;

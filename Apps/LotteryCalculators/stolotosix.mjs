@@ -1,11 +1,11 @@
 import { $, money, n, percent, pretty, chance, pauses, bounded, escapeHtml,
   table, choice, countText, metrics, message, formatClock, horizons, storage,
-  startArchive, initRange, filterDraws } from './stoloto-common.mjs';
+  bindHorizon,startArchive, initRange, filterDraws } from './stoloto-common.mjs';
 import { analyze, forecast, backtest, normalize, matches, historical, systemTicket,
   prizeThreshold, isPrize, drawPayout, TWO_PLUS_P,
   PRIZE_P, JACKPOT_P, PRICE, PAYOUTS, TOTAL, HIT_WAYS } from './stolotosix-math.mjs';
 
-const {read,persist}=storage('fc.stoloto.six.v1.');
+const {read,persist,readJournal}=storage('fc.stoloto.six.v1.');
 const fields=Array.from({length:45},(_,i)=>i+1);
 const methods={frequent:'Частые числа',rare:'Редкие числа',overdue:'С паузой'};
 const descriptions={
@@ -24,7 +24,7 @@ const chanceText=p=>p!=null&&p>0&&p<.0001?(100*p).toLocaleString('ru-RU',{maximu
 const latest=()=>draws.at(-1);
 const validMethod=m=>typeof m==='string'&&Object.hasOwn(methods,m);
 let sets=read('sets').filter(validSet).map(normalize).slice(0,100);
-let journal=read('journal').filter(x=>x&&validSet(x.numbers)&&validMethod(x.method)&&
+let journal=readJournal(x=>x&&validSet(x.numbers)&&validMethod(x.method)&&
   Number.isInteger(x.start)&&x.start>=1&&x.start<=1e7&&Number.isInteger(x.horizon)&&bounded(x.horizon,1,1000)&&
   Number.isInteger(x.window)&&bounded(x.window,1,10000)&&Number.isSafeInteger(x.created)&&x.created>0&&x.created<8640000000000000);
 let draws=[], index=new Map(), sample=[], stats=null;
@@ -318,7 +318,7 @@ document.addEventListener('click',e=>{
   if(k.page){page+=+k.page;render();window.scrollTo(0,0);return;}
   switch(k.action){
     case 'reset':$('period').value='all';page=0;render();break;
-    case 'save-prediction':savePrediction();break;
+    case 'save-prediction':verifyForecast(savePrediction);break;
     case 'forecast-set':selectSet(forecast(sample,windowSize)[method]);break;
     case 'save-set':saveSet();break;
     case 'random':selectSet(drawRandom());break;
@@ -339,7 +339,6 @@ document.addEventListener('change',e=>{
   switch(el.id){
     case 'period':if(['ids','dates'].includes(el.value))initRange(draws);page=0;break;
     case 'from':case 'to':page=0;break;
-    case 'horizon':if(bounded(el.value,1,1000))horizon=+el.value;el.value=horizon;break;
     case 'sort':order=el.value;break;
     case 'window-size':windowSize=+el.value;break;
     case 'method':method=el.value;break;
@@ -353,7 +352,8 @@ document.addEventListener('change',e=>{
   }
   message('');render();$(el.id)?.focus({preventScroll:true});
 });
-startArchive('stolotosix',(rows,checked,changed)=>{
+bindHorizon(()=>horizon,value=>{horizon=value;message('');render();});
+const verifyForecast=startArchive('stolotosix',(rows,checked,changed)=>{
   if(!changed)return;
   draws=rows;index=new Map(rows.map(d=>[d.id,d]));cachedTest=null;
   render();

@@ -305,6 +305,7 @@ internal sealed class StolotoTop3Archive : IDisposable
         seedPath = String.IsNullOrEmpty(seedDirectory) ? null : Path.Combine(seedDirectory, file + ".txt");
         http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = (keno ? 2 : 1) * 1024 * 1024 };
         http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+        http.DefaultRequestHeaders.CacheControl = new System.Net.Http.Headers.CacheControlHeaderValue { NoCache = true };
         http.DefaultRequestHeaders.UserAgent.ParseAdd("FortuneCollector/1.0");
     }
 
@@ -322,11 +323,14 @@ internal sealed class StolotoTop3Archive : IDisposable
         bool refresh = path == "/api/refresh";
         if (!refresh && path != "/api/archive") return Response(404, new { error = "Адрес не найден." });
         if (method != (refresh ? "POST" : "GET")) return Response(405, new { error = "Метод не поддерживается." });
+        var requestedAt = DateTime.UtcNow;
+        // spec uses chronological order instead of consecutive draw numbers.
+        var schedule = refresh && !grab ? new Dictionary<int, DateTimeOffset>() : null;
         LotteryCalculatorRefresh result = null;
         if (refresh)
         {
-            result = await RefreshLiveAsync(game, token).ConfigureAwait(false);
-            if (result.Busy) return Response(409, new { error = "Сверка " + title + " уже идёт." });
+            result = await RefreshAsync(game, token, schedule).ConfigureAwait(false);
+            if (result.Busy) return Response(409, new { verified = false, error = "Сверка " + title + " уже идёт." });
         }
         return await Task.Run(() =>
         {
@@ -335,13 +339,19 @@ internal sealed class StolotoTop3Archive : IDisposable
             string warning = result == null ? lastWarning : result.Message;
             if (!String.IsNullOrEmpty(warning)) state.Warnings.Add(warning);
             if (state.Rows.Count == 0)
-                return Response(503, new { draws = new Draw[0], updatedAt = (string)null, added = 0,
+                return Response(503, new { verified = false, draws = new Draw[0], updatedAt = (string)null, added = 0,
                     error = "Нет сохранённых завершённых тиражей " + title + ". Повторите обновление при наличии сети." });
+            // Only this POST can confirm this snapshot. A recent cached timestamp, a
+            // partial backfill or a previously successful background poll is insufficient.
+            bool verified = result != null && result.Succeeded && !result.RequireRetry &&
+                state.Warnings.Count == 0 && state.Checked.HasValue && state.Checked.Value >= requestedAt &&
+                state.Checked == result.CheckedAtUtc && result.Count == state.Rows.Count &&
+                result.WebsiteLatest > 0 && result.WebsiteLatest == result.Latest && result.Latest == LatestId(state);
             if (String.IsNullOrEmpty(warning))
             {
                 if (!state.Checked.HasValue || state.Checked.Value < DateTime.UtcNow.AddMinutes(-5))
                     state.Warnings.Add("Показан локальный архив. Свежие результаты ещё не проверены.");
-                else if (refresh && added == 0)
+                else if (verified && added == 0)
                     state.Warnings.Add("Архив сверен с сайтом. Новых завершённых тиражей нет.");
             }
             var payload = new Dictionary<string, object>
@@ -349,18 +359,28 @@ internal sealed class StolotoTop3Archive : IDisposable
                 { "draws", OrderedDraws(state).Select(row => row.Payload()) }, { "updatedAt", state.Checked.HasValue ? state.Checked.Value.ToString("o", Culture) : null },
                 { "added", added }
             };
+            if (refresh) payload["verified"] = verified;
+            DateTimeOffset next;
+            if (verified && schedule != null && schedule.TryGetValue(result.Latest + 1, out next))
+                payload["nextDrawAt"] = next.UtcDateTime.ToString("o", Culture);
             if (state.Warnings.Count != 0) payload["warning"] = String.Join(" ", state.Warnings.Distinct());
             return Response(200, payload);
         }, token).ConfigureAwait(false);
     }
 
-    internal async Task<LotteryCalculatorRefresh> RefreshLiveAsync(string gameKey, CancellationToken token)
+    internal Task<LotteryCalculatorRefresh> RefreshLiveAsync(string gameKey, CancellationToken token)
+    {
+        return RefreshAsync(gameKey, token, null);
+    }
+
+    private async Task<LotteryCalculatorRefresh> RefreshAsync(string gameKey, CancellationToken token,
+        Dictionary<int, DateTimeOffset> schedule)
     {
         if (gameKey != key) throw new ArgumentException("Выберите " + title + ".");
         if (!await writer.WaitAsync(0, token).ConfigureAwait(false)) return new LotteryCalculatorRefresh { Busy = true };
         try
         {
-            var result = await Task.Run(() => UpdateAsync(token), token).ConfigureAwait(false);
+            var result = await Task.Run(() => UpdateAsync(token, schedule), token).ConfigureAwait(false);
             if (!result.Busy) lastWarning = result.Message;
             return result;
         }
@@ -408,7 +428,7 @@ internal sealed class StolotoTop3Archive : IDisposable
         state.GrabPage++;
     }
 
-    private async Task<LotteryCalculatorRefresh> UpdateAsync(CancellationToken token)
+    private async Task<LotteryCalculatorRefresh> UpdateAsync(CancellationToken token, Dictionary<int, DateTimeOffset> schedule)
     {
         var result = new LotteryCalculatorRefresh { RequireRetry = true };
         try
@@ -441,7 +461,7 @@ internal sealed class StolotoTop3Archive : IDisposable
                     using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(token))
                     {
                         deadline.CancelAfter(TimeSpan.FromSeconds(25));
-                        var latest = await FetchAsync(feed, firstDraw, Int32.MaxValue, deadline.Token).ConfigureAwait(false);
+                        var latest = await FetchAsync(feed, firstDraw, Int32.MaxValue, deadline.Token, schedule).ConfigureAwait(false);
                         if (latest.Count == 0) throw new InvalidDataException();
                         if (grab)
                         {
@@ -1379,7 +1399,8 @@ internal sealed class StolotoTop3Archive : IDisposable
         return DateTimeOffset.TryParseExact(raw, "yyyy-MM-dd'T'HH:mm:sszzz", Culture, DateTimeStyles.None, out value);
     }
 
-    private async Task<List<Draw>> FetchAsync(string url, int from, int to, CancellationToken token)
+    private async Task<List<Draw>> FetchAsync(string url, int from, int to, CancellationToken token,
+        Dictionary<int, DateTimeOffset> schedule = null)
     {
         using (var response = await http.GetAsync(url, token).ConfigureAwait(false))
         {
@@ -1397,9 +1418,19 @@ internal sealed class StolotoTop3Archive : IDisposable
                 string game = Field(raw, "game") as string;
                 if (game != source && !(lite && game == "5x36lite") && !(all && game == "1224") && !(key == "stoloto3" && game == "top3"))
                     throw new InvalidDataException();
+                object number = Field(raw, "number");
+                // A draw can already have started while the numbers are not public yet.
+                // Keep the feed's date separate from the completed-results archive.
+                if (schedule != null)
+                {
+                    int id;
+                    DateTimeOffset scheduled;
+                    if (Int32.TryParse(Convert.ToString(number, Culture), NumberStyles.None, Culture, out id) &&
+                        ReadDate(Field(raw, "date") as string, out scheduled))
+                        schedule[id] = scheduled;
+                }
                 if (!Object.Equals(Field(raw, "completed"), true) || (Field(raw, "status") as string) != "COMPLETED")
                     continue;
-                object number = Field(raw, "number");
                 if ((paired || seven || IsPlus || keno || IsTicketGame) && number is string)
                 {
                     int parsed;

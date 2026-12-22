@@ -91,6 +91,28 @@ try {
     Assert-Guard 'Выбор игры обязателен' 2 '-Calculator' ''
     Assert-Guard 'Номер уже опубликован' 1 'fortune-collector-v1.3.10'
     Set-FixtureFile $client $version '1.3.11'
+    $journalCore = 'Apps/LotteryCalculators/stoloto-common.mjs'
+    $journalKeno = 'Apps/LotteryCalculators/stolotokeno.mjs'
+    Assert-Guard 'Один номер версии не является исправлением журналов' 1 $journalCore 'stoloto-journal'
+    Set-FixtureFile $client $journalCore 'journal'
+    Assert-Guard 'В выпуске журналов нужна сводка КЕНО' 1 $journalKeno 'stoloto-journal'
+    $journalChanges = @($journalCore,$journalKeno,'Apps/LotteryCalculators/stoloto-common.test.mjs',
+        'Apps/LotteryCalculators/stoloto-loto-ui.mjs','Apps/LotteryCalculators/stoloto-four-ui.mjs',
+        'Apps/LotteryCalculators/stolotosix.mjs','Apps/FortuneCollector/tests/StolotoTop3ArchiveTests.cs',
+        'Apps/FortuneCollector/LotteryCalculatorWindow.cs')
+    foreach ($f in $journalChanges) { Set-FixtureFile $client $f 'journal' }
+    Assert-Guard 'Общие журналы и сводка КЕНО' 0 'для stoloto-journal пройдена' 'stoloto-journal'
+    Assert-Guard 'Обычная КЕНО не получает доступ к чужому окну' 1 $journalChanges[5] 'keno2'
+    foreach ($other in @('Apps/LotteryCalculators/stolotokeno-math.mjs','Apps/LotteryCalculators/stoloto-four-math.mjs',
+            'Apps/LotteryCalculators/stolotokeno-draft.mjs','Apps/LotteryCalculators/stoloto-bonus-ui.mjs',
+            'Apps/LotteryCalculators/stoloto-instant-ui.mjs','Apps/LotteryCalculators/eights.mjs',
+            'Apps/FortuneCollector/ProgramUpdates.cs','Scripts/DrawArchives/stoloto-keno2/archive.txt')) {
+        Set-FixtureFile $client $other 'foreign'
+        Assert-Guard "Журналы Столото не затрагивают $other" 1 "Вне состава выпуска журналов Столото — $other" 'stoloto-journal'
+        Remove-Item -LiteralPath (Join-Path $client $other)
+    }
+    foreach ($f in $journalChanges) { Remove-Item -LiteralPath (Join-Path $client $f) }
+
     $driveFiles = @('Apps/LotteryCalculators/stolotodrive.mjs','Scripts/DrawArchives/stoloto-rapido-drive/archive.txt',
         'Apps/FortuneCollector/tests/Test-StolotoDriveArchive.ps1')
     foreach ($f in $driveFiles) { Set-FixtureFile $client $f 'drive' }

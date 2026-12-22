@@ -28,6 +28,84 @@ function horizons(p,horizon,format=percent) {
 export { $, money, n, percent, pretty, chance, pauses, balls, bounded, escapeHtml,
   table, choice, countText, metrics, message, formatClock, horizons };
 
+// Keep the original bytes until a whole journal has been validated. A second
+// WebView can have the same game open, so compare again immediately before writing.
+export function openJournal(store,key,validate,limit=Infinity) {
+  const backup=key+'.backup';
+  let original, rows=[], error='', recovery=null;
+  function decode(raw) {
+    try {
+      const list=JSON.parse(raw);
+      const positive=x=>Number.isSafeInteger(x)&&x>0;
+      return Array.isArray(list)&&list.length<=limit&&list.every(x=>
+        x&&positive(x.created)&&positive(x.window)&&positive(x.horizon)&&
+        (!('start' in x)||positive(x.start))&&validate(x))?list:null;
+    } catch { return null; }
+  }
+  const conflict='Журнал изменён в другом окне. Откройте калькулятор заново.';
+  const unavailable='Не удалось прочитать журнал. Проверьте доступ к локальному хранилищу и откройте калькулятор заново.';
+  const failed='Не удалось сохранить журнал и резервную копию. Проверьте свободное место и доступ к хранилищу.';
+  try {
+    original=store.getItem(key);
+    const previous=store.getItem(backup);
+    const current=original===null&&previous===null?[]:decode(original);
+    if(current)rows=current;
+    else {
+      error='Журнал повреждён или имеет неизвестный формат. Запись и удаление заблокированы. Исходные данные сохранены.';
+      if(decode(previous))recovery=previous;
+    }
+  } catch { error=unavailable; }
+  function write(next) {
+    if(error)return error;
+    try {
+      const value=JSON.stringify(next);
+      if(!decode(value))return 'Запись не прошла проверку. Журнал не изменён.';
+      if(store.getItem(key)!==original)return error=conflict;
+      store.setItem(backup,original??value);
+      if(store.getItem(key)!==original)return error=conflict;
+      try { store.setItem(key,value); }
+      catch {
+        // A failed first save must not look like a recoverable journal on restart.
+        if(original===null&&store.getItem(key)===null&&store.getItem(backup)===value)store.removeItem(backup);
+        return failed;
+      }
+      original=value;
+      return '';
+    } catch { return failed; }
+  }
+  function restore() {
+    if(recovery===null)return error||unavailable;
+    try {
+      if(store.getItem(key)!==original||store.getItem(backup)!==recovery)return conflict;
+      if(original!==null)store.setItem(key+'.damaged.'+Date.now(),original);
+      if(store.getItem(key)!==original)return conflict;
+      store.setItem(key,recovery);
+      return '';
+    } catch { return failed; }
+  }
+  return {rows,write,restore,get error(){return error;},backupCount:decode(recovery)?.length};
+}
+
+function showJournalWarning(journal) {
+  if($('journal-warning'))return;
+  const notice=document.createElement('div');
+  notice.id='journal-warning';notice.className='notice';notice.setAttribute('role','alert');
+  notice.textContent=journal.error;
+  $('flash').before(notice);
+  if(journal.backupCount===undefined)return;
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent='Восстановить из копии ('+journal.backupCount+')';
+  notice.append(' ',button);
+  button.addEventListener('click',e=>{
+    e.stopPropagation();
+    if(!window.confirm('Вернуть журнал из резервной копии? Записей в копии — '+journal.backupCount+'. Повреждённые данные останутся отдельно.'))return;
+    const error=journal.restore();
+    if(error)message(error,true);
+    else window.location.reload();
+  });
+}
+
 export function storage(storagePrefix) {
   function applyTheme(light) {
     document.documentElement.dataset.theme=light?'light':'dark';
@@ -42,15 +120,58 @@ export function storage(storagePrefix) {
     applyTheme(document.documentElement.dataset.theme!=='light');
     try { localStorage.setItem(storagePrefix+'theme',document.documentElement.dataset.theme); } catch { /* current session only */ }
   });
+  let journal;
+  function readJournal(validate,limit) {
+    // Access to the localStorage property may itself throw.
+    const store={
+      getItem:key=>localStorage.getItem(key),
+      setItem:(key,value)=>localStorage.setItem(key,value),
+      removeItem:key=>localStorage.removeItem(key)
+    };
+    journal=openJournal(store,storagePrefix+'journal',validate,limit);
+    if(journal.error)showJournalWarning(journal);
+    return journal.rows;
+  }
   function read(key) {
+    if(key==='journal')throw new Error('Для журнала требуется проверка записей.');
     try { const a=JSON.parse(localStorage.getItem(storagePrefix+key)||'[]');return Array.isArray(a)?a:[]; }
     catch { return []; }
   }
   function persist(key,rows) {
+    if(key==='journal'){
+      const error=journal.write(rows);
+      if(journal.error){showJournalWarning(journal);message('');}
+      else if(error)message(error,true);
+      return !error;
+    }
     try { localStorage.setItem(storagePrefix+key,JSON.stringify(rows));return true; }
     catch { message('Нет доступа к локальному хранилищу. Изменения не сохранены.',true);return false; }
   }
-  return {read,persist};
+  return {read,persist,readJournal};
+}
+
+// The toolbar survives render(). Apply valid edits while typing so blur
+// never replaces the button under the pointer between mousedown and click.
+export function bindHorizon(current,apply) {
+  const field=$('horizon');
+  const update=()=>{
+    const value=field.valueAsNumber;
+    if(field.validity.valid&&Number.isInteger(value)&&value!==current())apply(value);
+  };
+  field.addEventListener('input',update);
+  field.addEventListener('change',update);
+}
+
+export function verifiedArchive(data,requestedAt,now,targetIsNext=true) {
+  const checked=Date.parse(data.updatedAt);
+  return data.verified===true&&checked>=requestedAt-1000&&checked<=now+1000&&now-checked<=60000&&
+    (!targetIsNext||data.nextDrawAt===undefined||Date.parse(data.nextDrawAt)>now);
+}
+
+export function kenoStatus(tested,horizon,late,missing) {
+  if(tested===horizon)return 'Готово';
+  const waiting=horizon-tested-late-missing;
+  return [late&&'Исключено '+late,missing&&'Пропусков '+missing,waiting&&'Ожидание '+waiting].filter(Boolean).join(' · ');
 }
 
 export function startArchive(game,onSnapshot) {
@@ -60,15 +181,20 @@ export function startArchive(game,onSnapshot) {
   function archiveStatus() {
     $('archive-status').textContent=latestCheck?`Архив проверен ${formatClock(latestCheck)} МСК`:'Архив из установщика';
   }
-  async function loadArchive(post=false) {
+  async function loadArchive(post=false,save=null,targetIsNext=true) {
     if(running){followup=true;return;}
+    const button=save&&$('save-prediction');
+    if(save&&(!button||button.disabled))return;
+    if(button){button.disabled=true;message('Проверяю актуальность архива…');}
+    const requestedAt=Date.now();
+    let approved=false;
     running=true;$('refresh').disabled=true;
     const status=$('archive-status');
     status.textContent=post?'Сверяю с сайтом…':'Читаю архив…';
     status.dataset.state='loading';
     try {
       const response=await fetch(`/api/${post?'refresh':'archive'}?game=${game}`,
-        post?{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}:{cache:'no-store'});
+        post?{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:'{}'}:{cache:'no-store'});
       const data=await response.json();
       if(!response.ok||!Array.isArray(data.draws)||!data.draws.length)throw new Error(data.error||'Нет данных для анализа.');
       const changed=draws.length!==data.draws.length||data.draws.some((d,i)=>draws[i].id!==d.id||JSON.stringify(draws[i])!==JSON.stringify(d));
@@ -85,19 +211,31 @@ export function startArchive(game,onSnapshot) {
         const dates=$('period').value==='dates';
         for(const field of [$('from'),$('to')]){field.max=dates?d.date:d.id;field.min=dates?draws[0].date:draws[0].id;}
       }
-      onSnapshot(draws,latestCheck,changed||!$('content').childElementCount||status.dataset.failed==='true');
+      onSnapshot(draws,latestCheck,changed||!$('content').childElementCount||(!save&&status.dataset.failed==='true'));
       delete status.dataset.failed;
       archiveStatus();setWarning(data.warning||'');
-      if(post)message(data.added?`Загружено ${countText(data.added)}.`:'');
+      if(save){
+        if(!verifiedArchive(data,requestedAt,Date.now(),targetIsNext)){
+          status.textContent='Актуальность архива не подтверждена';
+          const started=targetIsNext&&Date.parse(data.nextDrawAt)<=Date.now();
+          message(started?'Прогноз не сохранён. Тираж уже начался. Дождитесь публикации результатов.':
+            'Прогноз не сохранён. Не удалось подтвердить актуальность архива. Повторите проверку позже.',true);
+        }else if(changed||followup||button!==$('save-prediction')){
+          message('Прогноз не сохранён. Архив или параметры изменились. Проверьте расчёт и нажмите кнопку записи ещё раз.',true);
+        }else approved=true;
+      }else if(post)message(data.added?`Загружено ${countText(data.added)}.`:'');
       status.dataset.state='ready';
     }catch(error){
       status.textContent=draws.length?'Показан сохранённый архив':'Не удалось прочитать архив';
       status.dataset.state='error';status.dataset.failed='true';setWarning(error.message);
+      if(save)message('Прогноз не сохранён. Для проверки архива нужно подключение к сайту. Повторите попытку позже.',true);
       if(!draws.length)onSnapshot([],null,true);
     }finally{
       running=false;$('refresh').disabled=false;
+      if(button)button.disabled=false;
       if(followup){followup=false;void loadArchive();}
     }
+    if(approved)save();
   }
   window.addEventListener('fortune-lottery-live',e=>{
     const info=e.detail, live=$('lottery-live-status');
@@ -111,6 +249,17 @@ export function startArchive(game,onSnapshot) {
     }
   });
   void loadArchive();
+  return function verifyForecast(save,targetIsNext=true) {
+    if($('journal-warning')){ $('journal-warning').scrollIntoView({block:'nearest'});return; }
+    const field=$('horizon');
+    if(!field.validity.valid||!Number.isInteger(field.valueAsNumber)){
+      message('Укажите целое число тиражей от 1 до '+field.max+'. Прогноз не сохранён.',true);
+      field.focus();
+      return;
+    }
+    if(running){message('Идёт проверка архива. Дождитесь её завершения.',true);return;}
+    return loadArchive(true,save,targetIsNext);
+  };
 }
 
 export function initRange(draws) {

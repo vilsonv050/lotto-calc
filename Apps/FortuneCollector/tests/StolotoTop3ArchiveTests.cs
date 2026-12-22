@@ -38,6 +38,8 @@ internal static class StolotoTop3ArchiveTests
         public Entry[] draws { get; set; }
         public string updatedAt { get; set; }
         public int added { get; set; }
+        public bool? verified { get; set; }
+        public string nextDrawAt { get; set; }
         public string warning { get; set; }
         public string error { get; set; }
     }
@@ -98,7 +100,12 @@ internal static class StolotoTop3ArchiveTests
         var response = await archive.HandleAsync(refresh ? "POST" : "GET", refresh ? "/api/refresh" : "/api/archive",
             Game, refresh ? "{}" : "", None);
         Check(response.StatusCode == status, "Unexpected HTTP response: " + response.StatusCode);
-        return Json.Deserialize<Payload>(response.Json);
+        var payload = Json.Deserialize<Payload>(response.Json);
+        if (refresh)
+            Check(payload.verified.HasValue && (status == 200 || payload.verified == false), "Missing or unsafe POST verification");
+        else
+            Check(payload.verified != true, "A cached GET must never attest to archive freshness");
+        return payload;
     }
 
     private static async Task Local()
@@ -147,15 +154,23 @@ internal static class StolotoTop3ArchiveTests
         {
             var fresh = await Read(app, true);
             Check(fresh.draws.Length == 3 && fresh.added == 1 && fresh.draws[1].ticket == "000001234", "Merge");
+            Check(fresh.verified == true && fresh.nextDrawAt == "2026-09-08T11:55:30.0000000Z",
+                "Missing start time for a draw awaiting publication");
             Check(fresh.draws[2].digits == "000" && fresh.draws[2].ticket == "012345678" &&
                 fresh.draws[2].time == "14:25:30" && fresh.draws[2].date == "2026-09-08", "Moscow time or digits");
             Check(fresh.updatedAt.EndsWith("Z", StringComparison.Ordinal) && File.Exists(cache), "Saved check timestamp");
             var unchanged = await app.RefreshLiveAsync(Game, None);
             Check(unchanged.Succeeded && !unchanged.Changed && unchanged.NewCount == 0 && unchanged.Latest == 267758 &&
                 unchanged.Count == 3 && unchanged.WebsiteLatest == 267758 && !unchanged.RequireRetry, "Idempotent check");
+            site.Produce = u => Page(Draw(267758, "000012345678"));
+            var checkedAgain = await Read(app, true);
+            Check(checkedAgain.verified == true && checkedAgain.added == 0 && checkedAgain.nextDrawAt == null,
+                "Current archive was not verified or stale schedule reused");
+            Check((await Read(app)).verified == null, "Verification leaked into GET");
             var bytes = File.ReadAllBytes(cache);
             site.Offline = true;
             var failure = await Read(app, true);
+            Check(failure.verified == false && failure.updatedAt == checkedAgain.updatedAt, "Offline POST reused cached confirmation");
             Check(failure.added == 0 && failure.warning != null && failure.draws.Length == 3 &&
                 bytes.SequenceEqual(File.ReadAllBytes(cache)), "Offline retry changed saved data");
             site.Offline = false;
@@ -172,7 +187,8 @@ internal static class StolotoTop3ArchiveTests
             }
             site.Produce = u => Page(Draw(267758, "999111222333"));
             var conflict = await Read(app, true);
-            Check(conflict.warning != null && conflict.draws[2].digits == "000", "Conflicting saved result overwritten");
+            Check(conflict.verified == false && conflict.warning != null && conflict.draws[2].digits == "000",
+                "Conflicting saved result overwritten or marked verified");
             var before = File.ReadAllBytes(cache);
             using (var locked = File.Open(cache, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
@@ -235,6 +251,27 @@ internal static class StolotoTop3ArchiveTests
         }
     }
 
+    private static async Task Verification()
+    {
+        var path = Prepare("pending", Source);
+        var site = new Website { Produce = u => u.Query.Contains("&to=") ? Page() : Page(Draw(267758, "089")) };
+        using (var app = new StolotoTop3Archive(path, path, site))
+        {
+            var partial = await Read(app, true);
+            Check(partial.verified == false && partial.updatedAt != null && partial.warning != null &&
+                partial.added == 1 && partial.draws.Last().id == 267758, "Pending gap falsely confirmed");
+            site.Produce = u => u.Query.Contains("&to=") ? Page(Draw(267757, "018")) : Page(Draw(267758, "089"));
+            var repaired = await Read(app, true);
+            Check(repaired.verified == true && repaired.added == 1 && repaired.draws.Length == 3, "Completed backfill not verified");
+            site.Produce = u => Page(Draw(267759, "000", "PLAYING", completed: false), Draw(267758, "089"));
+            var playing = await Read(app, true);
+            Check(playing.verified == true && playing.nextDrawAt == "2026-09-08T11:55:30.0000000Z" &&
+                playing.draws.Last().id == 267758, "Playing draw missing or mistaken for a result");
+            site.Produce = u => Page(Draw(267757, "018"));
+            Check((await Read(app, true)).verified == false, "Older result accepted after successful refresh");
+        }
+    }
+
     private static async Task Live(string seedDirectory)
     {
         var path = Prepare("live", null);
@@ -258,6 +295,7 @@ internal static class StolotoTop3ArchiveTests
         await Update();
         await ConcurrentRefresh();
         await Gaps();
+        await Verification();
         Console.WriteLine("Top-3 offline tests passed.");
         if (args.Length != 0) await Live(args[0]);
     }

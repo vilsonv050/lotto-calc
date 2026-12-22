@@ -1,13 +1,13 @@
 import { $, money, n, percent, pretty, chance, pauses, bounded, escapeHtml,
   table, choice, countText, metrics, message, formatClock, horizons, storage,
-  startArchive, initRange, filterDraws } from './stoloto-common.mjs';
+  bindHorizon,startArchive, initRange, filterDraws } from './stoloto-common.mjs';
 // Shared presentation for the two releases with separate tariffs and local storage.
 export function mountRapido({variant,gameTitle,boundary,oldArchive},math) {
   const { analyze, forecast, backtest, systemTicket, normalize, LABELS, matches, historical,
     PRIZE_P, JACKPOT_P, PRICE, PAYOUTS, TOTAL, HIT_WAYS } = math;
   const unknownNote=PAYOUTS[1]===null?'Сумма за 8+0 по этому тарифу не подтверждена. Если есть такое совпадение, итог модели не рассчитывается.':'';
 
-  const {read,persist}=storage('fc.stoloto.rapido.'+variant+'.v1.');
+  const {read,persist,readJournal}=storage('fc.stoloto.rapido.'+variant+'.v1.');
   const fields=Array.from({length:20},(_,i)=>i+1);
   const seconds=[1,2,3,4];
   const methods={frequent:'Частые числа',rare:'Редкие числа',overdue:'Длинные паузы'};
@@ -29,7 +29,7 @@ export function mountRapido({variant,gameTitle,boundary,oldArchive},math) {
   const latest=()=>draws.at(-1);
   const validMethod=m=>typeof m==='string'&&Object.hasOwn(methods,m);
   let sets=read('sets').filter(validSet).map(normalize).slice(0,100);
-  let journal=read('journal').filter(x=>x&&validSet(x)&&validMethod(x.method)&&
+  let journal=readJournal(x=>x&&validSet(x)&&validMethod(x.method)&&
     Number.isInteger(x.start)&&x.start>=1&&x.start<=1e7&&Number.isInteger(x.horizon)&&bounded(x.horizon,1,1000)&&
     Number.isInteger(x.window)&&bounded(x.window,1,10000)&&Number.isSafeInteger(x.created)&&x.created>0&&x.created<8640000000000000);
   let draws=[], index=new Map(), sample=[], stats=null;
@@ -336,7 +336,7 @@ export function mountRapido({variant,gameTitle,boundary,oldArchive},math) {
     if(k.page){page+=+k.page;render();window.scrollTo(0,0);return;}
     switch(k.action){
       case 'reset':$('period').value='all';page=0;render();break;
-      case 'save-prediction':savePrediction();break;
+      case 'save-prediction':verifyForecast(savePrediction);break;
       case 'forecast-set':selectSet(forecast(sample,windowSize)[method]);break;
       case 'save-set':saveSet();break;
       case 'random':selectSet(drawRandom());break;
@@ -357,7 +357,6 @@ export function mountRapido({variant,gameTitle,boundary,oldArchive},math) {
     switch(el.id){
       case 'period':if(['ids','dates'].includes(el.value))initRange(draws);page=0;break;
       case 'from':case 'to':page=0;break;
-      case 'horizon':if(bounded(el.value,1,1000))horizon=+el.value;el.value=horizon;break;
       case 'sort':order=el.value;break;
       case 'window-size':windowSize=+el.value;break;
       case 'system-main':systemMain=Number(el.value);break;
@@ -371,7 +370,8 @@ export function mountRapido({variant,gameTitle,boundary,oldArchive},math) {
     }
     message('');render();$(el.id)?.focus({preventScroll:true});
   });
-  startArchive('stoloto'+variant,(rows,checked,changed)=>{
+  bindHorizon(()=>horizon,value=>{horizon=value;message('');render();});
+  const verifyForecast=startArchive('stoloto'+variant,(rows,checked,changed)=>{
     // The shared loader renders the first field before every snapshot, even if unchanged.
     if(rows.length){
       const result=rows.at(-1),bonus=document.createElement('b');

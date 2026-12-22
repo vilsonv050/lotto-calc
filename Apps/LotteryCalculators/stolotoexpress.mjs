@@ -1,9 +1,9 @@
 import { $,money,n,percent,pretty,chance,pauses,escapeHtml,table,choice,countText,metrics,
-  message,formatClock,horizons,storage,startArchive,initRange,filterDraws } from './stoloto-common.mjs';
+  message,formatClock,horizons,storage,bindHorizon,startArchive,initRange,filterDraws } from './stoloto-common.mjs';
 import { PRICE,MULTIPLIERS,METHODS,LINES,positions,quote,analyze,forecast,backtest,historical,
   validTicket,sampleTicket,outcome,lineProbability,frameProbability } from './stolotoexpress-math.mjs';
 
-const {read,persist}=storage('fc.stoloto.express.v1.');
+const {read,persist,readJournal}=storage('fc.stoloto.express.v1.');
 const titles={frequent:'Частые',rare:'Редкие',overdue:'Длинные паузы'};
 const opts=a=>a.map(v=>[v,v]);
 const range=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
@@ -16,8 +16,8 @@ const limits=d=>d.rounds?d.rounds.slice(1).join(' · '):'Нет границ т�
 const format=d=>d.numbers.length+'/'+(d.rounds?.join('/')||'');
 const finalPrice=()=>draws.at(-1)?.price??PRICE;
 let sets=read('sets').filter(validTicket).slice(0,100);
-let journal=read('journal').filter(x=>x&&validTicket(x.numbers)&&METHODS.includes(x.method)&&range(x.window,1,10000)&&
-  range(x.start,1,1e8)&&range(x.horizon,1,1000)&&range(x.created,1,8640000000000000)).slice(0,300);
+let journal=readJournal(x=>x&&validTicket(x.numbers)&&METHODS.includes(x.method)&&range(x.window,1,10000)&&
+  range(x.start,1,1e8)&&range(x.horizon,1,1000)&&range(x.created,1,8640000000000000),300);
 let draws=[],index=new Map(),sample=[],stats,tab='stats',statKey='',cached=null,selected=0,sort='hits',horizon=5;
 let method='frequent',windowSize=50,active=sets[0]?.slice()||empty(),query='',roundFilter='',moveFilter=0,page=0,openId=null,step=0;
 let expanded=null,tickets=1,mult=1,series=1,paste='',pasteOpen=false,matchedKey='',matchedStats;
@@ -268,7 +268,7 @@ document.addEventListener('click',e=>{
   const k=b.dataset;
   if(k.tab)return changeTab(k.tab);
   message('');
-  if(b.id==='save-prediction')return saveForecast();
+  if(b.id==='save-prediction')return verifyForecast(saveForecast);
   if(k.num!==undefined)selected=+k.num;
   else if(k.event!==undefined){selected=+k.event;render();$('detail').scrollIntoView({block:'center'});return;}
   else if(k.method){method=k.method;window.scrollTo(0,0);}
@@ -322,7 +322,6 @@ document.addEventListener('change',e=>{
   switch(el.id){
     case 'period':if(['ids','dates'].includes(v)&&draws.length)initRange(draws);page=0;break;
     case 'from':case 'to':page=0;break;
-    case 'horizon':horizon=clamp(v,1,1000);el.value=horizon;break;
     case 'sort':sort=v;break;
     case 'method':method=v;break;
     case 'window-size':windowSize=+v;break;
@@ -335,7 +334,8 @@ document.addEventListener('change',e=>{
   }
   render();
 });
-startArchive('stolotoexpress',(rows,checked,changed)=>{
+bindHorizon(()=>horizon,value=>{horizon=value;message('');render();});
+const verifyForecast=startArchive('stolotoexpress',(rows,checked,changed)=>{
   if(!changed)return;
   draws=rows;index=new Map(rows.map(d=>[d.id,d]));statKey='';cached=null;
   render();

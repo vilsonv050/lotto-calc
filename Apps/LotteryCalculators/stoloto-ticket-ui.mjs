@@ -1,6 +1,6 @@
 import { $, money, n, percent, pretty, chance, pauses, bounded, escapeHtml,
   table, choice, countText, metrics, message, formatClock, horizons, storage,
-  startArchive, initRange, filterDraws } from './stoloto-common.mjs';
+  bindHorizon,startArchive, initRange, filterDraws } from './stoloto-common.mjs';
 export function mountTicket({variant,gameTitle,code,sampleId,compare},math) {
   const {analyze,forecast,backtest,normalize,matches,historical,ticketSeries,model,complement,
     categoryCount,isPrize,isJackpot,drawPayout,PREVIOUS_P,PRIZE_P,JACKPOT_P,PRICE,PAYOUTS,TOTAL,
@@ -8,7 +8,7 @@ export function mountTicket({variant,gameTitle,code,sampleId,compare},math) {
   const zabava=variant==='zabava';
   const combo=variant==='combo'||zabava;
   const maxDraws=zabava?5:1000,maxTickets=zabava?30:1000;
-  const {read,persist}=storage('fc.stoloto.'+variant+'.v1.');
+  const {read,persist,readJournal}=storage('fc.stoloto.'+variant+'.v1.');
   const fields=Array.from({length:N},(_,i)=>i+1);
   const jackpotName=combo?'0 или 12':'Все 6';
   const currentRule=combo?'0–4 или 8–12 совпадений':'От одного совпадения';
@@ -46,7 +46,7 @@ export function mountTicket({variant,gameTitle,code,sampleId,compare},math) {
   const latest=()=>draws.at(-1);
   const validMethod=m=>typeof m==='string'&&Object.hasOwn(methods,m);
   let sets=read('sets').filter(validSet).map(normalize).slice(0,100);
-  let journal=read('journal').filter(x=>x&&validSet(x.numbers)&&validMethod(x.method)&&
+  let journal=readJournal(x=>x&&validSet(x.numbers)&&validMethod(x.method)&&
     Number.isInteger(x.start)&&x.start>=1&&x.start<=1e7&&Number.isInteger(x.horizon)&&bounded(x.horizon,1,1000)&&
     Number.isInteger(x.window)&&bounded(x.window,1,10000)&&Number.isSafeInteger(x.created)&&x.created>0&&x.created<8640000000000000);
   let draws=[], index=new Map(), sample=[], stats=null;
@@ -354,7 +354,7 @@ export function mountTicket({variant,gameTitle,code,sampleId,compare},math) {
     if(k.page){page+=+k.page;render();window.scrollTo(0,0);return;}
     switch(k.action){
       case 'reset':$('period').value='all';page=0;render();break;
-      case 'save-prediction':savePrediction();break;
+      case 'save-prediction':verifyForecast(savePrediction);break;
       case 'forecast-set':selectSet(forecast(sample,windowSize)[method]);break;
       case 'save-set':saveSet();break;
       case 'random':selectSet(drawRandom());break;
@@ -376,7 +376,6 @@ export function mountTicket({variant,gameTitle,code,sampleId,compare},math) {
     switch(el.id){
       case 'period':if(['ids','dates'].includes(el.value))initRange(draws);page=0;break;
       case 'from':case 'to':page=0;break;
-      case 'horizon':if(bounded(el.value,1,1000))horizon=+el.value;el.value=horizon;break;
       case 'sort':order=el.value;break;
       case 'window-size':windowSize=+el.value;break;
       case 'method':method=el.value;break;
@@ -394,7 +393,8 @@ export function mountTicket({variant,gameTitle,code,sampleId,compare},math) {
     }
     message('');render();$(el.id)?.focus({preventScroll:true});
   });
-  startArchive('stoloto'+variant,(rows,checked,changed)=>{
+  bindHorizon(()=>horizon,value=>{horizon=value;message('');render();});
+  const verifyForecast=startArchive('stoloto'+variant,(rows,checked,changed)=>{
     if(!changed)return;
     draws=rows;index=new Map(rows.map(d=>[d.id,d]));cachedTest=null;
     render();

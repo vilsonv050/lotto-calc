@@ -1,9 +1,9 @@
 import {$,money,n,percent,pretty,pauses,escapeHtml as esc,table,choice,countText,metrics,
-  message,formatClock,storage,startArchive} from './stoloto-common.mjs';
+  message,formatClock,storage,bindHorizon,startArchive} from './stoloto-common.mjs';
 import {METHODS,WINDOW,stamp,seriesKey,groupDraws,validPair,sameFormat,analyze,forecast,
   backtest,checkTicket,quote,historical,journalResults} from './stolotograb-math.mjs';
 
-const {read,persist}=storage('fc.stoloto.grab.v1.');
+const {read,persist,readJournal}=storage('fc.stoloto.grab.v1.');
 const names={frequent:'Частые цифры',rare:'Редкие цифры',overdue:'Длинные паузы'};
 const explanations={
   frequent:'Выше ставим пары с большой суммой частот цифр на своих местах.',
@@ -27,9 +27,9 @@ let checkId=0,entries=[],quantity=1;
 const validKey=x=>typeof x==='string'&&/^[\d._-]{5,160}$/.test(x);
 let sets=read('sets').filter(x=>x&&validKey(x.key)&&Array.isArray(x.pairs)&&numeric(x.pairs.length,1,4)&&
   x.pairs.every(v=>v===null||validPair(v))&&x.pairs.some(validPair)&&Number.isSafeInteger(x.drawId)).slice(0,100);
-let journal=read('journal').filter(x=>x&&validKey(x.key)&&validPair(x.pair)&&METHODS.includes(x.method)&&
+let journal=readJournal(x=>x&&validKey(x.key)&&validPair(x.pair)&&METHODS.includes(x.method)&&
   numeric(x.created,1,8500000000000000)&&numeric(x.window,1,10000)&&numeric(x.tour,1,4)&&numeric(x.horizon,1,100)&&
-  typeof x.after==='string'&&/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(x.after)).slice(0,300);
+  typeof x.after==='string'&&/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(x.after),300);
 function defaults(groupChanged=true){
   position=0;digit=0;checkId=0;entries=[];
   if(groupChanged)tour=1;
@@ -327,7 +327,7 @@ document.addEventListener('click',event=>{
   if(x.selectSeries){chooseGroup(index.get(seriesKey(byId.get(+x.selectSeries))));$('period').value='all';quantity=1;return changeTab('stats');}
   if(x.expand){expanded=expanded===+x.expand?0:+x.expand;$('archive-result').innerHTML=archiveResults();return;}
   switch(x.action){
-    case 'save-prediction':return savePrediction();
+    case 'save-prediction':return verifyForecast(savePrediction);
     case 'forecast-set':{
       const pred=forecast(selection,{window:windowSize,tour});
       if(!pred.ready)return;
@@ -352,7 +352,6 @@ document.addEventListener('change',event=>{
     case 'tour':tour=+v;position=0;digit=0;break;
     case 'period':page=0;initRanges(true);break;
     case 'from':case 'to':page=0;break;
-    case 'horizon':horizon=numeric(+v,1,100)?+v:horizon;el.value=horizon;break;
     case 'method':method=v;break;
     case 'window-size':windowSize=+v;break;
     case 'sort':sort=v;break;
@@ -374,7 +373,8 @@ document.addEventListener('input',event=>{
     message('');ticketReport();
   }
 });
-startArchive('stolotograb',(rows,updatedAt,changed)=>{
+bindHorizon(()=>horizon,value=>{horizon=value;message('');render();});
+const verifyForecast=startArchive('stolotograb',(rows,updatedAt,changed)=>{
   if(!rows.length){render();return;}
   if(changed){
     const oldKey=group?.key;
