@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {distribution,evaluate,parseValue,simulate,restoreDraft,outcomeRates} from './stolotobonusplinko.mjs';
+import {displayAmounts,distribution,evaluate,parseValue,simulate,restoreDraft,outcomeRates} from './stolotobonusplinko.mjs';
 
 test('Плинко · длинный ввод не превращается в другие числа в черновике',()=>{
   const raw={rows:1,right:' 100,0001',cost:' 999999,9999 ',rates:{1:[' 999999,9999','999999,99999']}};
@@ -71,4 +71,24 @@ test('Плинко · независимая симуляция и границ�
   assert.deepEqual(simulate(2,0,10),[10,0,0]);
   assert.deepEqual(simulate(2,1,100),[0,0,100]);
   assert.throws(()=>simulate(2,.5,100001));
+});
+
+test('Плинко · десятичная половина округляется от нуля после расчёта',()=>{
+  assert.deepEqual(displayAmounts(1,50,[1,1.0001],1),{mean:'1,0001',payout:'1,0001',net:'0,0001'});
+  assert.deepEqual(displayAmounts(1,50,[1,.9999],1),{mean:'1',payout:'1',net:'-0,0001'});
+  assert.deepEqual(displayAmounts(1,50,[1,.9999],5),{mean:'1',payout:'4,9998',net:'-0,0003'});
+  assert.equal(displayAmounts(1,50,[1,.9999],.9999).net,'0');
+  const top=999999.9999;
+  const large=displayAmounts(16,50,Array(17).fill(top),top);
+  assert.equal(large.payout.replace(/\s/g,''),'999999999800');
+  assert.equal(large.net.replace(/\s/g,''),'999998999800,0001');
+  for(const p of [0,.0001,.01,49.9999,50,99.9999,100]){
+    assert.deepEqual(displayAmounts(16,p,Array(17).fill(1),12.3456),{mean:'1',payout:'12,3456',net:'0'});
+  }
+});
+test('Плинко · даже редкая ячейка влияет на округление на границе',()=>{
+  const rates=[1.0001,1,1];
+  // At 50%, the left cell has 1/4 probability and the net at cost 2 is 0.00005.
+  assert.equal(displayAmounts(2,50,rates,2).net,'0,0001');
+  assert.equal(displayAmounts(2,50.0001,rates,2).net,'0');
 });

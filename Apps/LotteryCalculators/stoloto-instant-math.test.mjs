@@ -3,7 +3,8 @@ import actualIce from './stolotoice.mjs';
 import actualLemons from './stolotolemons.mjs';
 import actualSymbols from './stolotosymbols.mjs';
 import assert from 'node:assert/strict';
-import {analyze, series, atLeastOne, checkTicket, SYMBOL_LINES} from './stoloto-instant-math.mjs';
+import {showRecordStatus} from './stoloto-instant-check.mjs';
+import {analyze, series, atLeastOne, checkTicket, SYMBOL_LINES, parseSeriesCount, chanceLabel} from './stoloto-instant-math.mjs';
 
 // Контрольный снимок таблиц Столото — https://www.stoloto.ru/ml
 const fixture = (key, price, total, prizes) => Object.freeze({
@@ -164,4 +165,38 @@ test('Пустые клетки и неверные коды не образую
       [...unique.slice(1), true], [...unique.slice(1), '0']]) check(game, wrong, 'invalid');
   }
   check(symbols, Array(9).fill(9), 'invalid');
+});
+
+test('Количество билетов проверяется целиком, без склейки цифр или округления',()=>{
+  for (const input of ['1/2','1 2','1\n2','2×5','1e2','1,000','1.0000000000000001','1.5','10 ₽','-1','0','1001','',null]) {
+    assert.equal(parseSeriesCount(input),null,String(input));
+  }
+  for (const input of ['1000','1 000','1\u00a0000','1\u202f000']) assert.equal(parseSeriesCount(input),1000);
+  assert.equal(parseSeriesCount(' 00005 '),5);
+  for (let n=1;n<=1000;n++) assert.equal(parseSeriesCount(String(n)),n);
+});
+
+test('Один главный приз на два миллиона · округление на всех размерах серии',()=>{
+  // n/2 000 000 в процентах равно n/20 000. Для 227 билетов это ровно 0,01135 %.
+  for (let n=1;n<=1000;n++) {
+    const p=atLeastOne(2000000,1,n);
+    const expected=n<200?n/20000:Math.ceil(n/2)/10000;
+    assert.equal(chanceLabel(p,2000000,1,n),String(expected).replace('.',',')+'%',String(n));
+  }
+  assert.equal(chanceLabel(227/2000000,2000000,227),'0,0114%');
+  assert.equal(chanceLabel(1,1000,500,500),'>99,99%');
+  assert.equal(chanceLabel(1,1000,500,501),'100%');
+});
+
+test('После успешного повтора исчезает только сообщение о сбое записи',()=>{
+  const notice={textContent:'',hidden:true};
+  showRecordStatus(notice,false);
+  assert.equal(notice.hidden,false);
+  assert.match(notice.textContent,/Не удалось сохранить/);
+  showRecordStatus(notice,true);
+  assert.deepEqual(notice,{textContent:'',hidden:true});
+  const other={textContent:'Не удалось запомнить тему на этом компьютере.',hidden:false};
+  showRecordStatus(other,true);
+  assert.equal(other.hidden,false);
+  assert.match(other.textContent,/тему/);
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {analyzeMap,drawChances,exampleMap,parseCount} from './stolotobonustreasure.mjs';
+import {pendingCounts,analyzeMap,drawChances,exampleMap,parseCount} from './stolotobonustreasure.mjs';
 
 test('Поиск сокровищ · длинные числа передаются в расчёт целиком',()=>{
   const board={rows:5,cols:5,cells:Array(25).fill('closed'),steps:1};
@@ -103,4 +103,13 @@ test('Поиск сокровищ · границы большой карты и
   assert.equal(result.max,200);
   assert.equal(drawChances(400,200,201).min,1);
   assert.deepEqual(drawChances(400,200,400).distribution,[{n:200,p:1}]);
+});
+
+test('Поиск сокровищ · незавершённый ввод не подменяется промежуточным числом',()=>{
+  for(const raw of [{total:'405'},{steps:'401'},{steps:'',total:'1/2'},{total:'-5',steps:'2×5'}]){
+    assert.deepEqual(pendingCounts(raw),raw);
+    assert.deepEqual(pendingCounts(JSON.parse(JSON.stringify(raw))),raw);
+  }
+  for(const valid of [undefined,{},null,{total:'',steps:'1'},{total:'00005',steps:'400'},{total:'400'}])
+    assert.deepEqual(pendingCounts(valid),{});
 });

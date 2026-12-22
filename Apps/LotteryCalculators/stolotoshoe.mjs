@@ -1,5 +1,5 @@
-import { $,money,n,percent,pretty,chance,pauses,escapeHtml,table,choice,countText,metrics,
-  message,formatClock,horizons,storage,bindHorizon,startArchive,initRange,filterDraws,journalStatus } from './stoloto-common.mjs';
+import { $,money,n,percent,pretty,seriesPercent,pauses,escapeHtml,table,choice,countText,metrics,
+  message,formatClock,horizons,storage,ticketCell,bindBudget,bindHorizon,startArchive,initRange,filterDraws,journalStatus } from './stoloto-common.mjs';
 import { METHODS,LINES,positions,standardTicket,quote,analyze,forecast,backtest,historical,
   validTicket,sampleTicket,outcome,probabilities,ticketProbability } from './stolotoshoe-math.mjs';
 
@@ -24,7 +24,7 @@ let journal=readJournal(x=>x&&validTicket(x.numbers)&&METHODS.includes(x.method)
   range(x.start,1,1e8)&&range(x.horizon,1,1000)&&range(x.created,1,8640000000000000),300);
 let draws=[],index=new Map(),sample=[],stats,tab='stats',statKey='',cached=null,selected=0,sort='hits',horizon=5;
 let method='frequent',windowSize=50,active=sets[0]?.slice()||empty(),query='',roundFilter='',moveFilter=0,page=0,openId=null,step=0;
-let expanded=null,tickets=1,series=1,targetMove=42,paste='',pasteOpen=false,matchedKey='',matchedStats;
+let expanded=null,targetMove=42,paste='',pasteOpen=false,matchedKey='',matchedStats;
 const nextId=()=>draws.at(-1).id+1;
 function changeTab(next){
   tab=next;message('');render();window.scrollTo(0,0);
@@ -64,7 +64,7 @@ function probabilityPanel(){
       <label class="inline">Ход <input type="number" id="target-move" min="1" max="45" value="${targetMove}"></label></div>
     ${table(['Условие','К ходу '+targetMove,'Хотя бы раз за '+countText(horizon)],
       [['Хотя бы одна строка',p.row],['Две строки или больше',p.pair],['Весь билет',p.ticket]].map(([label,v])=>
-        `<tr><td>${label}</td><td>${rate(v)}</td><td>${rate(chance(v,horizon))}</td></tr>`).join(''))}
+        `<tr><td>${label}</td><td>${rate(v)}</td><td>${seriesPercent(v,horizon,rate)}</td></tr>`).join(''))}
     <p class="sub">Считаем для одного билета на каждый независимый тираж при одинаковом числе ходов. Для выигрыша важны результаты других участников.</p>
     <div class="x-summary"><strong>${special}</strong> · <span class="x-on">${rate(specialP)}</span>
     <p class="sub">${odds(specialP)}. Условие суперприза по действующим правилам. Исторические и специальные тиражи могли отличаться.</p></div></section>`;
@@ -84,7 +84,7 @@ function analysisView(){
     <p class="sub">${v.lastId?'Последний раз в тираже № '+v.lastId:'Нет появлений за период'}</p>
     ${metrics([['Частота',percent(v.rate)],['Средний ход',n(v.average)],['Пауза сейчас',pauses(v)],['Рекорд паузы',n(v.record)]])}
     <div class="x-summary"><div class="x-muted">В первых 15 ходах</div><div class="x-strong">${percent(v.early/sample.length)}</div><p class="sub">Теоретически — 33,33% при 15 ходах.</p></div>
-    <strong>Хотя бы раз за серию</strong><div class="x-strong">${percent(chance(moves/45,horizon))}</div><p class="sub">При ${moves} ходах, как в № ${d.id}, если длина всех следующих розыгрышей совпадёт. Тиражей — ${horizon}.</p></section></div>
+    <strong>Хотя бы раз за серию</strong><div class="x-strong">${seriesPercent(moves/45,horizon)}</div><p class="sub">При ${moves} ходах, как в № ${d.id}, если длина всех следующих розыгрышей совпадёт. Тиражей — ${horizon}.</p></section></div>
     ${probabilityPanel()}
     <section class="panel"><div class="head"><h2>Числа и паузы</h2><label class="inline">Сортировка <select id="sort">${choice([['hits','Частота'],['current','Пауза'],['early','Первые 15 ходов'],['value','По номеру']],sort)}</select></label></div>
     ${table(['Число','Выпало','Доля','До 15-го','Средний ход','Пауза','Средняя пауза','Рекорд','Последний №'],rows,'id="events"')}
@@ -161,13 +161,14 @@ function logView(){
     ${rows?table(['Тиражи · МСК','Метод','Проверено','Закрыто целиком','Статус','Билет',''],rows,'id="journal"'):'<p class="sub" id="journal">Здесь появятся сохранённые прогнозы.</p>'}
     <p class="sub">Для серии сохраняется один билет. Учитываются только тиражи после записи. Пропущенные результаты проверяются при догрузке. Нажмите на номер тиража, чтобы увидеть подробности.</p></section>`;
 }
+const budget=bindBudget({'ticket-count':100,'draw-count':1000},render);
 function costView(){
-  const price=priceNow(),cost=quote(tickets,series,price);
-  return `<section class="panel" id="system-summary" data-cost="${cost.cost??''}"><div class="head"><h2>Бюджет серии</h2><span class="tag">${money(price)} за билет · № ${draws.at(-1).id}</span></div>
+  const price=priceNow(),cost=budget.warning?null:quote(budget.read('ticket-count'),budget.read('draw-count'),price);
+  return `<section class="panel" id="system-summary" data-cost="${cost?.cost??''}"><div class="head"><h2>Бюджет серии</h2><span class="tag">${money(price)} за билет · № ${draws.at(-1).id}</span></div>
     <div class="x-flex">
-    <label>Билетов в тираже <input type="number" min="1" max="100" id="ticket-count" value="${tickets}"></label>
-    <label>Тиражей <input type="number" min="1" max="1000" id="draw-count" value="${series}"></label></div>
-    <p class="x-gap">За тираж <strong>${money(cost.one)}</strong> · за серию <strong class="x-on">${money(cost.cost)}</strong></p>
+    <label>Билетов в тираже ${budget.field('ticket-count')}</label>
+    <label>Тиражей ${budget.field('draw-count')}</label></div>
+    ${budget.warning||`<p class="x-gap">За тираж <strong>${money(cost.one)}</strong> · за серию <strong class="x-on">${money(cost.cost)}</strong></p>`}
     <p class="sub">Оценка по цене последнего тиража. Предел в 100 билетов соответствует мультиставке. Серия тиражей здесь нужна для оценки бюджета. Условия продажи уточняйте у оператора.</p></section>`;
 }
 function setReview(){
@@ -201,7 +202,7 @@ function setsView(){
   const count=active.filter(v=>v!=null).length,ok=validTicket(active),saved=ok&&sets.some(t=>equal(t,active));
   const fields=active.map((v,i)=>{
     const {row,col}=positions[i];
-    return `<input aria-label="Строка ${row+1}, столбец ${col+1}" class="${duplicate(v)||v!==null&&!range(v,1,45)?'error':''}" inputmode="numeric" maxlength="2" autocomplete="off" data-cell="${i}" value="${v??''}" placeholder="·">`;
+    return `<input aria-label="Строка ${row+1}, столбец ${col+1}" class="${duplicate(v)||v!==null&&!range(v,1,45)?'error':''}" inputmode="numeric" autocomplete="off" data-cell="${i}" aria-describedby="cell-note" value="${escapeHtml(v??'')}" placeholder="·">`;
   }).join('');
   const list=sets.map((t,i)=>`<tr><td>№ ${i+1}</td><td><button class="link" data-saved="${i}">${t.slice(0,5).join(' · ')} …</button></td><td><button class="link" data-saved="${i}">Открыть</button></td><td><button class="link danger" data-remove="${i}">Удалить</button></td></tr>`).join('');
   return `<div class="x-grid balance"><section class="panel">
@@ -212,7 +213,7 @@ function setsView(){
     <button data-action="fill-sample">Пример билета</button><button class="link" data-action="clear-set">Очистить</button></div>
     <p class="sub" id="cell-note" role="status">${active.some(v=>duplicate(v)||v!==null&&!range(v,1,45))?'Проверьте выделенные числа. Нужны разные значения от 1 до 45.':''}</p>
     <details class="x-gap" id="paste-panel" ${pasteOpen?'open':''}><summary>Вставить 15 чисел сразу</summary><p class="sub">Разделите числа пробелами или запятыми. В каждой строке должно быть пять чисел.</p>
-      <textarea class="x-paste" id="paste" maxlength="240" aria-label="15 чисел по строкам">${escapeHtml(paste)}</textarea>
+      <textarea class="x-paste" id="paste" aria-label="15 чисел по строкам">${escapeHtml(paste)}</textarea>
       <button class="outline x-gap" data-action="apply">Заполнить билет</button></details>
     <div id="preview">${preview()}</div>
     </section><section class="panel accent" id="review">${setReview()}</section></div>
@@ -289,8 +290,7 @@ function help(){
 }
 function updateEntry(el){
   const i=+el.dataset.cell;
-  const raw=el.value.replace(/[^0-9]/g,'').slice(0,2);
-  el.value=raw;active[i]=raw?Number(raw):null;
+  active[i]=ticketCell(el.value);
   const fields=[...document.querySelectorAll('[data-cell]')];
   let invalid=false;
   fields.forEach((f,j)=>{
@@ -303,7 +303,6 @@ function updateEntry(el){
   const save=document.querySelector('[data-action=save-set]'),saved=sets.some(t=>equal(t,active));
   save.disabled=invalid||count!==15||saved;save.textContent=saved?'Сохранено':'Сохранить';
   $('preview').innerHTML=preview();$('review').innerHTML=setReview();resetQuery();
-  if(raw.length===2&&!invalid&&fields[i+1]){fields[i+1].focus();fields[i+1].select();}
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');
@@ -369,8 +368,6 @@ document.addEventListener('change',e=>{
     case 'method':method=v;break;
     case 'window-size':windowSize=+v;break;
     case 'target-move':targetMove=clamp(v,1,45);break;
-    case 'ticket-count':tickets=clamp(v,1,100);break;
-    case 'draw-count':series=clamp(v,1,1000);break;
     case 'length-filter':moveFilter=+v;page=0;openId=null;break;
     case 'round-filter':roundFilter=v;page=0;openId=null;break;
     default:return;

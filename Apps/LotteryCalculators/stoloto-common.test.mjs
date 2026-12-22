@@ -1,6 +1,47 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {openProtected,openSets,openJournal,verifiedArchive,kenoStatus,journalStatus,bindHorizon,captureHorizon,drawRange,filterDraws} from './stoloto-common.mjs';
+import {chance,percent,seriesPercent,horizons,protectRepeatedClicks,openProtected,openSets,openJournal,verifiedArchive,kenoStatus,journalStatus,bindHorizon,captureHorizon,drawRange,filterDraws} from './stoloto-common.mjs';
+
+test('a rounded series probability never advertises a guaranteed win',()=>{
+  assert.equal(chance(.075,1000),1); // Binary rounding in the old display path.
+  for(const p of [.075,.5,.99995,1-Number.EPSILON]){
+    assert.equal(seriesPercent(p,1000),'>99,99%');
+    assert.equal(seriesPercent(p,1000,v=>String(v*100)+'%'),'>99,99%');
+    assert.ok(horizons(p,1000).includes('<b>>99,99%</b>'));
+  }
+  assert.equal(seriesPercent(1,1000),'100%');
+  assert.equal(seriesPercent(0,1000),'0%');
+  assert.equal(seriesPercent(null,3),'—');
+  assert.equal(seriesPercent(.075,1),'7,5%');
+  assert.equal(seriesPercent(.5,3),'87,5%');
+  assert.equal(seriesPercent(.99995,1),'>99,99%');
+  assert.equal(seriesPercent(.000001,1,v=>v.toString()),'0.000001');
+  assert.equal(percent(1),'100%'); // An observed frequency can really be 100%.
+});
+
+test('a physical double click cannot remove the next row or confirm a new prompt',()=>{
+  let handle;
+  const root={addEventListener(type,fn,capture){
+    assert.equal(type,'click');assert.equal(capture,true);handle=fn;
+  }};
+  protectRepeatedClicks(root,'[data-delete]');
+  function click(timeStamp,detail,clientX,action){
+    let stopped=false,prevented=false;
+    handle({timeStamp,detail,clientX,clientY:100,target:{closest:s=>s==='[data-delete]'&&action},
+      preventDefault(){prevented=true;},stopImmediatePropagation(){stopped=true;}});
+    assert.equal(stopped,prevented);
+    return !stopped;
+  }
+  assert.ok(click(0,1,15,'first'));
+  assert.ok(!click(130,2,15,'second'));
+  assert.ok(!click(210,3,15,'third'));
+  assert.ok(click(920,1,15,'second'));
+  assert.ok(!click(1040,1,16,'confirm')); // Replaced nodes can reset detail to 1.
+  assert.ok(click(1080,1,120,'elsewhere'));
+  assert.ok(click(1090,0,120,'keyboard'));
+  assert.ok(click(1100,1,120,null));
+  assert.ok(click(1110,2,120,null));
+});
 
 const key='test.journal';
 const backup=key+'.backup';
@@ -373,4 +414,34 @@ test('draw filtering handles open ends, single draws and days, and chronological
     assert.equal(fields.ranges.hidden,true);
     assert.deepEqual(select('all'),[12,10,11]);
   }finally{delete globalThis.document;}
+});
+
+import {ticketQuantity,ticketCell,ticketPaste} from './stoloto-common.mjs';
+
+test('Бюджет серии проверяет весь ввод и не округляет число билетов и тиражей',()=>{
+  for(const max of [5,30,100,1000,300000]){
+    assert.equal(ticketQuantity(' 01 ',max),1);
+    assert.equal(ticketQuantity(String(max),max),max);
+    for(const value of ['',null,'0','-1','+1','1/2','2×5','2.5','2,5','2.0','1e0','2 5',String(max+1)]){
+      assert.equal(ticketQuantity(value,max),null);
+    }
+  }
+});
+test('Ячейка билета сохраняет ошибочную строку целиком и не превращает её в число',()=>{
+  assert.equal(ticketCell(''),null);
+  assert.equal(ticketCell('09'),9);
+  assert.equal(ticketCell('90'),90);
+  for(const value of ['109','001','1a2','1/2','2.5','02 03']){
+    assert.equal(ticketCell(value),value);
+    assert.equal(Number.isInteger(ticketCell(value)),false);
+  }
+});
+
+test('Перенос строки при вставке не склеивает два числа',()=>{
+  for(const sep of ['\r','\n','\r\n']){
+    assert.equal(ticketPaste('1'+sep+'000'),'1 000');
+    assert.equal(ticketQuantity(ticketPaste('1'+sep+'2'),1000),null);
+    assert.equal(ticketCell(ticketPaste('1'+sep+'2')),'1 2');
+  }
+  assert.equal(ticketPaste('007'),'007');
 });

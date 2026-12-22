@@ -1,5 +1,5 @@
 import {$,money,n,percent,pretty,pauses,escapeHtml as esc,table,choice,countText,metrics,
-  message,formatClock,storage,bindHorizon,startArchive,filterDraws} from './stoloto-common.mjs';
+  message,formatClock,storage,ticketQuantity,bindHorizon,startArchive,filterDraws} from './stoloto-common.mjs';
 import {METHODS,WINDOW,stamp,seriesKey,groupDraws,validPair,sameFormat,analyze,forecast,
   backtest,checkTicket,quote,historical,journalResults} from './stolotograb-math.mjs';
 
@@ -185,7 +185,7 @@ function setsView(){
   checkId=d.id;
   const lines=d.combinations.map((example,i)=>{
     const [a,b]=example.split(' '),values=entries[i]||['',''];
-    const field=(k,size)=>`<label><small>Число ${k+1}</small><input type="text" class="code" inputmode="numeric" autocomplete="off" placeholder="${'0'.repeat(size)}" maxlength="${size}" data-round="${i}" data-part="${k}" id="ticket-${k?'second':'first'}${i===tour-1?'':'-'+(i+1)}" value="${esc(values[k])}"></label>`;
+    const field=(k,size)=>`<label><small>Число ${k+1}</small><input type="text" class="code" inputmode="numeric" autocomplete="off" placeholder="${'0'.repeat(size)}" data-length="${size}" data-round="${i}" data-part="${k}" id="ticket-${k?'second':'first'}${i===tour-1?'':'-'+(i+1)}" value="${esc(values[k])}"></label>`;
     return `<div class="line"><b>Тур ${i+1}</b>${field(0,a.length)}${field(1,b.length)}<div class="ticket-result" id="round-${i}"></div></div>`;
   }).join('');
   const saved=sets.map((x,i)=>{
@@ -201,16 +201,17 @@ function setsView(){
     <button data-action="example">Заполнить результатом</button><button class="link" data-action="clear-set">Очистить</button></div>
     <p class="note"><a href="https://www.stoloto.ru/check-ticket/spec" target="_blank" rel="noopener noreferrer">Официальная проверка билета ↗</a></p></section>
   <section class="panel accent"><div class="head"><h2>Итог по № ${d.id}</h2><span class="tag">${money(d.price)}</span></div>
-  <div id="ticket-result" role="status"></div><div class="band flow"><label class="inline">Билетов <input id="series-count" type="number" min="1" max="${d.ticketCount}" value="${quantity}"></label>
+  <div id="ticket-result" role="status"></div><div class="band flow"><label class="inline">Билетов <input id="series-count" type="text" inputmode="numeric" size="8" data-max="${d.ticketCount}" value="${esc(quantity)}"></label>
   <div class="budget flow" id="series-cost"></div><small>Стоимость при цене этого тиража. Верхняя граница — весь выпуск.</small></div></section></div>
   <section class="panel" id="comparison"></section>
   <section class="panel" id="saved-sets"><div class="head"><h2>Сохранённые билеты</h2><span class="tag">${sets.length} из 100</span></div>
   ${saved?table(['Тираж','Туры и пары','Билет','',''],saved):'<p class="sub">Можно сохранить одну пару или сразу все туры билета.</p>'}</section>`;
 }
 function budget(){
-  const d=byId.get(checkId),x=+$('series-count').value;
-  const valid=numeric(x,1,d.ticketCount);
-  if(valid)quantity=x;
+  const d=byId.get(checkId),field=$('series-count');
+  quantity=field.value;
+  const x=ticketQuantity(quantity,d.ticketCount),valid=x!==null;
+  field.setAttribute('aria-invalid',String(!valid));
   $('series-cost').textContent=valid?money(quote(x,d.price).cost):`От 1 до ${n(d.ticketCount)} билетов`;
 }
 function ticketReport(){
@@ -363,7 +364,7 @@ document.addEventListener('input',event=>{
     const i=+el.dataset.round;
     entries[i]??=['',''];
     entries[i][+el.dataset.part]=el.value;
-    el.setAttribute('aria-invalid',String(!!el.value&&!/^\d+$/.test(el.value)));
+    el.setAttribute('aria-invalid',String(!!el.value&&(!/^\d+$/.test(el.value)||el.value.length!==+el.dataset.length)));
     message('');ticketReport();
   }
 });

@@ -62,9 +62,19 @@ const pct=(p,certain=false)=>!certain&&p>0.9999?'>99,99 %':!certain&&p<0.0001?'<
 export const parseCount=text=>typeof text==='string'&&/^\d+$/.test(text.trim())?Number(text):NaN;
 const validDraft=b=>shape(b)&&(b.total===null||check(b.total,0,400))&&check(b.steps,1,400);
 
+// Invalid input belongs to the draft, never to the numeric board.
+export function pendingCounts(raw){
+  return Object.fromEntries(['total','steps'].filter(key=>{
+    const text=raw?.[key];
+    if(typeof text!=='string'||(key==='total'&&text.trim()===''))return false;
+    return !check(parseCount(text),key==='total'?0:1,400);
+  }).map(key=>[key,raw[key]]));
+}
+
 export function mount(root,api){
   const draft=api.load();
   let board=validDraft(draft?.board)?draft.board:blank(5,5);
+  let pending=validDraft(draft?.board)?pendingCounts(draft.pending):{};
   let brush=kinds.includes(draft?.brush)?draft.brush:'empty';
   let isExample=draft?.example===true && validDraft(draft?.board);
   const undo=[];
@@ -106,8 +116,8 @@ export function mount(root,api){
     <section class="panel">
       <div class="row" style="justify-content:space-between"><h2 style="margin:0">Моя карта</h2><button id="treasure-example">Пример</button></div>
       <form id="treasure-config" class="treasure-size" novalidate>
-        <label>Строки<input id="treasure-rows" type="number" min="1" max="20" inputmode="numeric"></label>
-        <label>Столбцы<input id="treasure-cols" type="number" min="1" max="20" inputmode="numeric"></label>
+        <label>Строки<input id="treasure-rows" type="text" inputmode="numeric"></label>
+        <label>Столбцы<input id="treasure-cols" type="text" inputmode="numeric"></label>
         <button id="treasure-apply" type="submit" class="primary">Применить</button>
       </form>
       <p id="treasure-size-error" role="alert" class="warn" hidden></p>
@@ -134,7 +144,7 @@ export function mount(root,api){
       <div class="treasure-count">
         <label>Всего целей на карте<input id="treasure-total" type="text" inputmode="numeric" placeholder="Неизвестно" aria-describedby="treasure-tip"></label>
         <span class="sub" id="treasure-tip">Укажите число вместе с найденными целями. Если оно неизвестно, оставьте поле пустым.</span>
-        <label>Сколько мест открыть<input id="treasure-steps" type="number" min="1" max="400" inputmode="numeric"></label>
+        <label>Сколько мест открыть<input id="treasure-steps" type="text" inputmode="numeric"></label>
       </div>
       <p id="treasure-status" role="status" class="sub"></p>
       <div id="treasure-results" hidden>
@@ -153,7 +163,7 @@ export function mount(root,api){
     </aside>
   </div>`;
   const $=id=>root.querySelector('#treasure-'+id);
-  function save(){api.save({board,brush,example:isExample});}
+  function save(){api.save({board,brush,example:isExample,pending});}
   function chooseBrush(value){
     brush=value;
     for(const b of $('tools').children)b.setAttribute('aria-pressed',String(b.dataset.treasureValue===brush));
@@ -166,7 +176,6 @@ export function mount(root,api){
     status.dataset.status=result.status;
     status.className=result.status==='invalid'?'warn':'sub';
     $('steps').disabled=!result.closed||total===null;
-    $('steps').max=String(Math.max(1,result.closed));
     for(const k of ['total','steps'])$(k).setAttribute('aria-invalid',String(result.field===k));
     for(const k of ['found','empty','closed'])$(k).textContent=result[k];
     $('results').hidden=!ok;
@@ -191,7 +200,8 @@ export function mount(root,api){
   }
   function render(){
     for(const k of ['rows','cols','steps'])$(k).value=board[k];
-    $('total').value=board.total??'';
+    $('total').value=pending.total??board.total??'';
+    $('steps').value=pending.steps??board.steps;
     $('size-error').hidden=true;$('example-note').hidden=!isExample;
     $('undo').disabled=!undo.length;
     $('dimensions').textContent=board.rows+' × '+board.cols;
@@ -215,18 +225,18 @@ export function mount(root,api){
     renderNumbers();
   }
   function remember(){
-    undo.push({board,example:isExample});
+    undo.push({board,example:isExample,pending});
     if(undo.length>100)undo.shift();
     $('undo').disabled=false;
   }
-  function change(next,example=false){
-    remember();board=next;isExample=example;render();save();
+  function change(next,example=false,edits={}){
+    remember();board=next;pending=edits;isExample=example;render();save();
   }
   function update(i,v){
     if(board.cells[i]===v)return;
     const cells=board.cells.slice(); cells[i]=v;
     const total=$('total').value,steps=$('steps').value;
-    change({...board,cells});
+    change({...board,cells},false,pending);
     $('total').value=total;$('steps').value=steps;renderNumbers();
   }
   for(const el of $('tools').children)el.onclick=()=>{chooseBrush(el.dataset.treasureValue);save();};
@@ -269,17 +279,16 @@ export function mount(root,api){
     input.oninput=()=>{
       const value=key==='total'&&input.value.trim()===''?null:parseCount(input.value);
       if(!recorded){remember();recorded=true;}
-      if(value===null||check(value,key==='total'?0:1,400)){
-        board={...board,[key]:value};
-        isExample=false;$('example-note').hidden=true;
-        save();
-      }
+      pending=pendingCounts({...pending,[key]:input.value});
+      if(!(key in pending))board={...board,[key]:value};
+      isExample=false;$('example-note').hidden=true;
+      save();
       renderNumbers();
     };
   }
   $('undo').onclick=()=>{
     const prior=undo.pop();
-    if(prior){board=prior.board;isExample=prior.example;render();save();}
+    if(prior){board=prior.board;pending=prior.pending;isExample=prior.example;render();save();}
   };
   $('example').onclick=()=>change(exampleMap(),true);
   $('reset').onclick=()=>change(blank(board.rows,board.cols));

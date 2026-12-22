@@ -26,6 +26,35 @@ export function evaluate(probs,multipliers,cost){
   if(!(mass>0))return null;
   return {mean:mean/mass,above:above/mass,below:below/mass,net:cost?cost*(delta/mass):0};
 }
+// Parsed inputs have at most four decimal places. Their scaled values
+// fit in safe integers. Keep the weighted sums exact through final rounding.
+const unit=10000n;
+const scale=x=>BigInt(Math.round(x*Number(unit)));
+function rounded4(total,denominator){
+  const magnitude=total<0n?-total:total;
+  const scaled=(2n*magnitude+denominator)/(2n*denominator);
+  const fraction=String(scaled%unit).padStart(4,'0').replace(/0+$/,'');
+  return (total<0n&&scaled?'-':'')+(scaled/unit).toLocaleString('ru-RU')+(fraction?','+fraction:'');
+}
+
+export function displayAmounts(rows,right,multipliers,cost){
+  const p=scale(right),q=100n*unit-p;
+  let weights=[1n];
+  for(let step=0;step<rows;step++){
+    const next=Array(step+2).fill(0n);
+    weights.forEach((w,i)=>{next[i]+=w*q;next[i+1]+=w*p;});
+    weights=next;
+  }
+  const mass=(100n*unit)**BigInt(rows);
+  const sum=weights.reduce((t,w,i)=>t+w*scale(multipliers[i]),0n);
+  const price=scale(cost);
+  return {
+    mean:rounded4(sum,mass),
+    payout:rounded4(sum*price,mass*unit),
+    net:rounded4((sum-mass*unit)*price,mass*unit)
+  };
+}
+
 export function simulate(n,p,trials,random=Math.random){
   distribution(n,p);
   if(!Number.isInteger(trials)||trials<1||trials>100000)throw RangeError();
@@ -148,9 +177,10 @@ export function mount(root,api){
       <p>${winners.length>1?'У каждой из ячеек':'Ячейка'} № ${winners.join(' и ')}</p>`;
     if(ev){
       const ratesText=outcomeRates(probs,mult,ev);
-      text+=`<p>Средний множитель <b>×${fmt(ev.mean,4)}</b></p>
+      const shown=displayAmounts(n(),pr,mult,cost??0);
+      text+=`<p>Средний множитель <b>×${shown.mean}</b></p>
       <p>Выше ×1 · ${ratesText.above}<br>Ниже ×1 · ${ratesText.below}</p>`;
-      if(cost!==null&&cost>0)text+=`<p>Среднее начисление за попытку <b>${fmt(ev.mean*cost,4)}</b> бонусов<br>С учётом списания <b id="pl-net">${fmt(ev.net,4)}</b></p>`;
+      if(cost!==null&&cost>0)text+=`<p>Среднее начисление за попытку <b>${shown.payout}</b> бонусов<br>С учётом списания <b id="pl-net">${shown.net}</b></p>`;
     }else text+='<p class="sub">Пустые коэффициенты не считаются нулевыми.</p>';
     if(root.querySelector('[aria-invalid=true]'))text+='<p class="warn">Проверьте выделенные значения. Допустимы числа от 0 до 999 999,9999.</p>';
     $('summary').innerHTML=text;

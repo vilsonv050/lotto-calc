@@ -1,6 +1,6 @@
-import { $, money, n, percent, pretty, chance, pauses, bounded, escapeHtml,
+import { $, money, n, percent, pretty, seriesPercent, pauses, bounded, escapeHtml,
   table, choice, countText, metrics, message, formatClock, horizons, storage,
-  bindHorizon,startArchive, initRange, filterDraws } from './stoloto-common.mjs';
+  bindBudget,bindHorizon,startArchive, initRange, filterDraws } from './stoloto-common.mjs';
 // Одна и та же страница анализа, разные журналы и поля билета.
 export function mountAlpha({variant,gameTitle,code,sampleId,profile=variant,sharedTitle},math) {
   const {analyze,backtest,systemTicket,ticketSeries,LABELS,categoryCount,isPrize,isJackpot,
@@ -62,7 +62,7 @@ export function mountAlpha({variant,gameTitle,code,sampleId,profile=variant,shar
   let draws=[], index=new Map(), sample=[], stats=null;
   let tab='stats', part='numbers', metric='number_1', horizon=5, order='default', method='frequent', windowSize=WINDOW;
   let active=sets.length?normalize(sets[0]):empty(),field2=0, page=0, query='', by='all', openRecord=null, openDraw=null, sortNumbers=false;
-  let systemMain=K,systemSecond=K,finance='archive',tickets=1,periods=1,identical=false,searchMode='auto';
+  let systemMain=K,systemSecond=K,finance='archive',identical=false,searchMode='auto';
   const modelPrices=()=>`Модель по тиражу № ${sampleId}, одна комбинация за ${money(PRICE)}. ${sampleRule}`;
 
   let cachedTest=null, selectedGroup='prize';
@@ -98,13 +98,13 @@ export function mountAlpha({variant,gameTitle,code,sampleId,profile=variant,shar
     const sorted=[...ev];
     if(order!=='default')sorted.sort((a,b)=>(b[order]??-1)-(a[order]??-1));
     const buttons=Object.entries(parts).map(([k,label])=>`<button data-group="${k}" aria-pressed="${part===k}" class="${part===k?'selected':''}">${label}</button>`).join('');
-    const rows=sorted.map(e=>`<tr class="${e.key===selected.key?'active':''}"><td><button class="link" data-event="${e.key}">${e.label}</button></td><td>${e.hits}</td><td>${percent(e.frequency)}</td><td>${chanceText(e.p)}</td><td>${pauses(e)}</td><td>${n(e.average)}</td><td>${n(e.record)}</td><td class="amount">${chanceText(e.chance)}</td></tr>`).join('');
+    const rows=sorted.map(e=>`<tr class="${e.key===selected.key?'active':''}"><td><button class="link" data-event="${e.key}">${e.label}</button></td><td>${e.hits}</td><td>${percent(e.frequency)}</td><td>${chanceText(e.p)}</td><td>${pauses(e)}</td><td>${n(e.average)}</td><td>${n(e.record)}</td><td class="amount">${seriesPercent(e.p,horizon,chanceText)}</td></tr>`).join('');
     const tiles=items=>items.map(e=>`<button class="cell" aria-pressed="${selected.key===e.key}" data-event="${e.key}" title="${e.label} · ${e.hits} из ${stats.count} · пауза ${pauses(e)}"><b>${e.value}</b><span>${percent(e.frequency)}</span><i style="width:${100*e.frequency}%"></i></button>`).join('');
     const detail=`<section class="panel accent" id="detail"><div class="head"><h2>${selected.label}</h2><span class="tag">${n(selected.hits)} из ${n(selected.observations)}</span></div>
       <p class="quiet">${selected.lastId?`Последний раз в тираже № ${selected.lastId}`:'Нет совпадений в выбранном периоде'}</p>
       ${metrics([['Частота',percent(selected.frequency)],['Теория',chanceText(selected.p)],['Пауза сейчас',pauses(selected)],['Рекорд паузы',n(selected.record)]])}
       <p class="note">Под каждым числом указана частота за выбранный период. Теоретический шанс от неё не зависит.</p>
-      <div class="band"><small>Хотя бы раз за ${countText(horizon)}</small><div class="row"><strong>${chanceText(selected.chance)}</strong><button class="link compact push" data-tab="forecast">К прогнозу →</button></div></div></section>`;
+      <div class="band"><small>Хотя бы раз за ${countText(horizon)}</small><div class="row"><strong>${seriesPercent(selected.p,horizon,chanceText)}</strong><button class="link compact push" data-tab="forecast">К прогнозу →</button></div></div></section>`;
     return `<div class="grid"><section class="panel"><div class="head"><h2>${dual?'Поле 1 · частота чисел':'Частота чисел'}</h2><span class="tag">${K} из ${N} · ${percent(K/N)}</span></div>
       <div class="heat">${tiles(stats.numbers)}</div>
       ${dual?`<div class="field-two"><div class="head"><h2>Поле 2</h2><span class="tag">${K} из ${N} · ${percent(K/N)}</span></div>
@@ -212,19 +212,20 @@ export function mountAlpha({variant,gameTitle,code,sampleId,profile=variant,shar
     if(!persist('sets',next))return;
     sets=next;render();message('Набор сохранён на этом компьютере.');
   }
+  const budget=bindBudget({'ticket-count':1000,'draw-count':1000},render);
   function systemView(){
-    const result=ticketSeries(tickets,periods,1,identical);
+    const result=budget.warning?null:ticketSeries(budget.read('ticket-count'),budget.read('draw-count'),1,identical);
     const coverage=systemTicket(systemMain,dual?systemSecond:undefined);
     const sizes=fields.slice(K-1).map(v=>[v,v]);
-    return `<section class="panel system" id="system-summary" data-lines="${result.lines}" data-cost="${result.cost}">
+    return `<section class="panel system" id="system-summary" data-lines="${result?.lines??''}" data-cost="${result?.cost??''}">
       <div class="head"><h2>Стоимость и шансы серии</h2><span class="tag">Одна комбинация · ${money(PRICE)}</span></div>
-      <div class="row"><label class="inline">Билетов на тираж <input id="ticket-count" type="number" min="1" max="1000" value="${tickets}"></label>
-      <label class="inline">Тиражей <input id="draw-count" type="number" min="1" max="1000" value="${periods}"></label>
+      <div class="row"><label class="inline">Билетов на тираж ${budget.field('ticket-count')}</label>
+      <label class="inline">Тиражей ${budget.field('draw-count')}</label>
       <label class="inline">Комбинации <select id="ticket-mode">${choice([['random','Случайные'],['same','Копии одного билета']],identical?'same':'random')}</select></label></div>
-      <div class="metrics"><div><small>Билетов за серию</small><b id="system-lines">${n(result.lines)}</b></div>
+      ${budget.warning||`<div class="metrics"><div><small>Билетов за серию</small><b id="system-lines">${n(result.lines)}</b></div>
       <div><small>Стоимость серии</small><b>${money(result.cost)}</b></div>
       <div><small>Хотя бы один приз</small><b>${chanceText(result.prize)}</b></div>
-      <div><small>Хотя бы один суперприз</small><b>${chanceText(result.jackpot)}</b></div></div>
+      <div><small>Хотя бы один суперприз</small><b>${chanceText(result.jackpot)}</b></div></div>`}
       <p class="note">${identical?'У копий одного набора в одном тираже исход общий. Вероятность зависит только от числа тиражей.':'Считаем, что у каждого билета в каждом тираже новая случайная комбинация, независимая от других. Для известных пересекающихся наборов шансы могут отличаться.'}</p>
     </section>
     <section class="panel system" id="coverage" data-lines="${coverage.lines}" data-cost="${coverage.cost}">
@@ -263,7 +264,7 @@ export function mountAlpha({variant,gameTitle,code,sampleId,profile=variant,shar
       const rows=stats.saved.distribution.map(e=>`<tr class="${e.hits&&isPrize(e.value)?'active':''}"><td>${groupName(e.value)}</td><td>${e.hits}</td><td>${percent(e.frequency)}</td><td>${chanceText(e.p)}</td><td>${pauses(e)}</td><td>${n(e.record)}</td><td>${payoutName(e.value)}</td></tr>`).join('');
       distribution=`<section class="panel"><div class="head"><h2>Совпадения с набором</h2><button data-action="show-hits" class="compact">Призовые тиражи →</button></div>
       ${table(['Угадано','Тиражей','Частота','Теория','Пауза','Рекорд','Модель ×1'],rows,'id="distribution"')}
-      <p class="note">За ${countText(horizon)} шанс хотя бы одного приза — ${percent(stats.saved.prize.chance)}, суперприза — ${chanceText(stats.saved.jackpot.chance)}. Расчёты до налогов, без акций.</p></section>`;
+      <p class="note">За ${countText(horizon)} шанс хотя бы одного приза — ${seriesPercent(stats.saved.prize.p,horizon)}, суперприза — ${seriesPercent(stats.saved.jackpot.p,horizon,chanceText)}. Расчёты до налогов, без акций.</p></section>`;
     }
     const savedRows=sets.map((x,i)=>`<tr class="${same(x,active)?'active':''}"><td><button class="link" data-saved="${i}">${combo(x)}</button></td><td>${sums(x)}</td><td>${ready?matches(active,x).label:'—'}</td><td><button class="link danger" data-remove="${i}">Удалить</button></td></tr>`).join('');
     return `<div class="grid equal"><section class="panel"><div class="head"><h2>Мой набор</h2><span id="pick-count" class="tag">${active.numbers.length} из ${K}${dual?` · ${active.second.length} из ${K}`:''}</span></div>
@@ -425,8 +426,6 @@ export function mountAlpha({variant,gameTitle,code,sampleId,profile=variant,shar
       case 'system-main':systemMain=Number(el.value);break;
       case 'system-second':systemSecond=Number(el.value);break;
       case 'finance':finance=el.value;break;
-      case 'ticket-count':if(bounded(el.value,1,1000))tickets=+el.value;break;
-      case 'draw-count':if(bounded(el.value,1,1000))periods=+el.value;break;
       case 'ticket-mode':identical=el.value==='same';break;
       case 'search-mode':searchMode=el.value;page=0;openDraw=null;break;
 

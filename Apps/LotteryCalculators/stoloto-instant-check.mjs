@@ -51,7 +51,18 @@ const postcardIcons=[
 ];
 const button=(attrs,text)=>`<button type="button" ${attrs}>${text}</button>`;
 
-export function mountCheck(root,game,journal,onRecordError){
+export function showRecordStatus(notice,saved){
+  const text='Не удалось сохранить результат. Проверьте сообщение в журнале.';
+  if(!saved){
+    notice.textContent=text;
+    notice.hidden=false;
+  }else if(notice.textContent===text){
+    notice.hidden=true;
+    notice.textContent='';
+  }
+}
+
+export function mountCheck(root,game,journal,notice){
   const {triples, numberGame, size, match, own}=ticketShape(game);
   const golf=game.key==='golf', postcard=game.key==='postcard', lines=ticketLines(game);
   const [pictures,names]={
@@ -237,7 +248,7 @@ export function mountCheck(root,game,journal,onRecordError){
       const r=checkTicket(game,input);
       if(!recorded&&known(r)){
         recorded=journal.record(r.amount);
-        if(!recorded)onRecordError();
+        showRecordStatus(notice,Boolean(recorded));
       }
     }else if(b.id==='check-reset'){
       if(match&&recorded){input=empty();recorded=false;history.length=0;}

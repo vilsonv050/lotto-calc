@@ -1,4 +1,4 @@
-import { $, money, n, percent, pretty, chance, pauses, bounded, escapeHtml,
+import { $, money, n, percent, pretty, seriesPercent, pauses, bounded, escapeHtml,
   table, choice, countText, metrics, message, formatClock, horizons, storage,
   bindHorizon,startArchive, initRange, filterDraws } from './stoloto-common.mjs';
 // Обе игры используют независимые архивы, наборы, журнал и настройки темы.
@@ -95,13 +95,13 @@ export function mountHunt({variant,gameTitle,code},math) {
     const sorted=[...ev];
     if(order!=='default')sorted.sort((a,b)=>(b[order]??-1)-(a[order]??-1));
     const buttons=Object.entries(parts).map(([k,label])=>`<button data-group="${k}" aria-pressed="${part===k}" class="${part===k?'selected':''}">${label}</button>`).join('');
-    const rows=sorted.map(e=>`<tr class="${e.key===selected.key?'active':''}"><td><button class="link" data-event="${e.key}">${e.label}</button></td><td>${e.hits}</td><td>${percent(e.frequency)}</td><td>${chanceText(e.p)}</td><td>${pauses(e)}</td><td>${n(e.average)}</td><td>${n(e.record)}</td><td class="amount">${chanceText(e.chance)}</td></tr>`).join('');
+    const rows=sorted.map(e=>`<tr class="${e.key===selected.key?'active':''}"><td><button class="link" data-event="${e.key}">${e.label}</button></td><td>${e.hits}</td><td>${percent(e.frequency)}</td><td>${chanceText(e.p)}</td><td>${pauses(e)}</td><td>${n(e.average)}</td><td>${n(e.record)}</td><td class="amount">${seriesPercent(e.p,horizon,chanceText)}</td></tr>`).join('');
     const tiles=items=>items.map(e=>`<button class="cell" aria-pressed="${selected.key===e.key}" data-event="${e.key}" title="${e.label} · ${e.hits} из ${stats.count} · пауза ${pauses(e)}"><b>${e.value}</b><span>${percent(e.frequency)}</span><i style="width:${100*e.frequency}%"></i></button>`).join('');
     const detail=`<section class="panel accent" id="detail"><div class="head"><h2>${selected.label}</h2><span class="tag">${n(selected.hits)} из ${n(selected.observations)}</span></div>
       <p class="quiet">${selected.lastId?`Последний раз в тираже № ${selected.lastId}`:'Нет совпадений в выбранном периоде'}</p>
       ${metrics([['Частота',percent(selected.frequency)],['Теория',chanceText(selected.p)],['Пауза сейчас',pauses(selected)],['Рекорд паузы',n(selected.record)]])}
       <p class="note">Выберите число в любом поле. Под числом указана частота за выбранный период. Теоретический шанс от неё не зависит.</p>
-      <div class="band"><small>Хотя бы раз за ${countText(horizon)}</small><div class="row"><strong>${chanceText(selected.chance)}</strong><button class="link compact push" data-tab="forecast">К прогнозу →</button></div></div></section>`;
+      <div class="band"><small>Хотя бы раз за ${countText(horizon)}</small><div class="row"><strong>${seriesPercent(selected.p,horizon,chanceText)}</strong><button class="link compact push" data-tab="forecast">К прогнозу →</button></div></div></section>`;
     return `<div class="grid"><section class="panel"><div class="head"><h2>Поле 1 · частота чисел</h2><span class="tag">${K} из ${N} · ${percent(K/N)}</span></div>
       <div class="heat">${tiles(stats.numbers)}</div>
       <div class="field-two"><div class="head"><h2>Поле 2</h2><span class="tag">${K} из ${N} · ${percent(K/N)}</span></div>
@@ -246,7 +246,7 @@ export function mountHunt({variant,gameTitle,code},math) {
       const rows=stats.saved.distribution.map(e=>`<tr class="${e.hits&&e.value<CATEGORIES?'active':''}"><td>${groupName(e.value)}</td><td>${e.hits}</td><td>${percent(e.frequency)}</td><td>${chanceText(e.p)}</td><td>${pauses(e)}</td><td>${n(e.record)}</td><td>${e.value===0?'Суперприз':e.value<CATEGORIES?money(PAYOUTS[e.value]*factor):'Без приза'}</td></tr>`).join('');
       distribution=`<section class="panel"><div class="head"><h2>Совпадения с набором</h2><button data-action="show-hits" class="compact">Призовые тиражи →</button></div>
       ${table(['Угадано','Тиражей','Частота','Теория','Пауза','Рекорд',`Модель ×${factor}`],rows,'id="distribution"')}
-      <p class="note">По таблице из ${CATEGORIES} категорий за ${countText(horizon)} шанс хотя бы одного приза — ${percent(stats.saved.prize.chance)}, суперприза — ${chanceText(stats.saved.jackpot.chance)}. Расчёты до налогов, без акций.</p></section>`;
+      <p class="note">По таблице из ${CATEGORIES} категорий за ${countText(horizon)} шанс хотя бы одного приза — ${seriesPercent(stats.saved.prize.p,horizon)}, суперприза — ${seriesPercent(stats.saved.jackpot.p,horizon,chanceText)}. Расчёты до налогов, без акций.</p></section>`;
     }
     const savedRows=sets.map((x,i)=>`<tr class="${same(x,active)?'active':''}"><td><button class="link" data-saved="${i}">${combo(x)}</button></td><td>${sum(x.numbers)} / ${sum(x.second)}</td><td>${ready?matches(active,x).label:'—'}</td><td><button class="link danger" data-remove="${i}">Удалить</button></td></tr>`).join('');
     return `<div class="grid equal"><section class="panel"><div class="head"><h2>Мой набор</h2><span id="pick-count" class="tag">${active.numbers.length} из ${K} · ${active.second.length} из ${K}</span></div>

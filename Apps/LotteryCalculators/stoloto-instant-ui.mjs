@@ -17,7 +17,7 @@ import {mountBlock} from './stolotonewyear-block.mjs';
 import ice from './stolotoice.mjs';
 import lemons from './stolotolemons.mjs';
 import symbols from './stolotosymbols.mjs';
-import {analyze, series} from './stoloto-instant-math.mjs';
+import {analyze, series, parseSeriesCount, chanceLabel} from './stoloto-instant-math.mjs';
 import {mountCheck} from './stoloto-instant-check.mjs';
 import {mountLog} from './stoloto-instant-log.mjs';
 
@@ -25,11 +25,6 @@ const $=id=>document.getElementById(id);
 const fmt=(x,places=2)=>x.toLocaleString('ru-RU',{maximumFractionDigits:places});
 const money=x=>fmt(x)+' ₽';
 const signed=x=>(x>0?'+':x<0?'−':'')+money(Math.abs(x));
-function chance(p,certain=false) {
-  if(certain)return '100%';
-  if(p>0.9999)return '>99,99%';
-  return fmt(p*100,p<0.0001?6:p<0.01?4:2)+'%';
-}
 const game=[ice,lemons,symbols,golf,newyear,sevens,bowling,postcard,luckday,tear,colors,threelemons,gto,goldseekers,spacewalk,pattern,fivebyten,maynine].find(g=>'stoloto'+g.key===new URLSearchParams(location.search).get('game'));
 const issueDate=game?.asOf || '2026-12-18';
 function formatIssueDate(dateStyle){
@@ -78,21 +73,22 @@ function notice(text) {
   $('notice').hidden=false;
 }
 function statsView(s) {
+  const chance=event=>chanceLabel(event.p,s.total,event.count);
   const segments=[
     ['none','Без выплаты',s.none],['partial','Ниже цены билета',s.partial],
     ['refund','Возврат цены',s.refund],['profit','Выше цены билета',s.profit]
   ].filter(([, ,event])=>event.count);
   Object.assign($('stats').dataset,{total:s.total,wins:s.any.count,profit:s.profit.count});
-  const rows=[...s.categories].reverse().map(c=>`<tr><th scope="row">${money(c.amount)}</th><td>${fmt(c.count)}</td><td>${chance(c.p)}</td><td class="${c.net<0?'negative':c.net>0?'positive':''}">${signed(c.net)}</td></tr>`).join('');
+  const rows=[...s.categories].reverse().map(c=>`<tr><th scope="row">${money(c.amount)}</th><td>${fmt(c.count)}</td><td>${chance(c)}</td><td class="${c.net<0?'negative':c.net>0?'positive':''}">${signed(c.net)}</td></tr>`).join('');
   $('stats').innerHTML=`<div class="overview">
     <article class="card analysis">
       <div class="card-top"><h2>Шансы одного билета</h2><span class="badge">Весь выпуск</span></div>
       <div class="pair">
-        <div><small>Любая выплата</small><strong>${chance(s.any.p)}</strong></div>
-        <div><small>Выплата выше цены</small><strong>${chance(s.profit.p)}</strong></div>
+        <div><small>Любая выплата</small><strong>${chance(s.any)}</strong></div>
+        <div><small>Выплата выше цены</small><strong>${chance(s.profit)}</strong></div>
       </div>
       <div class="stack" aria-hidden="true">${segments.map(([key,,e])=>`<span class="seg-${key}" style="width:${100*e.p}%"></span>`).join('')}</div>
-      <div class="breakdown">${segments.map(([key,title,e])=>`<div><span><i class="seg-${key}"></i>${title}</span><span>${fmt(e.count)}</span><b>${chance(e.p)}</b></div>`).join('')}</div>
+      <div class="breakdown">${segments.map(([key,title,e])=>`<div><span><i class="seg-${key}"></i>${title}</span><span>${fmt(e.count)}</span><b>${chance(e)}</b></div>`).join('')}</div>
       <div class="average"><span>В среднем с билета</span><strong class="negative">${signed(s.expectedNet)}</strong></div>
       <p class="note">Средняя выплата — ${money(s.expectedPayout)} при цене ${money(s.price)}. Это расчёт для всего выпуска. Остаток непроданных билетов неизвестен.</p>
     </article>
@@ -106,13 +102,13 @@ function statsView(s) {
     <div class="card-top"><h2>Таблица выплат</h2><span class="badge">${fmt(s.total)} билетов</span></div>
     <p class="note">${game.derived?'Размер выпуска рассчитан по сумме призов и доле призового фонда. ':''}Призовой фонд — ${money(s.prizeTotal)} (${s.ratePct}%). Все суммы до налогов.</p>
     <div class="scroll"><table><thead><tr><th scope="col">Выплата</th><th scope="col">Билетов</th><th scope="col">Вероятность</th><th scope="col">За вычетом цены</th></tr></thead>
-      <tbody>${rows}<tr><th scope="row">Без приза</th><td>${fmt(s.none.count)}</td><td>${chance(s.none.p)}</td><td class="negative">${signed(-s.price)}</td></tr></tbody></table></div>
+      <tbody>${rows}<tr><th scope="row">Без приза</th><td>${fmt(s.none.count)}</td><td>${chance(s.none)}</td><td class="negative">${signed(-s.price)}</td></tr></tbody></table></div>
   </article>`;
 }
 function seriesView(s) {
   $('series').innerHTML=`<article class="card series-card">
     <div class="card-top"><h2>Расчёт серии</h2><span class="badge">Билет · ${money(s.price)}</span></div>
-    <div class="controls"><label>Число билетов <input id="series-count" type="number" step="1" min="1" max="1000" value="10" inputmode="numeric"></label>
+    <div class="controls"><label>Число билетов <input id="series-count" type="text" value="10" inputmode="numeric" autocomplete="off"></label>
       <div class="steps">${[1,5,10,20,50,100].map(n=>`<button data-size="${n}">${n}</button>`).join('')}</div>
     </div><div id="series-summary" aria-live="polite"></div></article>
     <article class="card explanation"><h2>Как читать результат</h2>
@@ -122,9 +118,9 @@ function seriesView(s) {
       <p>Даже один билет с выплатой выше цены может не покрыть стоимость серии. Средняя выплата показывает результат по множеству подобных серий. Сумма на ваших билетах может быть другой.</p></article>`;
   const input=$('series-count'), box=$('series-summary');
   function render(){
-    const n=input.valueAsNumber;
+    const n=parseSeriesCount(input.value);
     for(const b of $('series').querySelectorAll('[data-size]'))b.setAttribute('aria-pressed',String(+b.dataset.size===n));
-    if(!Number.isInteger(n)||n<1||n>1000){
+    if(n===null){
       input.setAttribute('aria-invalid','true');
       delete box.dataset.cost;delete box.dataset.expected;
       box.innerHTML='<p class="negative">Введите целое число от 1 до 1 000.</p>';
@@ -136,8 +132,16 @@ function seriesView(s) {
     const metric=(label,value,cls='')=>`<div><small>${label}</small><strong class="${cls}">${value}</strong></div>`;
     box.innerHTML=`<div class="metrics">${metric('Стоимость серии',money(result.cost))}${metric('Средняя выплата',money(result.expectedPayout))}${metric('Средний итог',signed(result.expectedNet),'negative')}</div>
     <h3>Вероятность хотя бы одного билета</h3>
-    ${[['any','С любой выплатой'],['profit','С выплатой выше цены билета'],['top','С главным призом']].map(([key,title])=>`<div class="probability"><div><span>${title}</span><b>${chance(result[key],n>s.total-s[key].count)}</b></div><div class="meter"><div style="width:${result[key]*100}%"></div></div></div>`).join('')}`;
+    ${[['any','С любой выплатой'],['profit','С выплатой выше цены билета'],['top','С главным призом']].map(([key,title])=>`<div class="probability"><div><span>${title}</span><b>${chanceLabel(result[key],s.total,s[key].count,n)}</b></div><div class="meter"><div style="width:${result[key]*100}%"></div></div></div>`).join('')}`;
   }
+  // Однострочное поле при вставке может склеить числа с разных строк.
+  input.addEventListener('paste',e=>{
+    const text=e.clipboardData?.getData('text/plain');
+    if(!text||!/[\r\n]/.test(text))return;
+    e.preventDefault();
+    input.setRangeText(text.replace(/\r\n?|\n/g,'  '),input.selectionStart,input.selectionEnd,'end');
+    render();
+  });
   input.addEventListener('input',render);
   $('series').addEventListener('click',e=>{
     const b=e.target.closest('[data-size]');
@@ -205,7 +209,7 @@ function start() {
   const showCount=()=>{$('log-count').textContent=fmt(journal.count());};
   $('log').addEventListener('journalchange',showCount);
   showCount();
-  mountCheck($('check'),game,journal,()=>notice('Не удалось сохранить результат. Проверьте сообщение в журнале.'));
+  mountCheck($('check'),game,journal,$('notice'));
   if(game.key==='spacewalk')mountSpaceBlock($('check'),game,journal);
   if(game.key==='newyear')mountBlock($('check'),game,journal);
   document.body.dataset.ready='yes';

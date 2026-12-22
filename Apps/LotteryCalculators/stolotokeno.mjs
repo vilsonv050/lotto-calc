@@ -1,5 +1,5 @@
-import { $,money,n,percent,pretty,chance,pauses,balls,escapeHtml,table,choice,countText,metrics,
-  message,formatClock,horizons,storage,kenoStatus,bindHorizon,startArchive,initRange,filterDraws } from './stoloto-common.mjs';
+import { $,money,n,percent,pretty,seriesPercent,pauses,balls,escapeHtml,table,choice,countText,metrics,
+  message,formatClock,horizons,storage,kenoStatus,bindBudget,bindHorizon,startArchive,initRange,filterDraws } from './stoloto-common.mjs';
 import { PRICE,PARITY,MODES,METHODS,validPick,ticketDigits,quote,analyze,historical,matches,
   prizeCode,hitProbabilities,prizeProbability,forecast,backtest } from './stolotokeno-math.mjs';
 
@@ -20,7 +20,7 @@ let journal=readJournal(x=>valid(x)&&METHODS.includes(x.method)&&bounded(x.start
   bounded(x.horizon,1,1000)&&bounded(x.window,1,10000)&&bounded(x.created,1,8640000000000000),300);
 let tab='stats',draws=[],index=new Map(),sample=[],stats=null,statKey='',horizon=5,group='numbers',selected=0,position=0,sort='default';
 let mode='numbers',size=10,method='frequent',windowSize=50,cached=null,active=sets[0]??{mode:'numbers',pick:[]};
-let page=0,search='',column=0,parity='',sortDraw=false,onlyWins=false,record=null,openId=null,multiplier=1,drawCount=1;
+let page=0,search='',column=0,parity='',sortDraw=false,onlyWins=false,record=null,openId=null,multiplier=1;
 let stakeNumbers=true,stakeParity=[],stakeColumns=[],ticketInput='',ticketResult='';
 const latest=()=>draws.at(-1);
 const groups={numbers:'Числа',columns:'Столбцы',parity:'Чётность',even:'Чётных из 20',repeats:'Повторы',digits:'Цифры тура 1'};
@@ -60,7 +60,7 @@ function analysisView(){
     <section class="panel accent" id="detail"><div class="head"><h2>${eventName(e.value)}</h2><span class="tag">${n(e.hits)} из ${n(group==='repeats'?stats.transitions:stats.count)}</span></div>
     <p class="quiet">${e.lastId?'Последний раз в тираже № '+e.lastId:'Нет совпадений за период'}</p>
     ${metrics([['Частота',percent(e.frequency)],['Теория',exact(e.p)],['Пауза сейчас',pauses(e)],['Рекорд паузы',n(e.record)]])}
-    <div class="band flow">Хотя бы раз за ${countText(horizon)} <strong>${exact(chance(e.p,horizon))}</strong></div>
+    <div class="band flow">Хотя бы раз за ${countText(horizon)} <strong>${seriesPercent(e.p,horizon,exact)}</strong></div>
     <div class="keno-divider"><div class="head"><h3>Тираж № ${d.id}</h3><button data-action="to-archive" class="link">В архив →</button></div>
     <div class="side-label">Тур 1 · номер билета</div><div class="combination">${d.digits}</div>
     <div class="side-label">Тур 2 · ${labels[d.parity]}</div><h3>Столбец ${d.column}</h3>
@@ -142,19 +142,21 @@ function logView(){
     ${rows?table(['Тиражи · МСК','Метод','Вариант','Проверено','Призовых','Статус',''],rows,'id="journal"'):'<p class="empty">Выберите способ на вкладке «Прогноз» и нажмите «Записать в журнал».</p>'}
     <p class="note">Один вариант сохраняется на всю серию. Учитываются только тиражи, прошедшие после записи по часам компьютера. Прочерк означает, что сумма не опубликована или тираж не проверен.</p></section>`;
 }
+const budget=bindBudget({'draw-count':1000},render);
 function systemView(){
+  const drawCount=budget.read('draw-count');
   const price=latest()?.price??PRICE;
   const lines=Number(stakeNumbers)+stakeParity.length+stakeColumns.length;
-  const cost=lines?quote(lines,multiplier,drawCount,price):{one:0,cost:0};
-  return `<section class="panel" id="system-summary" data-cost="${cost.cost}" data-lines="${lines}">
+  const cost=budget.warning?null:lines?quote(lines,multiplier,drawCount,price):{one:0,cost:0};
+  return `<section class="panel" id="system-summary" data-cost="${cost?.cost??''}" data-lines="${lines}">
     <div class="head"><h2>Стоимость билета</h2><span class="tag">${money(price)} за вариант · № ${latest().id}</span></div>
     <p class="sub">Отметьте способы для расчёта стоимости. Один набор из 1–10 чисел считается одним вариантом. Каждый выбранный столбец и каждый исход чётности оплачиваются отдельно.</p>
     <div class="keno-grid"><div><div class="selection"><button aria-pressed="${stakeNumbers}" data-action="stake-numbers">Набор чисел</button>
     ${PARITY.map(p=>`<button aria-pressed="${stakeParity.includes(p)}" data-stake-parity="${p}">${labels[p]}</button>`).join('')}</div>
     <span class="keno-label">Столбцы</span><div class="col-buttons">${units(10).map(i=>`<button data-stake-column="${i}" aria-pressed="${stakeColumns.includes(i)}">${i}</button>`).join('')}</div>
     <div class="row"><label class="inline">Множитель <select id="multiplier">${choice(units(10).map(i=>[i,'×'+i]),multiplier)}</select></label>
-    <label class="inline">Тиражей <input id="draw-count" type="number" min="1" max="1000" value="${drawCount}"></label></div></div>
-    <div>${metrics([['Вариантов',n(lines)],['За тираж',money(cost.one)],['Тиражей',n(drawCount)],['За серию',money(cost.cost)]])}</div></div>
+    <label class="inline">Тиражей ${budget.field('draw-count')}</label></div></div>
+    <div>${budget.warning||metrics([['Вариантов',n(lines)],['За тираж',money(cost.one)],['Тиражей',n(drawCount)],['За серию',money(cost.cost)]])}</div></div>
     <p class="note">Расчёт на серию предполагает неизменную цену. Доступные варианты покупки зависят от тиража. Для проверки прошлого всегда используется ×1.</p></section>`;
 }
 function setsView(){
@@ -168,7 +170,7 @@ function setsView(){
     summary=`<h3>${text(m,pick)}</h3>${metrics([['Призовых',n(sc.hits)],['Доля',percent(sc.rate)],['Расход',money(sc.cost)],['Выплаты',money(sc.won)]])}
       <div class="band flow">Итог ×1 <strong>${money(sc.net)}</strong></div>
       ${sc.missing?`<p class="notice">Нет подтверждённых сумм для ${n(sc.missing)} призовых тиражей. Известные выплаты — ${money(sc.knownWon)}.</p>`:''}
-      <p class="note">Шанс на приз за один тираж — ${exact(p)}. Хотя бы один раз за ${countText(horizon)} — ${exact(chance(p,horizon))}.</p>
+      <p class="note">Шанс на приз за один тираж — ${exact(p)}. Хотя бы один раз за ${countText(horizon)} — ${seriesPercent(p,horizon,exact)}.</p>
       <button class="link" data-action="show-hits">Смотреть призовые тиражи →</button>`;
     const prob=numeric?hitProbabilities(pick.length):[1-p,p];
     const rows=sc.distribution.map((v,k)=>`<tr><td>${numeric?k+' из '+pick.length:k?'Угадано':'Не угадано'}</td><td>${n(v)}</td><td>${percent(v/sc.tested)}</td><td>${exact(prob[k])}</td><td>${(numeric?prizeCode(pick.length,k):k)?'Приз':'Без приза'}</td></tr>`).join('');
@@ -206,7 +208,7 @@ function archiveView(){
   }).join('');
   const cols=units(10).map(v=>[v,'Столбец '+v]);
   return `<section class="panel"><div class="head"><h2>Тур 1 · номер билета</h2><span class="tag">9 цифр</span></div>
-    <div class="keno-flex"><input id="ticket-number" type="text" inputmode="numeric" autocomplete="off" maxlength="9" value="${escapeHtml(ticketInput)}" placeholder="Например, 97" aria-label="Номер билета"><button data-action="check-ticket">Найти совпадения</button><span id="ticket-result" role="status">${ticketResult}</span></div>
+    <div class="keno-flex"><input id="ticket-number" type="text" inputmode="numeric" autocomplete="off" value="${escapeHtml(ticketInput)}" placeholder="Например, 97" aria-label="Номер билета"><button data-action="check-ticket">Найти совпадения</button><span id="ticket-result" role="status">${ticketResult}</span></div>
     <p class="note">Сравниваем номер с первым туром за выбранный период. Добавляем нули слева. Для проверки выигрыша важен именно тираж вашего билета.</p></section>
     <section class="panel"><div class="head"><h2>Архив тиражей</h2><span class="tag" id="search-count">${countText(rows.length)}</span></div>
     <div class="keno-flex"><input id="search" type="search" value="${escapeHtml(search)}" placeholder="№ тиража или числа через пробел" aria-label="Поиск по архиву">
@@ -316,7 +318,6 @@ document.addEventListener('change',event=>{
     case 'size':size=+v;break;
     case 'window-size':windowSize=+v;break;
     case 'set-mode':active={mode:v,pick:v==='numbers'?[]:v==='column'?1:'EVEN'};onlyWins=false;break;
-    case 'draw-count':drawCount=clamp(v,1,1000);break;
     case 'multiplier':multiplier=+v;break;
     case 'column-filter':column=+v;page=0;break;
     case 'parity-filter':parity=v;page=0;break;

@@ -1,6 +1,6 @@
-import { $, money, n, percent, pretty, chance, pauses, bounded, escapeHtml,
+import { $, money, n, percent, pretty, seriesPercent, pauses, bounded, escapeHtml,
   table, choice, countText, metrics, message, formatClock, horizons, storage,
-  bindHorizon,startArchive, initRange, filterDraws } from './stoloto-common.mjs';
+  bindBudget,bindHorizon,startArchive, initRange, filterDraws } from './stoloto-common.mjs';
 export function mountTicket({variant,gameTitle,code,sampleId,compare},math) {
   const {analyze,forecast,backtest,normalize,matches,historical,ticketSeries,model,complement,
     categoryCount,isPrize,isJackpot,drawPayout,PREVIOUS_P,PRIZE_P,JACKPOT_P,PRICE,PAYOUTS,TOTAL,
@@ -53,7 +53,7 @@ export function mountTicket({variant,gameTitle,code,sampleId,compare},math) {
   let tab='stats', part='numbers', metric='number_1', horizon=5, order='default', method='frequent', windowSize=50;
   let active=sets[0]?.slice()||[], page=0, query='', by='all', openRecord=null, openDraw=null, sortNumbers=false;
   let cachedTest=null, selectedGroup='prize', testMode='archive';
-  let tickets=1,periods=1,factor=1,identical=false;
+  let factor=1,identical=false;
   const factorSelect=()=>combo?`<label class="inline">Множитель модели <select id="multiplier">${choice(MULTIPLIERS.map(v=>[v,'×'+v]),factor)}</select></label>`:'';
   function changeTab(next) {
     tab=next;message('');render();window.scrollTo(0,0);
@@ -86,12 +86,12 @@ export function mountTicket({variant,gameTitle,code,sampleId,compare},math) {
     const sorted=[...ev];
     if(order!=='default')sorted.sort((a,b)=>(b[order]??-1)-(a[order]??-1));
     const buttons=Object.entries(parts).map(([k,label])=>`<button data-group="${k}" aria-pressed="${part===k}" class="${part===k?'selected':''}">${label}</button>`).join('');
-    const rows=sorted.map(e=>`<tr class="${e.key===selected.key?'active':''}"><td><button class="link" data-event="${e.key}">${e.label}</button></td><td>${e.hits}</td><td>${percent(e.frequency)}</td><td>${chanceText(e.p)}</td><td>${pauses(e)}</td><td>${n(e.average)}</td><td>${n(e.record)}</td><td class="amount">${chanceText(e.chance)}</td></tr>`).join('');
+    const rows=sorted.map(e=>`<tr class="${e.key===selected.key?'active':''}"><td><button class="link" data-event="${e.key}">${e.label}</button></td><td>${e.hits}</td><td>${percent(e.frequency)}</td><td>${chanceText(e.p)}</td><td>${pauses(e)}</td><td>${n(e.average)}</td><td>${n(e.record)}</td><td class="amount">${seriesPercent(e.p,horizon,chanceText)}</td></tr>`).join('');
     const tiles=stats.numbers.map(e=>`<button class="cell" aria-pressed="${selected.key===e.key}" data-event="${e.key}" title="${e.label} · ${e.hits} из ${stats.count} · пауза ${pauses(e)}"><b>${e.value}</b><span>${percent(e.frequency)}</span><i style="width:${100*e.frequency}%"></i></button>`).join('');
     const detail=`<section class="panel accent" id="detail"><div class="head"><h2>${selected.label}</h2><span class="tag">${n(selected.hits)} из ${n(selected.observations)}</span></div>
       <p class="quiet">${selected.lastId?`Последний раз в тираже № ${selected.lastId}`:'Нет совпадений в выбранном периоде'}</p>
       ${metrics([['Частота',percent(selected.frequency)],['Теория',chanceText(selected.p)],['Пауза сейчас',pauses(selected)],['Рекорд паузы',n(selected.record)]])}
-      <div class="band"><small>Хотя бы раз за ${countText(horizon)}</small><div class="row"><strong>${chanceText(selected.chance)}</strong><button class="link compact push" data-tab="forecast">К прогнозу →</button></div></div></section>`;
+      <div class="band"><small>Хотя бы раз за ${countText(horizon)}</small><div class="row"><strong>${seriesPercent(selected.p,horizon,chanceText)}</strong><button class="link compact push" data-tab="forecast">К прогнозу →</button></div></div></section>`;
     return `<div class="grid"><section class="panel"><div class="head"><h2>Частота чисел</h2><span class="tag">${K} из ${N} · теория ${percent(K/N)}</span></div>
       <div class="heat">${tiles}</div><p class="note">Выберите число, чтобы узнать, сколько тиражей оно пропустило. Длина полоски показывает частоту за выбранный период.</p></section>${detail}</div>
       <section class="panel"><div class="head"><h2>События и паузы</h2><label class="inline">Сортировка <select id="sort">${choice([['default','По порядку'],['hits','По частоте'],['current','По текущей паузе'],['record','По рекорду']],order)}</select></label></div>
@@ -199,18 +199,19 @@ export function mountTicket({variant,gameTitle,code,sampleId,compare},math) {
     if(!persist('sets',next))return;
     sets=next;render();message('Набор сохранён на этом компьютере.');
   }
+  const budget=bindBudget({'ticket-count':maxTickets,'draw-count':maxDraws},render);
   function systemView(){
-    const result=ticketSeries(tickets,periods,factor,identical);
-    return `<section class="panel system" id="system-summary" data-lines="${result.lines}" data-cost="${result.cost}">
+    const result=budget.warning?null:ticketSeries(budget.read('ticket-count'),budget.read('draw-count'),factor,identical);
+    return `<section class="panel system" id="system-summary" data-lines="${result?.lines??''}" data-cost="${result?.cost??''}">
       <div class="head"><h2>Стоимость и шансы серии</h2><span class="tag">Билет · ${money(PRICE*factor)}</span></div>
-      <div class="row"><label class="inline">Билетов на тираж <input id="ticket-count" type="number" min="1" max="${maxTickets}" value="${tickets}"></label>
-      <label class="inline">Тиражей <input id="draw-count" type="number" min="1" max="${maxDraws}" value="${periods}"></label>
+      <div class="row"><label class="inline">Билетов на тираж ${budget.field('ticket-count')}</label>
+      <label class="inline">Тиражей ${budget.field('draw-count')}</label>
       ${factorSelect()}
       <label class="inline">Комбинации <select id="ticket-mode">${choice([['random','Случайные'],['same','Копии одного билета']],identical?'same':'random')}</select></label></div>
-      <div class="metrics"><div><small>Билетов за серию</small><b id="system-lines">${n(result.lines)}</b></div>
+      ${budget.warning||`<div class="metrics"><div><small>Билетов за серию</small><b id="system-lines">${n(result.lines)}</b></div>
       <div><small>Стоимость серии</small><b>${money(result.cost)}</b></div>
       <div><small>Хотя бы один приз</small><b>${chanceText(result.prize)}</b></div>
-      <div><small>Хотя бы один суперприз</small><b>${chanceText(result.jackpot)}</b></div></div>
+      <div><small>Хотя бы один суперприз</small><b>${chanceText(result.jackpot)}</b></div></div>`}
       <p class="note">Теоретическая модель по тарифу № ${sampleId}. ${zabava?'Цена в продаже может меняться. Последняя цена в архиве — '+money(latest().price)+'. ':''}${identical?'У копий одного набора в одном тираже исход общий. Вероятность зависит только от числа тиражей.':'Считаем, что у каждого билета в каждом тираже новая случайная комбинация, независимая от других. Для известных пересекающихся наборов шансы могут отличаться.'} ${combo?'Множитель меняет цену и обычные выплаты в модели. На вероятность он не влияет. ':''}Расчёт не учитывает ограничения продажи и не означает, что такая серия доступна для покупки.</p>
     </section>`;
   }
@@ -232,7 +233,7 @@ export function mountTicket({variant,gameTitle,code,sampleId,compare},math) {
       const rows=stats.saved.distribution.map(e=>`<tr class="${e.hits&&PAYOUTS[e.value]!==0?'active':''}"><td>${e.value}</td><td>${e.hits}</td><td>${percent(e.frequency)}</td><td>${chanceText(e.p)}</td><td>${pauses(e)}</td><td>${n(e.record)}</td><td>${PAYOUTS[e.value]===null?'Суперприз':money(PAYOUTS[e.value]*factor)}</td></tr>`).join('');
       distribution=`<section class="panel"><div class="head"><h2>Совпадения с набором</h2><button data-action="show-hits" class="compact">Призовые тиражи →</button></div>
       ${table(['Угадано','Тиражей','Частота','Теория','Пауза','Рекорд',`Модель ×${factor}`],rows,'id="distribution"')}
-      <p class="note">За ${countText(horizon)} шанс хотя бы раз получить приз по модели — ${percent(stats.saved.prize.chance)}, суперприза — ${chanceText(stats.saved.jackpot.chance)}. Расчёты до налогов, без акций.</p></section>`;
+      <p class="note">За ${countText(horizon)} шанс хотя бы раз получить приз по модели — ${seriesPercent(stats.saved.prize.p,horizon)}, суперприза — ${seriesPercent(stats.saved.jackpot.p,horizon,chanceText)}. Расчёты до налогов, без акций.</p></section>`;
     }
     const savedRows=sets.map((s,i)=>`<tr class="${same(s,active)?'active':''}"><td><button class="link" data-saved="${i}">${s.join(' ')}</button></td><td>${sum(s)}</td><td>${s.filter(n=>n%2).length}</td><td><button class="link danger" data-remove="${i}">Удалить</button></td></tr>`).join('');
     return `<div class="grid equal"><section class="panel"><div class="head"><h2>Мой набор</h2><span id="pick-count" class="tag">${active.length} из ${K}</span></div>
@@ -242,7 +243,7 @@ export function mountTicket({variant,gameTitle,code,sampleId,compare},math) {
       <p class="note">${ready?'Чтобы заменить число, снимите с него выделение. Совпадения по тиражам доступны в архиве.':`Отметьте ${K} из ${N} чисел, чтобы проверить готовый билет или условный набор.`} ${combo?'Обратный набор содержит остальные 12 чисел. Он даёт ту же призовую категорию в каждом тираже.':''}</p>
       </section><section class="panel accent"><div class="head"><h2>Цены и выплаты архива ×1</h2></div>${financial}</section></div>
       <section class="panel"><div class="head"><h2>Сохранённые наборы</h2><span class="tag">${sets.length} из 100</span></div>
-      ${savedRows?table(['Набор','Сумма','Нечётных','Действие'],savedRows,'id="saved-sets"'):'<p class="sub">Сохраните набор, чтобы быстро открыть его при следующем запуске.</p>'}</section>${systemView()}${ready&&compare?compare(active,sets,periods,factor):''}${distribution}`;
+      ${savedRows?table(['Набор','Сумма','Нечётных','Действие'],savedRows,'id="saved-sets"'):'<p class="sub">Сохраните набор, чтобы быстро открыть его при следующем запуске.</p>'}</section>${systemView()}${ready&&compare&&!budget.warning?compare(active,sets,budget.read('draw-count'),factor):''}${distribution}`;
   }
   function priceRuns(rows,limit,mode='both'){
     const spans=[];
@@ -380,8 +381,6 @@ export function mountTicket({variant,gameTitle,code,sampleId,compare},math) {
       case 'window-size':windowSize=+el.value;break;
       case 'method':method=el.value;break;
       case 'probability':selectedGroup=el.value;break;
-      case 'ticket-count':if(bounded(el.value,1,maxTickets))tickets=+el.value;break;
-      case 'draw-count':if(bounded(el.value,1,maxDraws))periods=+el.value;break;
       case 'multiplier':factor=+el.value;break;
       case 'ticket-mode':identical=el.value==='same';break;
       case 'design':setDesign(el.value);if(!persist('design',[el.value]))return;break;

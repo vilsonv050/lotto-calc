@@ -66,6 +66,32 @@ export function atLeastOne(total, count, n) {
   return -Math.expm1(logMiss);
 }
 
+// Проверяем исходный текст до преобразования, чтобы 1/2 не превращалось в 12.
+export function parseSeriesCount(value) {
+  if (typeof value !== 'string') return null;
+  const text = value.trim();
+  if (/^1[ \u00a0\u202f]000$/.test(text)) return 1000;
+  if (!/^\d+$/.test(text)) return null;
+  const n = Number(text);
+  return n >= 1 && n <= 1000 ? n : null;
+}
+
+export function chanceLabel(p, total, count, n = 1) {
+  if (n > total - count) return '100%';
+  if (p > 0.9999) return '>99,99%';
+  const places = p < 0.0001 ? 6 : p < 0.01 ? 4 : 2;
+  let percent = p * 100;
+  // Для одного билета или одного приза доля точная. Округляем сразу
+  // до нужного знака, до перехода к дробям с плавающей точкой.
+  if (n === 1 || count === 1) {
+    const scale = 10 ** places;
+    const numerator = BigInt(n) * BigInt(count) * BigInt(100 * scale);
+    const denominator = BigInt(total);
+    percent = Number((numerator + denominator / 2n) / denominator) / scale;
+  }
+  return percent.toLocaleString('ru-RU', {maximumFractionDigits:places}) + '%';
+}
+
 export function series(game, n) {
   const stats = analyze(game);
   requireInt(n, 1, Math.min(stats.total, 1000), 'Размер серии');

@@ -166,14 +166,22 @@ export function analyzeBoard(board) {
 const field=(rows,cols,total)=>({rows,cols,total,cells:Array(rows*cols).fill(CLOSED)});
 const formatter=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
 const percent=(p,certain=false)=>!certain && p<0.0001?'<0,01 %':!certain && p>0.9999?'>99,99 %':formatter.format(p*100)+' %';
+const blindFields=['covered','remaining','steps'];
+// Legacy drafts have numeric values. Keep incomplete edits as text so the
+// same validation runs after restart instead of using the previous prefix.
+export function blindDraft(saved){
+  if(saved && blindFields.every(k=>typeof saved[k]==='string') ||
+     saved && countRisk(saved.covered,saved.remaining,saved.steps).status==='ok' && saved.steps!==undefined)
+    return Object.fromEntries(blindFields.map(k=>[k,saved[k]]));
+  return {covered:25,remaining:3,steps:1};
+}
 const inputNumber=el=>/^\d+$/.test(el.value)?Number(el.value):NaN;
 
 export function mount(root,api) {
   const draft=api.load();
   let board=validBoard(draft?.board)?draft.board:field(5,5,3);
   let brush=integer(draft?.brush,FLAG,8)?draft.brush:0;
-  const saved=draft?.blind;
-  const blind=saved && countRisk(saved.covered,saved.remaining,saved.steps).status==='ok'?saved:{covered:25,remaining:3,steps:1};
+  const blind=blindDraft(draft?.blind);
   let classic=draft?.mode!=='blind';
   const history=[];
   root.innerHTML=`<style>
@@ -216,9 +224,9 @@ export function mount(root,api) {
       <section class="panel">
         <h2>Моё поле</h2>
         <form class="mine-settings" id="mine-config" novalidate>
-          <label>Строки<input id="mine-rows" type="number" min="1" max="20" inputmode="numeric"></label>
-          <label>Столбцы<input id="mine-cols" type="number" min="1" max="20" inputmode="numeric"></label>
-          <label>Всего мин<input id="mine-total" type="number" min="0" max="400" inputmode="numeric"></label>
+          <label>Строки<input id="mine-rows" type="text" inputmode="numeric"></label>
+          <label>Столбцы<input id="mine-cols" type="text" inputmode="numeric"></label>
+          <label>Всего мин<input id="mine-total" type="text" inputmode="numeric"></label>
           <button id="mine-apply" class="primary" type="submit">Применить</button>
         </form>
         <p class="sub" id="mine-size-info">Начальные параметры даны для примера. Задайте поле до 20 × 20. Изменение размера очистит поле, отмена вернёт его.</p>
@@ -249,9 +257,9 @@ export function mount(root,api) {
       <section class="panel"><h2>Закрытые клетки</h2>
         <p class="sub">Начальные значения даны для примера. Укажите от 1 до 1 000 закрытых клеток. Исключите уже известные мины из обоих чисел.</p>
         <div class="mine-settings">
-          <label>Закрыто<input id="mine-covered" type="number" min="1" max="1000" inputmode="numeric"></label>
-          <label>Осталось мин<input id="mine-remaining" type="number" min="0" max="1000" inputmode="numeric"></label>
-          <label>Ходов подряд<input id="mine-steps" type="number" min="1" max="1000" inputmode="numeric"></label>
+          <label>Закрыто<input id="mine-covered" type="text" inputmode="numeric"></label>
+          <label>Осталось мин<input id="mine-remaining" type="text" inputmode="numeric"></label>
+          <label>Ходов подряд<input id="mine-steps" type="text" inputmode="numeric"></label>
         </div>
         <p class="sub">Модель для случайного выбора разных клеток без дополнительных подсказок. Расчёт не определяет, где именно спрятаны мины.</p>
       </section>
@@ -376,7 +384,7 @@ export function mount(root,api) {
   };
   $('reset').onclick=()=>{change(field(board.rows,board.cols,board.total));settings();};
   function counts(){
-    const [covered,remaining,steps]=['covered','remaining','steps'].map(k=>inputNumber($(k)));
+    const [covered,remaining,steps]=blindFields.map(k=>inputNumber($(k)));
     const result=countRisk(covered,remaining,steps),ok=result.status==='ok';
     $('blind-error').hidden=ok;
     $('blind-error').textContent=result.message||'';
@@ -385,8 +393,9 @@ export function mount(root,api) {
     $('risk').textContent=ok?percent(result.risk,remaining===0||remaining===covered):'';
     $('survival').textContent=ok?percent(result.allSafe,remaining===0||steps>covered-remaining):'';
     if(ok)Object.assign(blind,{covered,remaining,steps});
+    else for(const k of blindFields)blind[k]=$(k).value;
   }
-  for(const k of ['covered','remaining','steps']){
+  for(const k of blindFields){
     $(k).value=blind[k];$(k).oninput=()=>{counts();save();};
   }
   function show(isClassic){

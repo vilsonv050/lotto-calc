@@ -105,6 +105,7 @@ const analysis=`
   <div><span class="muted">Доступно по порядку</span><b id="v-affordable"></b></div>
 </div>
 <p id="v-status" class="notice warn" role="alert" hidden></p>
+<button type="button" id="v-retry" hidden>Повторить сохранение настроек</button>
 <div class="grid" id="v-columns">
   <article class="panel">
     <h2>Моя деревня</h2>
@@ -195,6 +196,12 @@ export function openVillage(store,key){
   },{empty,size:data=>data.entries.length,label:'Журнал деревни'});
 }
 
+// A valid prefix may already be in storage. Roll back only the field
+// being edited so new expenses and unrelated changes are never replaced.
+export function undoPrefix(state,field,original){
+  return state[field]===original?state:{...state,[field]:original};
+}
+
 export function mount(root,{key}){
   const css=document.createElement('style');
   css.textContent=style;
@@ -213,27 +220,32 @@ export function mount(root,{key}){
   }
 
   const fields=['rank','opening','daily'];
+  function saveSettings(field,original){
+    const change=settings();
+    $('v-retry').hidden=true;
+    if(change){
+      if(commit({...state,...change},'v-status'))return;
+      // Leave the complete text for a retry without using it in the ledger.
+      $('v-retry').hidden=!!journal.error;
+    }else{
+      const prior=undoPrefix(state,field,original);
+      if(prior!==state&&commit(prior,'v-status'))settings();
+    }
+    for(const b of root.querySelectorAll('.village-figures b'))b.textContent='—';
+    $('v-target').textContent=change?'Не сохранено':'Проверьте ввод';
+    $('v-remaining').textContent='';
+    $('v-progress').value=0;
+    $('v-duration').textContent='Расчёт приостановлен. В журнале действуют последние сохранённые значения.';
+    $('v-plans').replaceChildren();
+  }
   for(const field of fields){
     const input=$('v-'+field);
     input.value=state[field];
-    input.oninput=()=>{
-      const change=settings();
-      if(change){
-        if(!commit({...state,...change},'v-status')){
-          for(const f of fields)$('v-'+f).value=state[f];
-          render();
-        }
-      }
-      else{
-        for(const b of root.querySelectorAll('.village-figures b'))b.textContent='—';
-        $('v-target').textContent='Проверьте ввод';
-        $('v-remaining').textContent='';
-        $('v-progress').value=0;
-        $('v-duration').textContent='Расчёт приостановлен.';
-        $('v-plans').replaceChildren();
-      }
-    };
+    let original=state[field];
+    input.onfocus=()=>{original=state[field];};
+    input.oninput=()=>saveSettings(field,original);
   }
+  $('v-retry').onclick=()=>saveSettings('rank',state.rank);
   function settings(){
     const patch={};
     let invalid=false;
@@ -255,7 +267,10 @@ export function mount(root,{key}){
   function commit(next,status,success=''){
     const error=text=>{message(status,text,true);$(status).hidden=false;return false;};
     if(journal.error)return error(journal.error);
-    if(status!=='v-status'&&!settings())return error('Исправьте поля на вкладке «Анализ».');
+    if(status!=='v-status'){
+      if(!$('v-retry').hidden)return error('Повторите сохранение настроек на вкладке «Анализ».');
+      if(!settings())return error('Исправьте поля на вкладке «Анализ».');
+    }
     try{calculate(next);}catch(e){return error(e.message);}
     const failure=journal.write(next);
     if(failure){protect();return error(failure);}
@@ -349,17 +364,13 @@ export function mount(root,{key}){
     protect();
   }
   $('v-to-log').onclick=()=>$('tab-journal').click();
-  $('log-prev').onclick=()=>{page--;renderJournal();};
-  $('log-next').onclick=()=>{page++;renderJournal();};
-  $('v-plan').onsubmit=e=>{
-    e.preventDefault();
+  $('log-prev').onclick=()=>{page--;renderJournal();protect();};
+  $('log-next').onclick=()=>{page++;renderJournal();protect();};
+  bindEntry($('v-plan'),()=>{
     const plan={name:$('v-name').value.trim(),cost:$('v-cost').value};
     try{plan.cost=integer(plan.cost);}catch(err){message('v-plan-status',err.message,true);return;}
-    if(commit({...state,plans:[...state.plans,plan]},'v-plan-status')){
-      e.target.reset();
-      $('v-name').focus();
-    }
-  };
+    return commit({...state,plans:[...state.plans,plan]},'v-plan-status','Улучшение добавлено в план.');
+  },()=>$('v-name').focus());
   bindEntry($('entry'),()=>{
     const entry={time:Date.now(),note:$('entry-note').value.trim()};
     try{

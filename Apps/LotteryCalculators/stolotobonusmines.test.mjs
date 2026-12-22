@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {analyzeBoard,countRisk,CLOSED,FLAG} from './stolotobonusmines.mjs';
+import {blindDraft,analyzeBoard,countRisk,CLOSED,FLAG} from './stolotobonusmines.mjs';
 
 const board=(rows,cols,total,cells=Array(rows*cols).fill(CLOSED))=>({rows,cols,total,cells});
 const small=(total,...cells)=>board(1,cells.length,total,cells);
@@ -109,4 +109,16 @@ test('Сапёр · прямой перебор всех 512 раскладок 
     }
   }
   assert.ok(seen>=512*9);
+});
+
+test('Сапёр · ошибка в черновике сохраняется целиком вместо расчёта по началу числа',()=>{
+  const old={covered:25,remaining:3,steps:1};
+  assert.deepEqual(blindDraft(old),old);
+  for(const covered of ['10005','','1/2','-10']){
+    const raw={covered,remaining:'3',steps:'1'};
+    assert.deepEqual(blindDraft(raw),raw);
+    assert.equal(countRisk(Number(covered),3,1).status,'invalid');
+  }
+  for(const broken of [null,{},false,{covered:5,remaining:2},{...old,steps:-2}])
+    assert.deepEqual(blindDraft(broken),old);
 });

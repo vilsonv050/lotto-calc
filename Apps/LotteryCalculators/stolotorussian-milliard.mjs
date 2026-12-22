@@ -29,7 +29,7 @@ export function mountMilliard({openResult,onSwitch}){
       <span id="milliard-status" role="status"></span></div>
   </div>
   <div class="m-budget"><label for="milliard-count">Билетов по 200 ₽</label>
-    <div><input id="milliard-count" type="number" inputmode="numeric" min="1" max="1000" step="1" value="1">
+    <div><input id="milliard-count" type="text" inputmode="numeric" data-max="1000" value="1">
       <output id="milliard-cost" for="milliard-count"></output></div>
     <small>Стоимость только для № 1911</small></div>
   <details><summary>Условия тиража и призы</summary>

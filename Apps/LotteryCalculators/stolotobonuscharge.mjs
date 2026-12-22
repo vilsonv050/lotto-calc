@@ -38,7 +38,13 @@ export function scenario({count,fee,paid,prize}){
 const format=(n,d=2)=>n.toLocaleString('ru-RU',{maximumFractionDigits:d});
 const bonus=amount=>format(amount/100);
 const sign=amount=>(amount>0?'+':'')+bonus(amount);
-const rate=value=>value===null?'—':format(value*100)+'%';
+export function rate(value){
+  if(value===null)return '—';
+  if(value>0&&value<.000001)return '<0,0001%';
+  if(value<1&&value>.999999)return '>99,9999%';
+  if(value>1&&value<1.000001)return '>100%';
+  return format(value*100,4)+'%';
+}
 
 function graph(path){
   const high=Math.max(...path),low=Math.min(...path),delta=high-low||1;

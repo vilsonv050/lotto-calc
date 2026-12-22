@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const money = x => x==null?'—':`${x.toLocaleString('ru-RU',{maximumFractionDigits:2})} ₽`;
 const n = v => v == null ? '—' : v.toLocaleString('ru-RU',{maximumFractionDigits:2});
-const percent = v => v == null ? '—' : (v > 0 && v < .00005 ? '<0,01%' : v < 1 && v > .99995 ? '>99,99%' : `${n(100*v)}%`);
+const percent = v => v == null ? '—' : (v > 0 && v < .00005 ? '<0,01%' : v < 1 && v >= .99995 ? '>99,99%' : `${n(100*v)}%`);
 const pretty = d => d.split('-').reverse().join('.');
 const chance = (p,k) => -Math.expm1(k*Math.log1p(-p));
 const pauses = e => `${e.currentCensored?'≥ ':''}${n(e.current)}`;
@@ -20,9 +20,16 @@ function setWarning(t) { $('warning').textContent=t;$('warning').hidden=!t; }
 function formatClock(date) {
   return new Date(date).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'});
 }
+// The floating-point series probability may round to one while a miss is
+// still possible. Only a certain single draw can make this series certain.
+export function seriesPercent(p,k,format=percent) {
+  if(p==null)return format(p);
+  const value=k===1?p:chance(p,k);
+  return p<1&&value>=.99995?'>99,99%':format(value);
+}
 function horizons(p,horizon,format=percent) {
   const range=[...new Set([1,3,5,10,horizon])].sort((a,b)=>a-b);
-  return `<div class="horizons">${range.map(k=>`<div class="${k===horizon?'current':''}"><small>${countText(k)}</small><b>${format(chance(p,k))}</b></div>`).join('')}</div>`;
+  return `<div class="horizons">${range.map(k=>`<div class="${k===horizon?'current':''}"><small>${countText(k)}</small><b>${seriesPercent(p,k,format)}</b></div>`).join('')}</div>`;
 }
 
 export { $, money, n, percent, pretty, chance, pauses, balls, bounded, escapeHtml,
@@ -223,7 +230,25 @@ function showStorageWarning(key,documentStore) {
   });
 }
 
+// A second click can land on a new row or on the confirmation button
+// that just replaced the original. Capture it before delegated handlers run.
+export function protectRepeatedClicks(root,selector) {
+  let last=null;
+  root.addEventListener('click',event=>{
+    if(event.detail===0){last=null;return;} // Keyboard and scripted activation.
+    const {clientX:x,clientY:y,timeStamp:time}=event;
+    if(last&&(event.detail>1||(time-last.time<=500&&Math.hypot(x-last.x,y-last.y)<=6))){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      last={x,y,time};
+      return;
+    }
+    last=event.target.closest(selector)?{x,y,time}:null;
+  },true);
+}
+
 export function storage(storagePrefix) {
+  protectRepeatedClicks(document,'button[data-delete],button[data-remove],button[data-remove-set]');
   function applyTheme(light) {
     document.documentElement.dataset.theme=light?'light':'dark';
     const action=light?'Тёмная тема':'Светлая тема';
@@ -319,6 +344,7 @@ export function journalStatus(tested,horizon,late,missing) {
 export {journalStatus as kenoStatus};
 
 export function startArchive(game,onSnapshot) {
+  bindTicketInput();
   let draws=[], running=false, followup=false, latestCheck=null;
   const latest=()=>draws.at(-1);
   $('ranges').addEventListener('input',()=>{
@@ -489,4 +515,73 @@ export function filterDraws(draws) {
   $('ranges').dataset.applied=JSON.stringify(range);
   const {key,low,high}=range;
   return draws.filter(r=>(low===null||r[key]>=low)&&(high===null||r[key]<=high));
+}
+
+// A number input can silently turn pasted "1/2" into "12". Keep the raw
+// draft, including invalid text, until the user corrects the entire value.
+export function ticketQuantity(text,max){
+  if(typeof text!=='string'||!/^\d+$/.test(text.trim()))return null;
+  const value=Number(text);
+  return Number.isSafeInteger(value)&&value>=1&&value<=max?value:null;
+}
+export function bindBudget(limits,render){
+  const raw=new Map(Object.keys(limits).map(id=>[id,'1']));
+  const read=id=>ticketQuantity(raw.get(id),limits[id]);
+  function field(id){
+    const invalid=read(id)===null;
+    return `<input id="${id}" type="text" size="5" autocomplete="off" inputmode="numeric" data-max="${limits[id]}" value="${escapeHtml(raw.get(id))}" aria-invalid="${invalid}"${invalid?' aria-describedby="budget-error"':''}>`;
+  }
+  function update({target}){
+    const {id,value}=target;
+    if(!raw.has(id)||raw.get(id)===value)return;
+    raw.set(id,value);
+    const focused=document.activeElement===target,start=target.selectionStart,end=target.selectionEnd;
+    render();
+    const next=$(id);
+    if(focused&&next){
+      next.focus({preventScroll:true});
+      next.setSelectionRange(start,end);
+    }
+  }
+  document.addEventListener('input',update);
+  document.addEventListener('change',update);
+  return {read,field,get warning(){
+    const errors=[];
+    for(const id of raw.keys()){
+      if(read(id)===null)errors.push((id==='ticket-count'?'Билетов':'Тиражей')+' от 1 до '+n(limits[id]));
+    }
+    return errors.length?'<p id="budget-error" class="notice" role="status">Введите целое число. '+errors.join('. ')+'.</p>':'';
+  }};
+}
+
+// An invalid cell remains a string. Ticket validators require integers, so
+// neither a shortened value nor a number in a different format can pass.
+export function ticketCell(text){
+  return text===''?null:/^\d{1,2}$/.test(text)?Number(text):text;
+}
+
+// Single-line text controls discard line breaks during paste. Keep a visible
+// separator so two rows of a copied table can never become one ticket number.
+export function ticketPaste(text){
+  return text.replace(/\r\n?|\n/g,' ');
+}
+function bindTicketInput(){
+  document.addEventListener('paste',event=>{
+    const field=event.target;
+    if(!field.matches('input[data-max],input[data-cell],input[data-round],#ticket-number,#digits,#ticket-line'))return;
+    const text=event.clipboardData?.getData('text/plain');
+    if(!text||!/[\r\n]/.test(text))return;
+    event.preventDefault();
+    field.setRangeText(ticketPaste(text),field.selectionStart,field.selectionEnd,'end');
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  // Leaving a cell automatically after digit two used to overwrite the next
+  // number when a third digit was typed. Move only on explicit navigation.
+  document.addEventListener('keydown',event=>{
+    const cell=event.target.dataset?.cell;
+    if(cell===undefined||event.key!=='Enter'||event.isComposing)return;
+    event.preventDefault();
+    const next=document.querySelector('input[data-cell="'+(+cell+1)+'"]');
+    if(next){next.focus();next.select();}
+  });
 }

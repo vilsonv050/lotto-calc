@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {calculate,openVillage,journalPage} from './stolotobonusvillage.mjs';
+import {undoPrefix,calculate,openVillage,journalPage} from './stolotobonusvillage.mjs';
 
 test('Новогодняя деревня · удаление оставляет текущую или последнюю доступную страницу',()=>{
   assert.equal(journalPage(624,5000,4999),624);
@@ -175,4 +175,15 @@ test('Новогодняя деревня · отказ записи не рас
   assert.ok(model.write({...original,plans:[],entries:[entry(20,0)]}));
   assert.deepEqual(model.rows,original);
   assert.equal(calculate(model.rows).balance,25);
+});
+
+test('Новогодняя деревня · ошибка в конце числа отменяет только вводимое поле',()=>{
+  const current=state({rank:100,opening:20,daily:1,entries:[entry(5,7)]});
+  for(const [field,original] of [['rank',19],['opening',0],['daily','']]){
+    const restored=undoPrefix(current,field,original);
+    assert.deepEqual(restored,{...current,[field]:original});
+    assert.equal(restored.entries,current.entries);
+    assert.equal(undoPrefix(restored,field,original),restored);
+    assert.doesNotThrow(()=>calculate(restored));
+  }
 });

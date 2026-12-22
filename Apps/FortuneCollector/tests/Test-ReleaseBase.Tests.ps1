@@ -171,6 +171,41 @@ try {
     }
     foreach ($f in $review) { Remove-Item -LiteralPath (Join-Path $client $f) }
 
+    $inputFiles = @(
+        'stoloto-alpha-ui','stoloto-four-ui','stoloto-hunt-ui','stoloto-loto-ui',
+        'stoloto-plus-ui','stoloto-rapido-ui','stoloto-ticket-ui','stoloto3',
+        'stolotoall','stolotobigsport','stolotodrive','stolotoexpress',
+        'stolotograb','stolotokeno','stolotomoment','stolotorapido',
+        'stolotoring','stolotoseven','stolotoshoe','stolotosix',
+        'stoloto-common','stoloto-common.test','stolotorussian-milliard','stoloto-instant-ui',
+        'stoloto-instant-check','stoloto-instant-math','stoloto-instant-math.test','stoloto-bonus-ui',
+        'stolotobonusmines','stolotobonusmines.test','stolotobonustreasure','stolotobonustreasure.test',
+        'stolotobonusvillage','stolotobonusvillage.test','stolotobonuscharge','stolotobonuscharge.test',
+        'stolotobonusplinko','stolotobonusplinko.test'
+    ) | ForEach-Object { "Apps/LotteryCalculators/$_.mjs" }
+    foreach ($f in $inputFiles) { Set-FixtureFile $client $f 'input-checks' }
+    Assert-Guard 'Проверка ввода и журналов во всех разделах Столото' 0 'для stoloto-input пройдена' 'stoloto-input'
+    foreach ($name in @('stoloto-common','stoloto-common.test','stoloto-rapido-ui','stolotograb','stolotorussian-milliard',
+            'stoloto-instant-check','stoloto-instant-math.test','stoloto-bonus-ui','stolotobonusvillage','stolotobonustreasure.test')) {
+        $f = "Apps/LotteryCalculators/$name.mjs"
+        Remove-Item -LiteralPath (Join-Path $client $f)
+        Assert-Guard "В выпуске пропущен $name" 1 "Для выпуска stoloto-input нет изменений $f." 'stoloto-input'
+        Set-FixtureFile $client $f 'input-checks'
+    }
+    foreach ($other in @('Apps/LotteryCalculators/stoloto3-math.mjs','Apps/LotteryCalculators/stoloto-instant-ui-old.mjs',
+            'Apps/LotteryCalculators/stolotobonuscarnival.mjs','Apps/LotteryCalculators/eights.mjs',
+            'Apps/FortuneCollector/ProgramUpdates.cs','Scripts/DrawArchives/fortune/archive.txt')) {
+        Set-FixtureFile $client $other 'foreign'
+        Assert-Guard "Вне проверки ввода — $other" 1 "Вне состава выпуска stoloto-input Столото — $other" 'stoloto-input'
+        Remove-Item -LiteralPath (Join-Path $client $other)
+    }
+    Remove-Item -LiteralPath (Join-Path $client $foreign)
+    Assert-Guard 'Нельзя включать удаление Топ-3' 1 "Выпуск stoloto-input не должен удалять $foreign." 'stoloto-input'
+    foreach ($f in $inputFiles) {
+        if ($f -eq $foreign) { Set-FixtureFile $client $f 'top3' }
+        else { Remove-Item -LiteralPath (Join-Path $client $f) }
+    }
+
     $fixes = @(
         'stoloto-common','stoloto-common.test','stoloto-loto-ui','stolotoexpress','stolotoring','stolotoshoe',
         'stoloto-instant-log','stoloto-instant-log.test','stoloto-instant-check','stoloto-instant-ui',

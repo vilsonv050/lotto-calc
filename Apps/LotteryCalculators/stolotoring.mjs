@@ -1,5 +1,5 @@
-import { $,money,n,percent,pretty,chance,pauses,escapeHtml,table,choice,countText,metrics,
-  message,formatClock,horizons,storage,bindHorizon,startArchive,initRange,filterDraws,journalStatus } from './stoloto-common.mjs';
+import { $,money,n,percent,pretty,seriesPercent,pauses,escapeHtml,table,choice,countText,metrics,
+  message,formatClock,horizons,storage,ticketCell,bindBudget,bindHorizon,startArchive,initRange,filterDraws,journalStatus } from './stoloto-common.mjs';
 import { PRICE,FIXED,tariff,typicalColumns,MULTIPLIERS,METHODS,LINES,positions,quote,analyze,forecast,backtest,historical,
   validTicket,sampleTicket,outcome,lineProbability,frameProbability } from './stolotoring-math.mjs';
 
@@ -7,7 +7,6 @@ const {readSets,persist,readJournal}=storage('fc.stoloto.ring.v1.');
 const titles={frequent:'Частые',rare:'Редкие',overdue:'Длинные паузы'};
 const opts=a=>a.map(v=>[v,v]);
 const range=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
-const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(Number(v)||lo)));
 const equal=(a,b)=>a.join()===b.join();
 const empty=()=>Array(24).fill(null);
 const rate=p=>p&&p<.001?p.toLocaleString('ru-RU',{style:'percent',maximumSignificantDigits:4}):percent(p);
@@ -20,7 +19,7 @@ let journal=readJournal(x=>x&&validTicket(x.numbers)&&METHODS.includes(x.method)
   range(x.start,1,1e8)&&range(x.horizon,1,1000)&&range(x.created,1,8640000000000000),300);
 let draws=[],index=new Map(),sample=[],stats,tab='stats',statKey='',cached=null,selected=0,sort='hits',horizon=5;
 let method='frequent',windowSize=50,active=sets[0]?.slice()||empty(),query='',roundFilter='',moveFilter=0,page=0,openId=null,step=0;
-let expanded=null,tickets=1,mult=1,series=1,paste='',pasteOpen=false,matchedKey='',matchedStats;
+let expanded=null,mult=1,series=1,paste='',pasteOpen=false,matchedKey='',matchedStats;
 const nextId=()=>draws.at(-1).id+1;
 let finance='archive';
 function financeView(){
@@ -79,7 +78,7 @@ function analysisView(){
     <p class="sub">${v.lastId?'Последний раз в тираже № '+v.lastId:'Нет появлений за период'}</p>
     ${metrics([['Частота',percent(v.rate)],['Средний ход',n(v.average)],['Пауза сейчас',pauses(v)],['Рекорд паузы',n(v.record)]])}
     <div class="x-summary"><div class="x-muted">В первых пяти ходах</div><div class="x-strong">${percent(v.early/sample.length)}</div><p class="sub">Теоретически — 6,67% за тираж.</p></div>
-    <strong>Хотя бы раз за серию</strong><div class="x-strong">${percent(chance(moves/75,horizon))}</div><p class="sub">При ${moves} ходах, как в № ${d.id}, если длина всех следующих розыгрышей совпадёт. Тиражей — ${horizon}.</p></section></div>
+    <strong>Хотя бы раз за серию</strong><div class="x-strong">${seriesPercent(moves/75,horizon)}</div><p class="sub">При ${moves} ходах, как в № ${d.id}, если длина всех следующих розыгрышей совпадёт. Тиражей — ${horizon}.</p></section></div>
     ${payoutGuide()}
     <section class="panel"><div class="head"><h2>Числа и паузы</h2><label class="inline">Сортировка <select id="sort">${choice([['hits','Частота'],['current','Пауза'],['early','Первые 5 ходов'],['value','По номеру']],sort)}</select></label></div>
     ${table(['Число','Выпало','Доля','До 5-го','Средний ход','Пауза','Рекорд','Последний №'],rows,'id="events"')}
@@ -156,14 +155,15 @@ function logView(){
     ${rows?table(['Тиражи · МСК','Метод','Проверено','С линией','Статус','Билет',''],rows,'id="journal"'):'<p class="sub" id="journal">Здесь появятся сохранённые прогнозы.</p>'}
     <p class="sub">Для серии сохраняется одно поле. Учитываются только тиражи после записи. Пропущенные результаты проверяются при догрузке. Нажмите на номер тиража, чтобы увидеть подробности.</p></section>`;
 }
+const budget=bindBudget({'ticket-count':100},render);
 function costView(){
-  const price=finalPrice(),cost=quote(tickets,mult,series,price);
-  return `<section class="panel" id="system-summary" data-cost="${cost.cost}"><div class="head"><h2>Стоимость серии</h2><span class="tag">${money(price)} за билет · № ${draws.at(-1).id}</span></div>
+  const price=finalPrice(),cost=budget.warning?null:quote(budget.read('ticket-count'),mult,series,price);
+  return `<section class="panel" id="system-summary" data-cost="${cost?.cost??''}"><div class="head"><h2>Стоимость серии</h2><span class="tag">${money(price)} за билет · № ${draws.at(-1).id}</span></div>
     <div class="x-flex">
-    <label>Билетов в тираже <input type="number" min="1" max="100" id="ticket-count" value="${tickets}"></label>
+    <label>Билетов в тираже ${budget.field('ticket-count')}</label>
     <label>Множитель <select id="multiplier">${choice(MULTIPLIERS.map(v=>[v,'×'+v]),mult)}</select></label>
     <label>Тиражей <select id="draw-count">${choice(opts([1,2,3,4,5,6,7]),series)}</select></label></div>
-    <p class="x-gap">За тираж <strong>${money(cost.one)}</strong> · за серию <strong class="x-on">${money(cost.cost)}</strong></p>
+    ${budget.warning||`<p class="x-gap">За тираж <strong>${money(cost.one)}</strong> · за серию <strong class="x-on">${money(cost.cost)}</strong></p>`}
     <p class="sub">Считаем по последней цене. Множитель меняет расходы и выплаты, вероятность линии у одного билета остаётся прежней.</p></section>`;
 }
 function setReview(){
@@ -187,7 +187,7 @@ function setsView(){
   const count=active.filter(v=>v!=null).length,ok=validTicket(active),saved=ok&&sets.some(t=>equal(t,active));
   const fields=active.map((v,i)=>{
     const {row,col}=positions[i];
-    return (i===12?'<i class="center" aria-label="Свободный центр">★</i>':'')+`<input aria-label="Строка ${row+1}, столбец ${col+1}" class="${duplicate(v)||v!==null&&!range(v,1,75)?'error':''}" inputmode="numeric" maxlength="2" autocomplete="off" data-cell="${i}" value="${v??''}" placeholder="·">`;
+    return (i===12?'<i class="center" aria-label="Свободный центр">★</i>':'')+`<input aria-label="Строка ${row+1}, столбец ${col+1}" class="${duplicate(v)||v!==null&&!range(v,1,75)?'error':''}" inputmode="numeric" autocomplete="off" data-cell="${i}" aria-describedby="cell-note" value="${escapeHtml(v??'')}" placeholder="·">`;
   }).join('');
   const list=sets.map((t,i)=>`<tr><td>№ ${i+1}</td><td><button class="link" data-saved="${i}">${t.slice(0,5).join(' · ')} …</button></td><td><button class="link" data-saved="${i}">Открыть</button></td><td><button class="link danger" data-remove="${i}">Удалить</button></td></tr>`).join('');
   return `<div class="x-grid balance"><section class="panel">
@@ -198,7 +198,7 @@ function setsView(){
     <button data-action="fill-sample">Пример билета</button><button class="link" data-action="clear-set">Очистить</button></div>
     <p class="sub" id="cell-note" role="status">${active.some(v=>duplicate(v)||v!==null&&!range(v,1,75))?'Проверьте выделенные числа. Нужны разные значения от 1 до 75.':''}</p>
     <details class="x-gap" id="paste-panel" ${pasteOpen?'open':''}><summary>Вставить 24 числа сразу</summary><p class="sub">Разделите числа пробелами или запятыми, пропустите центр.</p>
-      <textarea class="x-paste" id="paste" maxlength="240" aria-label="24 числа по строкам">${escapeHtml(paste)}</textarea>
+      <textarea class="x-paste" id="paste" aria-label="24 числа по строкам">${escapeHtml(paste)}</textarea>
       <button class="outline x-gap" data-action="apply">Заполнить поле</button></details>
     </section><section class="panel accent" id="review">${setReview()}</section></div>
     ${costView()}<section class="panel"><div class="head"><h2>Сохранённые билеты</h2><span class="tag">${sets.length} из 100</span></div>
@@ -262,8 +262,7 @@ function help(){
 }
 function updateEntry(el){
   const i=+el.dataset.cell;
-  const raw=el.value.replace(/[^0-9]/g,'').slice(0,2);
-  el.value=raw;active[i]=raw?Number(raw):null;
+  active[i]=ticketCell(el.value);
   const fields=[...document.querySelectorAll('[data-cell]')];
   let invalid=false;
   fields.forEach((f,j)=>{
@@ -276,7 +275,6 @@ function updateEntry(el){
   const save=document.querySelector('[data-action=save-set]'),saved=sets.some(t=>equal(t,active));
   save.disabled=invalid||count!==24||saved;save.textContent=saved?'Сохранено':'Сохранить';
   $('review').innerHTML=setReview();resetQuery();
-  if(raw.length===2&&!invalid&&fields[i+1]){fields[i+1].focus();fields[i+1].select();}
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');
@@ -343,7 +341,6 @@ document.addEventListener('change',e=>{
     case 'finance':finance=v;cached=null;matchedKey='';break;
     case 'window-size':windowSize=+v;break;
     case 'multiplier':mult=+v;break;
-    case 'ticket-count':tickets=clamp(v,1,100);break;
     case 'draw-count':series=+v;break;
     case 'length-filter':moveFilter=+v;page=0;openId=null;break;
     case 'round-filter':roundFilter=v;page=0;openId=null;break;

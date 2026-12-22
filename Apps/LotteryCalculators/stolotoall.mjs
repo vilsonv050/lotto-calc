@@ -1,4 +1,4 @@
-import { $, money, n, percent, pretty, chance, pauses, bounded, escapeHtml,
+import { $, money, n, percent, pretty, seriesPercent, pauses, bounded, escapeHtml,
   table, choice, countText, metrics, message, formatClock, horizons, storage,
   bindHorizon,startArchive, initRange, filterDraws } from './stoloto-common.mjs';
 import { analyze, forecast, backtest, normalize, complement, matches, historical,
@@ -57,12 +57,12 @@ function analysisView(){
   const sorted=[...ev];
   if(order!=='default')sorted.sort((a,b)=>(b[order]??-1)-(a[order]??-1));
   const buttons=Object.entries(parts).map(([k,label])=>`<button data-group="${k}" aria-pressed="${part===k}" class="${part===k?'selected':''}">${label}</button>`).join('');
-  const rows=sorted.map(e=>`<tr class="${e.key===selected.key?'active':''}"><td><button class="link" data-event="${e.key}">${e.label}</button></td><td>${e.hits}</td><td>${percent(e.frequency)}</td><td>${chanceText(e.p)}</td><td>${pauses(e)}</td><td>${n(e.average)}</td><td>${n(e.record)}</td><td class="amount">${chanceText(e.chance)}</td></tr>`).join('');
+  const rows=sorted.map(e=>`<tr class="${e.key===selected.key?'active':''}"><td><button class="link" data-event="${e.key}">${e.label}</button></td><td>${e.hits}</td><td>${percent(e.frequency)}</td><td>${chanceText(e.p)}</td><td>${pauses(e)}</td><td>${n(e.average)}</td><td>${n(e.record)}</td><td class="amount">${seriesPercent(e.p,horizon,chanceText)}</td></tr>`).join('');
   const tiles=stats.numbers.map(e=>`<button class="cell" aria-pressed="${selected.key===e.key}" data-event="${e.key}" title="${e.label} · ${e.hits} из ${stats.count} · пауза ${pauses(e)}"><b>${e.value}</b><span>${percent(e.frequency)}</span><i style="width:${100*e.frequency}%"></i></button>`).join('');
   const detail=`<section class="panel accent" id="detail"><div class="head"><h2>${selected.label}</h2><span class="tag">${n(selected.hits)} из ${n(selected.observations)}</span></div>
     <p class="quiet">${selected.lastId?`Последний раз в тираже № ${selected.lastId}`:'Нет совпадений в выбранном периоде'}</p>
     ${metrics([['Частота',percent(selected.frequency)],['Теория',chanceText(selected.p)],['Пауза сейчас',pauses(selected)],['Рекорд паузы',n(selected.record)]])}
-    <div class="band"><small>Хотя бы раз за ${countText(horizon)}</small><div class="row"><strong>${chanceText(selected.chance)}</strong><button class="link compact push" data-tab="forecast">К прогнозу →</button></div></div></section>`;
+    <div class="band"><small>Хотя бы раз за ${countText(horizon)}</small><div class="row"><strong>${seriesPercent(selected.p,horizon,chanceText)}</strong><button class="link compact push" data-tab="forecast">К прогнозу →</button></div></div></section>`;
   return `<div class="grid"><section class="panel"><div class="head"><h2>Частота чисел</h2><span class="tag">12 из 24 · норма 50%</span></div>
     <div class="heat">${tiles}</div><p class="note">Выберите число, чтобы узнать, сколько тиражей оно пропустило. Длина полоски показывает частоту за выбранный период.</p></section>${detail}</div>
     <section class="panel"><div class="head"><h2>События и паузы</h2><label class="inline">Сортировка <select id="sort">${choice([['default','По порядку'],['hits','По частоте'],['current','По текущей паузе'],['record','По рекорду']],order)}</select></label></div>
@@ -177,7 +177,7 @@ function setsView(){
     const rows=stats.saved.distribution.map(e=>`<tr class="${e.hits&&winner(e.value)?'active':''}"><td>${e.value}</td><td>${e.hits}</td><td>${percent(e.frequency)}</td><td>${chanceText(e.p)}</td><td>${pauses(e)}</td><td>${n(e.record)}</td><td>${PAYOUTS[e.value]===null?'Суперприз':money(PAYOUTS[e.value])}</td></tr>`).join('');
     distribution=`<section class="panel"><div class="head"><h2>Совпадения с набором</h2><button data-action="show-hits" class="compact">Призовые тиражи →</button></div>
     ${table(['Угадано','Тиражей','Частота','Теория','Пауза','Рекорд','Тариф ×1'],rows,'id="distribution"')}
-    <p class="note">За ${countText(horizon)} шанс хотя бы одного приза — ${percent(stats.saved.prize.chance)}, суперприза — ${chanceText(stats.saved.jackpot.chance)}. Расчёты до налогов, без акций.</p></section>`;
+    <p class="note">За ${countText(horizon)} шанс хотя бы одного приза — ${seriesPercent(stats.saved.prize.p,horizon)}, суперприза — ${seriesPercent(stats.saved.jackpot.p,horizon,chanceText)}. Расчёты до налогов, без акций.</p></section>`;
   }
   const savedRows=sets.map((s,i)=>`<tr class="${same(s,active)?'active':''}"><td><button class="link" data-saved="${i}">${s.join(' ')}</button></td><td>${sum(s)}</td><td>${sets.some(other=>same(other,complement(s)))?'Есть':'—'}</td><td><button class="link danger" data-remove="${i}">Удалить</button></td></tr>`).join('');
   return `<div class="grid equal"><section class="panel"><div class="head"><h2>Мой набор</h2><span id="pick-count" class="tag">${active.length} из 12</span></div>

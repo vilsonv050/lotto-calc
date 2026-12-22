@@ -1,3 +1,4 @@
+import { protectRepeatedClicks } from './stoloto-common.mjs';
 import { mountJournal } from './stoloto-bonus-log.mjs';
 
 const games={
@@ -39,9 +40,13 @@ const games={
 };
 const $=id=>document.getElementById(id);
 const key=new URLSearchParams(location.search).get('game');
-function warn(text){
-  $('storage-warning').textContent=text;
-  $('storage-warning').hidden=false;
+// Saving one preference must not dismiss a failure for another.
+const warnings=new Map();
+function warn(name,text){
+  if(text)warnings.set(name,text);
+  else warnings.delete(name);
+  $('storage-warning').textContent=[...warnings.values()].join(' ');
+  $('storage-warning').hidden=warnings.size===0;
 }
 async function start(){
   if(!Object.hasOwn(games,key))throw Error('unknown game');
@@ -51,14 +56,20 @@ async function start(){
     try{return JSON.parse(localStorage.getItem(prefix+name)??'null');}
     catch{
       // A broken preference is independent of the journal and the village plan.
-      if(name!=='theme')warn('Не удалось прочитать локальные данные. Проверьте доступность хранилища.');
+      if(name!=='theme')warn(name,'Не удалось прочитать локальные данные. Проверьте доступность хранилища.');
       return null;
     }
   }
   function save(name,data){
-    try{localStorage.setItem(prefix+name,JSON.stringify(data));return true;}
-    catch{warn('Запись не сохранена. Проверьте свободное место и доступ к локальным данным.');return false;}
+    try{localStorage.setItem(prefix+name,JSON.stringify(data));}
+    catch{
+      warn(name,(name==='theme'?'Тема не сохранена.':'Черновик не сохранён.')+' Проверьте свободное место и доступ к локальным данным.');
+      return false;
+    }
+    if(warnings.has(name))warn(name);
+    return true;
   }
+  protectRepeatedClicks(document,'#log-items button,#v-plans button,#journal-restore');
   document.body.dataset.game=key;
   const logo=document.querySelector('.game-logo');
   logo.alt=game.title;
@@ -95,4 +106,4 @@ async function start(){
   else mount($('workspace'),{journal,load:()=>read('draft'),save:data=>save('draft',data)});
   document.body.dataset.ready='true';
 }
-start().catch(()=>warn('Не удалось загрузить калькулятор. Откройте игру снова через меню программы.'));
+start().catch(()=>warn('startup','Не удалось загрузить калькулятор. Откройте игру снова через меню программы.'));

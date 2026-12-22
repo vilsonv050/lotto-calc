@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {scenario,series,parseCount} from './stolotobonuscharge.mjs';
+import {rate,scenario,series,parseCount} from './stolotobonuscharge.mjs';
 
 test('Заряд удачи · количество партий проверяется по всей строке',()=>{
   assert.equal(parseCount(' 01000 '),1000);
@@ -61,4 +61,11 @@ test('Заряд удачи · отклоняет противоречивые �
   assert.equal(series([{}]),null);
   assert.equal(series(new Array(1)),null);
   assert.equal(series([],1.5),null);
+});
+
+test('Заряд удачи · близкий к полному возврат сохраняет направление разницы',()=>{
+  for(const [ratio,text] of [[null,'—'],[0,'0%'],[1,'100%'],[99999/100000,'99,999%'],[100001/100000,'100,001%'],
+    [1/100000000,'<0,0001%'],[1-1/1e12,'>99,9999%'],[1+1/1e12,'>100%']]){
+    assert.equal(rate(ratio),text);
+  }
 });

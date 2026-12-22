@@ -2,7 +2,7 @@ import { analyze, forecast, backtest, evaluateSeries, permutations, SUM_WAYS } f
 
 import { ticketModes, simulate } from './stoloto3-tickets.mjs';
 
-import { $, money, n, percent, pretty, chance, pauses, balls, bounded, escapeHtml,
+import { $, money, n, percent, pretty, seriesPercent, pauses, balls, bounded, escapeHtml,
   table, choice, countText, metrics, message, formatClock, horizons, storage,
   bindHorizon,startArchive, initRange, filterDraws } from './stoloto-common.mjs';
 
@@ -37,7 +37,7 @@ function render() {
 }
 function eventTable(rows) {
   return table(['Событие','Выпало','Частота','Теория','Пауза','Средняя','Рекорд',`За ${countText(horizon)}`],
-    rows.map(e=>`<tr class="${e.key===metric?'active':''}"><td><button class="link" data-event="${e.key}">${e.label}</button></td><td>${n(e.hits)}</td><td>${percent(e.frequency)}</td><td>${percent(e.p)}</td><td>${pauses(e)}</td><td>${n(e.average)}</td><td>${n(e.record)}</td><td class="amount">${percent(e.chance)}</td></tr>`).join(''));
+    rows.map(e=>`<tr class="${e.key===metric?'active':''}"><td><button class="link" data-event="${e.key}">${e.label}</button></td><td>${n(e.hits)}</td><td>${percent(e.frequency)}</td><td>${percent(e.p)}</td><td>${pauses(e)}</td><td>${n(e.average)}</td><td>${n(e.record)}</td><td class="amount">${seriesPercent(e.p,horizon)}</td></tr>`).join(''));
 }
 function analysisView() {
   const groups={groups:[...Object.values(stats.groups),...Object.values(stats.parity)],sums:stats.sums,positions:stats.positions.flat()};
@@ -56,7 +56,7 @@ function analysisView() {
     <div class="head"><h2>${e.label}</h2><span class="tag">${n(e.hits)} из ${n(stats.count)}</span></div>
     <p class="quiet">${e.lastId?`Последний раз в тираже № ${e.lastId}`:'В выбранном периоде не встречалось'}</p>
     ${metrics([['Частота',percent(e.frequency)],['Теория',percent(e.p)],['Пауза сейчас',pauses(e)],['Рекорд паузы',n(e.record)]])}
-    <div class="band"><small>Хотя бы раз за ${countText(horizon)}</small><div class="row"><strong>${percent(e.chance)}</strong><button class="link push compact" data-action="event-forecast">По тиражам →</button></div></div>
+    <div class="band"><small>Хотя бы раз за ${countText(horizon)}</small><div class="row"><strong>${seriesPercent(e.p,horizon)}</strong><button class="link push compact" data-action="event-forecast">По тиражам →</button></div></div>
   </section></div>
   <section class="panel"><div class="head"><h2>События и паузы</h2><label class="inline">Сортировка <select id="sort">${choice([['default','По порядку'],['hits','По частоте'],['current','По текущей паузе'],['record','По рекорду']],order)}</select></label></div>
   <div class="choices bleed">${[['groups','Повторы и чётность'],['sums','Все суммы'],['positions','Цифры по позициям']].map(([key,title])=>`<button data-group="${key}" aria-pressed="${group===key}" class="${group===key?'selected':''}">${title}</button>`).join('')}</div>
@@ -89,7 +89,7 @@ function forecastView() {
     `<p class="notice flow">Доступно подряд ${countText(pred.available)}. Уменьшите историю метода или расширьте период.</p>`;
   const result=pred.ready?`<div class="super">${methods[method]}</div><div class="hero" id="prediction">${method==='exact'?point:'Сумма '+point}</div>
     <p class="muted">Шанс за один тираж по теории · ${percent(prob)}</p>
-    <div class="band flow">Хотя бы раз за ${countText(horizon)}<br><strong>${percent(chance(prob,horizon))}</strong></div>
+    <div class="band flow">Хотя бы раз за ${countText(horizon)}<br><strong>${seriesPercent(prob,horizon)}</strong></div>
     ${replay?'<p class="note">Для записи в журнал выберите период, заканчивающийся последним тиражом.</p>':'<button id="save-prediction" class="primary actions" data-action="save-prediction">Записать в журнал</button>'}`:'<p>Для расчёта не хватает непрерывной истории.</p>';
   const rows=[...Object.keys(methods),'random'].map(k=>{
     const sc=tested[k];
@@ -170,19 +170,19 @@ function setsView() {
   const saved=sets.map(s=>`<tr class="${s===d?'active':''}"><td><button class="link mono what" data-digits="${s}">${s}</button></td><td>${sum(s)}</td><td>${n(hits.get(s)||0)}</td><td>${n(permutations(s).reduce((a,v)=>a+(hits.get(v)||0),0))}</td><td><button class="link danger" data-remove="${s}" aria-label="Удалить ${s}">Удалить</button></td></tr>`).join('');
   return `<div class="grid equal"><section class="panel">
   <div class="head"><h2>Проверить тройку</h2><span class="tag">От 000 до 999</span></div>
-  <form id="digits-form" class="row"><input class="numbers" id="digits" aria-label="Три цифры" type="text" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" required title="Введите ровно три цифры" value="${escapeHtml(draft)}">
+  <form id="digits-form" class="row"><input class="numbers" id="digits" aria-label="Три цифры" type="text" inputmode="numeric" pattern="[0-9]{3}" required title="Введите ровно три цифры" value="${escapeHtml(draft)}">
     <button class="primary" type="submit">Проверить</button><button type="button" data-action="save-set" ${sets.includes(d)&&draft===d?'disabled':''}>${sets.includes(d)&&draft===d?'Сохранено':'Сохранить'}</button></form>
   <h3 class="flow" id="combination">${d} · сумма ${sum(d)}</h3>
   ${metrics([['Точно по порядку',`${n(stats.exact.hits)} из ${n(stats.count)}`],['В любом порядке',`${n(stats.any.hits)} из ${n(stats.count)}`],['Пауза точной тройки',pauses(stats.exact)],['Пауза с перестановками',pauses(stats.any)]])}
   <p class="sub">Все уникальные перестановки</p><div class="choices">${variants.map(v=>`<button data-digits="${v}" class="mono ${v===d?'selected':''}">${v}</button>`).join('')}</div>
-  <p class="note">За ${countText(horizon)} шанс хотя бы одного точного совпадения равен ${percent(stats.exact.chance)}, с учётом перестановок — ${percent(stats.any.chance)}.</p>
+  <p class="note">За ${countText(horizon)} шанс хотя бы одного точного совпадения равен ${seriesPercent(stats.exact.p,horizon)}, с учётом перестановок — ${seriesPercent(stats.any.p,horizon)}.</p>
   </section><section class="panel accent">
   <div class="head"><h2>Расчёт по архиву</h2><span class="tag">II тур · ×1</span></div>
   <label class="inline">Для ${d} <select id="ticket-mode">${choice(modes.map(m=>[m.key,m.label]),simulation)}</select></label>
   <p class="note">Одна и та же комбинация на ${countText(stats.count)}. Стоимость за тираж ${money(sim.cost)}. Выигрыш при совпадении ${escapeHtml(sim.prizes)}.</p>
   ${metrics([['Совпадений',n(sim.hits)],['Расход',money(sim.stake)],['Выплаты',money(sim.won)],['Итог',money(sim.net)]])}
   <div class="band">Вероятность выигрыша за один тираж <strong>${percent(sim.p)}</strong>
-  <br>За ${countText(horizon)} хотя бы раз <strong>${percent(chance(sim.p,horizon))}</strong></div>
+  <br>За ${countText(horizon)} хотя бы раз <strong>${seriesPercent(sim.p,horizon)}</strong></div>
   <p class="note">Средняя выплата по теории ${money(sim.expected)} за тираж. Модель использует единые условия на 16.12.2026, без налогов, первого тура и акций.</p>
   </section></div>
   <section class="panel"><div class="head"><h2>Сохранённые комбинации</h2><span class="tag">${sets.length} из 100</span></div>

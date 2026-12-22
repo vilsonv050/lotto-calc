@@ -1,6 +1,6 @@
-import { $, money, n, percent, pretty, chance, pauses, bounded, escapeHtml,
+import { $, money, n, percent, pretty, seriesPercent, pauses, bounded, escapeHtml,
   table, choice, countText, metrics, message, formatClock, horizons, storage,
-  bindHorizon,startArchive, initRange, filterDraws } from './stoloto-common.mjs';
+  ticketQuantity,bindHorizon,startArchive, initRange, filterDraws } from './stoloto-common.mjs';
 import { analyze, forecast, backtest, normalize, LABELS, matches, historical,
   PRIZE_P, JACKPOT_P, PRICE, PAYOUTS, MULTIPLIERS, ticketSeries, TOTAL, HIT_WAYS } from './stolotomoment-math.mjs';
 
@@ -59,13 +59,13 @@ function analysisView(){
   const sorted=[...ev];
   if(order!=='default')sorted.sort((a,b)=>(b[order]??-1)-(a[order]??-1));
   const buttons=Object.entries(parts).map(([k,label])=>`<button data-group="${k}" aria-pressed="${part===k}" class="${part===k?'selected':''}">${label}</button>`).join('');
-  const rows=sorted.map(e=>`<tr class="${e.key===selected.key?'active':''}"><td><button class="link" data-event="${e.key}">${e.label}</button></td><td>${e.hits}</td><td>${percent(e.frequency)}</td><td>${chanceText(e.p)}</td><td>${pauses(e)}</td><td>${n(e.average)}</td><td>${n(e.record)}</td><td class="amount">${chanceText(e.chance)}</td></tr>`).join('');
+  const rows=sorted.map(e=>`<tr class="${e.key===selected.key?'active':''}"><td><button class="link" data-event="${e.key}">${e.label}</button></td><td>${e.hits}</td><td>${percent(e.frequency)}</td><td>${chanceText(e.p)}</td><td>${pauses(e)}</td><td>${n(e.average)}</td><td>${n(e.record)}</td><td class="amount">${seriesPercent(e.p,horizon,chanceText)}</td></tr>`).join('');
   const tiles=items=>items.map(e=>`<button class="cell" aria-pressed="${selected.key===e.key}" data-event="${e.key}" title="${e.label} · ${e.hits} из ${stats.count} · пауза ${pauses(e)}"><b>${e.value}</b><span>${percent(e.frequency)}</span><i style="width:${100*e.frequency}%"></i></button>`).join('');
   const detail=`<section class="panel accent" id="detail"><div class="head"><h2>${selected.label}</h2><span class="tag">${n(selected.hits)} из ${n(selected.observations)}</span></div>
     <p class="quiet">${selected.lastId?`Последний раз в тираже № ${selected.lastId}`:'Нет совпадений в выбранном периоде'}</p>
     ${metrics([['Частота',percent(selected.frequency)],['Теория',chanceText(selected.p)],['Пауза сейчас',pauses(selected)],['Рекорд паузы',n(selected.record)]])}
     <p class="note">Выберите число в любом поле. Под числом указана частота за выбранный период. Теоретический шанс от неё не зависит.</p>
-    <div class="band"><small>Хотя бы раз за ${countText(horizon)}</small><div class="row"><strong>${chanceText(selected.chance)}</strong><button class="link compact push" data-tab="forecast">К прогнозу →</button></div></div></section>`;
+    <div class="band"><small>Хотя бы раз за ${countText(horizon)}</small><div class="row"><strong>${seriesPercent(selected.p,horizon,chanceText)}</strong><button class="link compact push" data-tab="forecast">К прогнозу →</button></div></div></section>`;
   return `<div class="grid"><section class="panel"><div class="head"><h2>Поле 1 · частота чисел</h2><span class="tag">8 из 20 · 40%</span></div>
     <div class="heat">${tiles(stats.numbers)}</div>
     <div class="field-two"><div class="head"><h2>Поле 2</h2><span class="tag">1 из 4 · 25%</span></div>
@@ -166,19 +166,22 @@ function saveSet(){
 }
 let seriesCount=1, multiplier=1;
 function seriesView(){
+  const count=ticketQuantity(String(seriesCount),1000);
   return `<section class="panel"><div class="head"><h2>Стоимость билетов</h2><span class="tag">Одна комбинация · ${PRICE} ₽</span></div>
-    <div class="row"><label class="inline">Билетов <input id="series-count" type="number" value="${seriesCount}" min="1" max="1000" step="1"></label>
+    <div class="row"><label class="inline">Билетов <input id="series-count" type="text" inputmode="numeric" data-max="1000" value="${escapeHtml(seriesCount)}" aria-invalid="${count===null}"></label>
     <label class="inline">Множитель <select id="series-multiplier">${choice(MULTIPLIERS.map(v=>[v,'×'+v]),multiplier)}</select></label>
-    <output id="series-cost" for="series-count series-multiplier" aria-live="polite">${money(ticketSeries(seriesCount,multiplier).cost)}</output></div>
+    <output id="series-cost" for="series-count series-multiplier" aria-live="polite">${count===null?'От 1 до 1 000 билетов':money(ticketSeries(count,multiplier).cost)}</output></div>
     <p class="note">Множитель повторяет одну комбинацию в том же тираже. Шанс совпадения от этого не меняется. Проверьте доступность множителя при оформлении. Для анализа и проверки на архиве используется ×1.</p></section>`;
 }
 function updateSeries(){
-  const count=$('series-count').valueAsNumber;
+  const field=$('series-count');
+  seriesCount=field.value;
+  const count=ticketQuantity(seriesCount,1000);
+  field.setAttribute('aria-invalid',String(count===null));
   multiplier=Number($('series-multiplier').value);
-  if(!Number.isInteger(count)||count<1||count>1000){
+  if(count===null){
     $('series-cost').textContent='От 1 до 1 000 билетов';return;
   }
-  seriesCount=count;
   $('series-cost').textContent=money(ticketSeries(count,multiplier).cost);
 }
 function readTicket(){
@@ -209,12 +212,12 @@ function setsView(){
     const rows=stats.saved.distribution.map(e=>`<tr class="${e.hits&&winner(e.value)?'active':''}"><td>${LABELS[e.value]}</td><td>${e.hits}</td><td>${percent(e.frequency)}</td><td>${chanceText(e.p)}</td><td>${pauses(e)}</td><td>${n(e.record)}</td><td>${PAYOUTS[e.value]===null?'Суперприз':money(PAYOUTS[e.value])}</td></tr>`).join('');
     distribution=`<section class="panel"><div class="head"><h2>Совпадения с набором</h2><button data-action="show-hits" class="compact">Призовые тиражи →</button></div>
     ${table(['Угадано','Тиражей','Частота','Теория','Пауза','Рекорд','Тариф ×1'],rows,'id="distribution"')}
-    <p class="note">За ${countText(horizon)} шанс хотя бы одного приза — ${percent(stats.saved.prize.chance)}, суперприза — ${chanceText(stats.saved.jackpot.chance)}. Расчёты до налогов, без акций.</p></section>`;
+    <p class="note">За ${countText(horizon)} шанс хотя бы одного приза — ${seriesPercent(stats.saved.prize.p,horizon)}, суперприза — ${seriesPercent(stats.saved.jackpot.p,horizon,chanceText)}. Расчёты до налогов, без акций.</p></section>`;
   }
   const savedRows=sets.map((x,i)=>`<tr class="${same(x,active)?'active':''}"><td><button class="link" data-saved="${i}">${combo(x)}</button></td><td>${sum(x.numbers)}</td><td><button class="link danger" data-remove="${i}">Удалить</button></td></tr>`).join('');
   return `<div class="grid equal"><section class="panel"><div class="head"><h2>Числа билета</h2><span id="pick-count" class="tag">${active.numbers.length} из 8 · ${active.bonus?1:0} из 1</span></div>
     <p class="note">Укажите числа готового билета. Последнее число относится ко второму полю.</p>
-    <div class="row ticket-line"><input id="ticket-line" maxlength="80" aria-label="Числа билета" placeholder="1 3 6 8 9 10 14 20 + 2"><button data-action="read-ticket">Ввести</button></div>
+    <div class="row ticket-line"><input id="ticket-line" aria-label="Числа билета" placeholder="1 3 6 8 9 10 14 20 + 2"><button data-action="read-ticket">Ввести</button></div>
     <div class="choice-line"><strong>Поле 1</strong><small>Выберите 8 из 20</small></div>
     <div class="pick-grid">${picks}</div>
     <div class="field-two"><div class="choice-line"><strong>Поле 2</strong><small>Выберите 1 из 4</small></div>
