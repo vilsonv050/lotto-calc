@@ -7,6 +7,15 @@ $ErrorActionPreference='Stop'
 if($Version -notmatch '^\d{1,5}\.\d{1,5}\.\d{1,5}$' -or [version]::Parse($Version).ToString(3) -ne $Version){ throw 'Invalid version' }
 $zip=Get-Item -LiteralPath $Package
 $hash=(Get-FileHash -Algorithm SHA256 -LiteralPath $zip.FullName).Hash
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive=[IO.Compression.ZipFile]::OpenRead($zip.FullName)
+try {
+ $entry=$archive.GetEntry("PriceScout-$Version/PriceScout.exe")
+ if(!$entry){throw 'Package has no PriceScout.exe'}
+ $stream=$entry.Open()
+ try { $appHash=(Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
+ finally { $stream.Dispose() }
+} finally { $archive.Dispose() }
 $feed=Join-Path $PSScriptRoot 'ReleaseFeed.cs'
 $assets=$PSScriptRoot
 if(!(Test-Path $feed)){
@@ -22,10 +31,12 @@ using System.Reflection;
 [assembly:AssemblyTitle("PriceScout Setup")]
 [assembly:AssemblyProduct("PriceScout")]
 [assembly:AssemblyVersion("$Version.0")]
+[assembly:AssemblyFileVersion("$Version.1")]
 namespace PriceScout {
  internal static class Build {
   public const string Version="$Version";
   public const string Hash="$hash";
+  public const string AppHash="$appHash";
   public const long Size=$($zip.Length)L;
  }
 }
