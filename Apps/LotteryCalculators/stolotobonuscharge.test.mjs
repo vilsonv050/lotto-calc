@@ -11,6 +11,18 @@ test('Заряд удачи · пустая история не даёт оце�
   assert.deepEqual(v.path,[0]);
   assert.equal(series([round(0,110)]).returnRate,null);
 });
+test('Заряд удачи · лимит журнала учитывает пазлы и все записи за пределами периода',()=>{
+  const puzzle={...round(0,100),kind:'puzzle'};
+  const log=Array(4999).fill(round(100,102)).concat(puzzle);
+  assert.equal(series(log).count,4999);
+  assert.equal(series(log,5).net,10);
+  for(const limit of [0,5,10,20,50,100]){
+    assert.equal(series([...log,puzzle],limit),null);
+    assert.equal(series([...log,round(0,100)],limit),null);
+    assert.equal(series([...log.slice(1),{}],limit),null);
+    assert.equal(series(null,limit),null);
+  }
+});
 test('Заряд удачи · последние партии в правильном порядке без наград за пазлы',()=>{
   const list=[round(500,0),{...round(0,300),kind:'puzzle'},round(500,1500),round(500,500),round(400,0)];
   assert.deepEqual(series(list,3),{count:3,cost:1500,reward:2000,net:500,paid:2,gain:1,loss:1,flat:1,
@@ -37,5 +49,6 @@ test('Заряд удачи · отклоняет противоречивые �
     assert.equal(scenario({count:10,paid:3,fee:50,prize:100,...bad}),null);
   assert.equal(series([round(0,-1)]),null);
   assert.equal(series([{}]),null);
+  assert.equal(series(new Array(1)),null);
   assert.equal(series([],1.5),null);
 });

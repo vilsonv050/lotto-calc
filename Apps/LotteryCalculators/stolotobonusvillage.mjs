@@ -4,6 +4,11 @@ import {bindEntry,showJournalWarning} from './stoloto-bonus-log.mjs';
 // «Новогодняя деревня», сезон 2026–2027. Игровые монеты учитываются отдельно от бонусов.
 const target=25;
 const maxCoins=999999999;
+const pageSize=8;
+export function journalPage(page,before,after){
+  if(after>before)return 0;
+  return Math.max(0,Math.min(page,Math.ceil(after/pageSize)-1));
+}
 function integer(value,max=maxCoins){
   if(typeof value==='string'&&/^\d+$/.test(value))value=Number(value);
   if(!Number.isSafeInteger(value)||value<0||value>max)throw Error('Ожидается целое число от 0 до '+fmt(max)+'.');
@@ -254,8 +259,8 @@ export function mount(root,{key}){
     try{calculate(next);}catch(e){return error(e.message);}
     const failure=journal.write(next);
     if(failure){protect();return error(failure);}
+    page=journalPage(page,state.entries.length,next.entries.length);
     state=next;
-    page=0;
     message(status,success);
     render();
     return true;
@@ -297,7 +302,7 @@ export function mount(root,{key}){
   }
   function renderJournal(){
     const log=state.entries;
-    const pages=Math.max(1,Math.ceil(log.length/8));
+    const pages=Math.max(1,Math.ceil(log.length/pageSize));
     $('log-pages').hidden=pages===1;
     $('log-page').textContent=(page+1)+' из '+pages;
     $('log-prev').disabled=page===0;
@@ -305,7 +310,8 @@ export function mount(root,{key}){
     const list=$('log-items');
     list.replaceChildren();
     if(!log.length)list.textContent='Пока нет операций.';
-    log.slice(page*8,page*8+8).forEach((entry,i)=>{
+    const offset=page*pageSize;
+    log.slice(offset,offset+pageSize).forEach((entry,i)=>{
       const line=document.createElement('div');
       line.className='log-item';
       line.innerHTML='<div class="row"><strong></strong><small></small></div><p></p><div class="row"></div>';
@@ -313,7 +319,7 @@ export function mount(root,{key}){
       line.querySelector('small').textContent=new Date(entry.time).toLocaleString('ru-RU');
       line.querySelector('p').textContent=entry.note;
       confirmAction(line.lastElementChild,'Удалить',()=>{
-        const entries=log.filter((_,index)=>index!==page*8+i);
+        const entries=log.filter((_,index)=>index!==offset+i);
         commit({...state,entries},'v-entry-status','Запись удалена. Баланс пересчитан.');
       });
       list.append(line);

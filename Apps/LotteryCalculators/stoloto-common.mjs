@@ -35,6 +35,52 @@ export const localStore={
   removeItem:key=>localStorage.removeItem(key)
 };
 
+// Quota fallback only. The primary stays plain JSON. An independent LZW copy
+// can still be restored if the primary is lost. Code units avoid surrogates.
+const dictionaryLimit=0xd800-32, maxSnapshot=5*1024*1024;
+function checksum(text) {
+  let hash=2166136261;
+  for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);
+  return hash>>>0;
+}
+function packBackup(text) {
+  if(!text.length||text.length>maxSnapshot)return null;
+  const alphabet=[...new Set(text)], letters=alphabet.join('');
+  if(alphabet.length>dictionaryLimit)return null;
+  const codes=new Map(alphabet.map((char,i)=>[char,i]));
+  let part='', body='';
+  for(const char of text){
+    const next=part+char;
+    if(codes.has(next)){part=next;continue;}
+    body+=String.fromCharCode(32+codes.get(part));
+    if(codes.size<dictionaryLimit)codes.set(next,codes.size);
+    part=char;
+  }
+  body+=String.fromCharCode(32+codes.get(part));
+  const packed='FC1:'+text.length+':'+checksum(text)+':'+letters.length+':'+letters+body;
+  return packed.length<text.length&&unpackBackup(packed)===text?packed:null;
+}
+function unpackBackup(raw) {
+  if(!raw?.startsWith('FC1:'))return raw;
+  const header=/^FC1:(\d{1,7}):(\d{1,10}):(\d{1,6}):/.exec(raw);
+  if(!header)return null;
+  const length=+header[1], start=header[0].length, end=start+Number(header[3]);
+  if(!length||length>maxSnapshot||end>=raw.length||end-start>2*dictionaryLimit)return null;
+  const words=[...raw.slice(start,end)];
+  if(!words.length||words.length>dictionaryLimit)return null;
+  let previous='', text='';
+  for(let i=end;i<raw.length;i++){
+    const code=raw.charCodeAt(i)-32;
+    if(code<0||code>words.length||code>=dictionaryLimit||(!previous&&code===words.length))return null;
+    const part=words[code]??(previous+String.fromCodePoint(previous.codePointAt(0)));
+    if(text.length+part.length>length)return null;
+    if(previous&&words.length<dictionaryLimit)words.push(previous+String.fromCodePoint(part.codePointAt(0)));
+    text+=part;
+    previous=part;
+  }
+  return text.length===length&&checksum(text)===Number(header[2])?text:null;
+}
+
 // Keep the exact original data until the entire document has been validated.
 // Recheck the loaded snapshot before changing it, including on recovery.
 export function openProtected(store,key,validate,{empty=[],label='Журнал',size=value=>value.length}={}) {
@@ -50,6 +96,7 @@ export function openProtected(store,key,validate,{empty=[],label='Журнал',
   const conflict=label+' изменён в другом окне. Откройте калькулятор заново.';
   const unavailable='Не удалось прочитать данные. Проверьте доступ к локальному хранилищу и откройте калькулятор заново.';
   const failed='Не удалось сохранить данные и резервную копию. Проверьте свободное место и доступ к хранилищу.';
+  const full='Хранилище заполнено. Изменения не сохранены. Для резервной копии и записи нужно больше места. Не очищайте данные приложения.';
   try {
     original=store.getItem(key);
     const previous=store.getItem(backup);
@@ -57,7 +104,7 @@ export function openProtected(store,key,validate,{empty=[],label='Журнал',
     if(current!==null)rows=current;
     else {
       error=label+' повреждён или имеет неизвестный формат. Запись и удаление заблокированы. Исходные данные сохранены.';
-      const restored=decode(previous);
+      const restored=decode(unpackBackup(previous));
       if(restored!==null){
         backupCount=size(restored);
         recovery=previous;
@@ -70,28 +117,56 @@ export function openProtected(store,key,validate,{empty=[],label='Журнал',
       const value=JSON.stringify(next);
       if(decode(value)===null)return 'Запись не прошла проверку. Данные не изменены.';
       if(store.getItem(key)!==original)return error=conflict;
-      store.setItem(backup,original??value);
-      if(store.getItem(key)!==original)return error=conflict;
-      try { store.setItem(key,value); }
-      catch {
-        // A failed first save must not look like recoverable data on restart.
-        if(original===null&&store.getItem(key)===null&&store.getItem(backup)===value)store.removeItem(backup);
-        return failed;
+      const previous=store.getItem(backup), snapshot=original??value;
+      if(original===null&&previous!==null)return error=conflict;
+      let saved=previous;
+      function commit(copy) {
+        if(store.getItem(key)!==original||store.getItem(backup)!==saved)return error=conflict;
+        if(saved!==copy){store.setItem(backup,copy);saved=copy;}
+        if(store.getItem(key)!==original||store.getItem(backup)!==copy)return error=conflict;
+        store.setItem(key,value);
+        original=value;
+        return '';
       }
-      original=value;
-      return '';
+      try {
+        try { return commit(snapshot); }
+        catch (e) {
+          if(e.name!=='QuotaExceededError')throw e;
+          const packed=packBackup(snapshot);
+          if(!packed)throw e;
+          return commit(packed);
+        }
+      } catch (e) {
+        // Failed additions must not discard the last good backup, or leave
+        // a recoverable orphan after the first unsuccessful save.
+        if(store.getItem(key)!==original||store.getItem(backup)!==saved)return error=conflict;
+        if(saved!==previous){
+          if(previous===null)store.removeItem(backup);
+          else store.setItem(backup,previous);
+        }
+        return e.name==='QuotaExceededError'?full:failed;
+      }
     } catch { return failed; }
   }
   function restore() {
     if(recovery===null)return error||unavailable;
     try {
       if(store.getItem(key)!==original||store.getItem(backup)!==recovery)return conflict;
-      if(decode(recovery)===null)return 'Копия не прошла проверку. Данные не изменены.';
-      if(original!==null)store.setItem(key+'.damaged.'+Date.now(),original);
+      const snapshot=unpackBackup(recovery);
+      if(decode(snapshot)===null)return 'Копия не прошла проверку. Данные не изменены.';
+      const damaged=key+'.damaged.'+Date.now();
+      if(original!==null){
+        if(store.getItem(damaged)!==null)return conflict;
+        store.setItem(damaged,original);
+      }
       if(store.getItem(key)!==original||store.getItem(backup)!==recovery)return conflict;
-      store.setItem(key,recovery);
+      try { store.setItem(key,snapshot); }
+      catch(e) {
+        if(original!==null&&store.getItem(key)===original&&store.getItem(damaged)===original)store.removeItem(damaged);
+        throw e;
+      }
       return '';
-    } catch { return failed; }
+    } catch (e) { return e.name==='QuotaExceededError'?full:failed; }
   }
   return {rows,write,restore,get original(){return original;},get error(){return error;},backupCount};
 }
@@ -224,6 +299,12 @@ export function kenoStatus(tested,horizon,late,missing) {
 export function startArchive(game,onSnapshot) {
   let draws=[], running=false, followup=false, latestCheck=null;
   const latest=()=>draws.at(-1);
+  $('ranges').addEventListener('input',()=>{
+    // A partial number or date can have an empty value and never emit change.
+    const valid=rangeMatchesSelection();
+    const button=$('save-prediction');
+    if(button)button.hidden=!valid;
+  });
   $('refresh').addEventListener('click',()=>void loadArchive(true));
   function archiveStatus() {
     $('archive-status').textContent=latestCheck?`Архив проверен ${formatClock(latestCheck)} МСК`:'Архив из установщика';
@@ -267,7 +348,7 @@ export function startArchive(game,onSnapshot) {
           const started=targetIsNext&&Date.parse(data.nextDrawAt)<=Date.now();
           message(started?'Прогноз не сохранён. Тираж уже начался. Дождитесь публикации результатов.':
             'Прогноз не сохранён. Не удалось подтвердить актуальность архива. Повторите проверку позже.',true);
-        }else if(changed||followup||button!==$('save-prediction')){
+        }else if(changed||followup||button!==$('save-prediction')||!rangeMatchesSelection()){
           message('Прогноз не сохранён. Архив или параметры изменились. Проверьте расчёт и нажмите кнопку записи ещё раз.',true);
         }else approved=true;
       }else if(post)message(data.added?`Загружено ${countText(data.added)}.`:'');
@@ -298,6 +379,10 @@ export function startArchive(game,onSnapshot) {
   void loadArchive();
   return function verifyForecast(save,targetIsNext=true) {
     if($('journal-warning')){ $('journal-warning').scrollIntoView({block:'nearest'});return; }
+    if(!rangeMatchesSelection()){
+      message('Проверьте границы периода и дождитесь пересчёта. Прогноз не сохранён.',true);
+      return;
+    }
     const field=$('horizon');
     if(!field.validity.valid||!Number.isInteger(field.valueAsNumber)){
       message('Укажите целое число тиражей от 1 до '+field.max+'. Прогноз не сохранён.',true);
@@ -320,12 +405,65 @@ export function initRange(draws) {
     field.value=key==='from'?field.min:field.max;
   }
 }
+// Blank bounds are open. Browser validity distinguishes a blank from incomplete input.
+export function drawRange(type,from,to) {
+  if(type!=='ids'&&type!=='dates')return null;
+  const dates=type==='dates';
+  for(const field of [from,to]){
+    const invalidId=!dates&&field.value!==''&&
+      (!/^\d+$/.test(field.value)||!Number.isSafeInteger(field.valueAsNumber)||field.valueAsNumber<1);
+    if(!field.validity.valid||invalidId){
+      const name=field===from?'С':'По';
+      const hint=dates?`дату от ${pretty(field.min)} до ${pretty(field.max)}`:
+        `целый номер тиража от ${field.min} до ${field.max}`;
+      return {field,error:`В поле «${name}» укажите ${hint}.`};
+    }
+  }
+  const value=field=>field.value===''?null:dates?field.value:field.valueAsNumber;
+  const low=value(from),high=value(to);
+  if(low!==null&&high!==null&&low>high)
+    return {field:to,error:dates?'Начальная дата не может быть позже конечной.':
+      'Номер тиража в поле «С» не может превышать номер в поле «По».'};
+  return {key:dates?'date':'id',low,high};
+}
+
+function currentRange() {
+  const from=$('from'),to=$('to');
+  const range=drawRange($('period').value,from,to);
+  let notice=$('range-warning');
+  if(range?.error&&!notice){
+    notice=document.createElement('span');
+    notice.id='range-warning';notice.className='notice';notice.setAttribute('role','alert');
+    $('ranges').append(notice);
+  }
+  if(notice){
+    notice.hidden=!range?.error;
+    const text=range?.error||'';
+    if(notice.textContent!==text)notice.textContent=text;
+    for(const field of [from,to]){
+      if(field===range?.field){
+        field.setAttribute('aria-invalid','true');
+        field.setAttribute('aria-describedby',notice.id);
+      }else{
+        field.removeAttribute('aria-invalid');
+        field.removeAttribute('aria-describedby');
+      }
+    }
+  }
+  return range;
+}
+
+function rangeMatchesSelection() {
+  const range=currentRange();
+  return !range||(!range.error&&$('ranges').dataset.applied===JSON.stringify(range));
+}
+
 export function filterDraws(draws) {
-  let sample;
-  const type=$('period').value;
-  $('ranges').hidden=!['dates','ids'].includes(type);
-  if(type==='dates')sample=draws.filter(r=>r.date >= ($('from').value||draws[0].date) && r.date<=($('to').value||draws.at(-1).date));
-  else if(type==='ids')sample=draws.filter(r=>r.id>=(+$('from').value||draws[0].id) && r.id<=(+$('to').value||draws.at(-1).id));
-  else sample=type==='all'?draws:draws.slice(-Number(type));
-  return sample;
+  const type=$('period').value,range=currentRange();
+  $('ranges').hidden=!range;
+  if(!range)return type==='all'?draws:draws.slice(-Number(type));
+  if(range.error)return [];
+  $('ranges').dataset.applied=JSON.stringify(range);
+  const {key,low,high}=range;
+  return draws.filter(r=>(low===null||r[key]>=low)&&(high===null||r[key]<=high));
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {openProtected,openSets,openJournal,verifiedArchive,kenoStatus,bindHorizon} from './stoloto-common.mjs';
+import {openProtected,openSets,openJournal,verifiedArchive,kenoStatus,bindHorizon,drawRange,filterDraws} from './stoloto-common.mjs';
 
 const key='test.journal';
 const backup=key+'.backup';
@@ -100,6 +100,82 @@ test('a failed first save leaves no orphaned backup or false recovery prompt',()
   assert.ok(openJournal(broken,key,validate).write([row]));
   assert.equal(store.items.size,0);
   assert.equal(openJournal(store,key,validate).error,'');
+});
+
+function limitedStorage(limit, initial) {
+  const store=memory(initial);
+  return {...store,setItem(k,value){
+    const entries=new Map(store.items).set(k,value);
+    let used=0;
+    for(const [name,data] of entries)used+=name.length+data.length;
+    if(used>limit)throw new DOMException('Full','QuotaExceededError');
+    store.setItem(k,value);
+  }};
+}
+test('a full journal can shrink without sacrificing its independent recovery copy',()=>{
+  const items=Array.from({length:5000},(_,i)=>({...row,start:1000+i,note:'Билет №'+i+' 🥇 / 𐐀 // \n "текст"'}));
+  const input='  '+JSON.stringify(items)+'\n';
+  const store=limitedStorage(input.length+90000,input);
+  store.setItem('other.journal','untouched');
+  const open=()=>openJournal(store,key,validate,5000);
+  assert.equal(open().write(items.slice(1)),'');
+  assert.equal(store.getItem(key),JSON.stringify(items.slice(1)));
+  const packed=store.getItem(backup);
+  assert.ok(packed.length<90000);
+  store.setItem(key,'broken');
+  const broken=open();
+  assert.equal(broken.backupCount,5000);
+  store.setItem(backup,packed.slice(0,-1)+'!');
+  assert.match(broken.restore(),/другом окне/);
+  assert.equal(open().backupCount,undefined);
+  for(const bad of [packed.slice(0,-1),'FC1:5:123:1:a!', 'FC1:9999999:0:1:a ']){
+    store.setItem(backup,bad);
+    assert.equal(open().backupCount,undefined);
+    assert.ok(open().restore());
+    assert.equal(store.getItem(key),'broken');
+  }
+  store.setItem(backup,packed);
+  assert.equal(open().restore(),'');
+  assert.equal(store.getItem(key),input);
+  assert.equal(store.getItem('other.journal'),'untouched');
+  assert.ok([...store.items].some(([k,v])=>k.startsWith(key+'.damaged.')&&v==='broken'));
+});
+test('quota failure at either write leaves the original and previous backup intact',()=>{
+  const original=JSON.stringify([newer,row]);
+  for(const spare of [0,original.length]){
+    const store=limitedStorage(key.length+original.length+backup.length+raw.length+spare,original);
+    store.setItem(backup,raw);
+    const before=[...store.items];
+    const log=openJournal(store,key,validate);
+    assert.match(log.write(Array(100).fill(row)),/заполнено/);
+    assert.deepEqual([...store.items],before);
+    if(!spare){
+      assert.match(log.write([row]),/заполнено/);
+      assert.deepEqual([...store.items],before);
+    }
+  }
+  const first=limitedStorage(backup.length+raw.length);
+  assert.match(openJournal(first,key,validate).write([row]),/заполнено/);
+  assert.equal(first.items.size,0);
+});
+test('a backup can be compacted when only the primary write runs out of space',()=>{
+  const list=Array(120).fill(row), current=JSON.stringify(list);
+  const store=limitedStorage(2*current.length+key.length+backup.length,current);
+  const log=openJournal(store,key,validate);
+  assert.equal(log.write([newer,...list]),'');
+  assert.ok(store.getItem(backup).length<current.length);
+  store.removeItem(key);
+  assert.equal(openJournal(store,key,validate).restore(),'');
+  assert.equal(store.getItem(key),current);
+});
+test('repeated recovery failures do not fill storage with duplicate damaged originals',()=>{
+  const store=limitedStorage(backup.length+raw.length+65,'bad');
+  store.setItem(backup,raw);
+  const before=[...store.items], log=openJournal(store,key,validate);
+  for(let i=0;i<3;i++){
+    assert.match(log.restore(),/заполнено/);
+    assert.deepEqual([...store.items],before);
+  }
 });
 
 test('nonconsecutive draws can use the chronological ХочуСхвачу record format',()=>{
@@ -204,4 +280,50 @@ test('objects with nested logs reject null and preserve original contents on fai
   assert.equal(store.getItem(backup),previous);
   assert.equal(open(store).restore(),'');
   assert.equal(open(store).rows.rank,2);
+});
+
+function bound(value,valid=true,min='10',max='20'){
+  return {value:String(value),valueAsNumber:Number(value),validity:{valid},min,max};
+}
+test('draw ranges reject zero, fractional, malformed, out-of-archive and reversed bounds',()=>{
+  for(const bad of [bound(0),bound(-1),bound(10.5),bound('1e1'),bound('',false),bound(9,false),bound(21,false)]){
+    assert.equal(drawRange('ids',bad,bound('')).field,bad);
+    assert.match(drawRange('ids',bound(''),bad).error,/«По».*от 10 до 20/);
+  }
+  assert.ok(drawRange('ids',bound(12),bound(11)).error);
+  const day=(s,valid)=>bound(s,valid,'2026-01-01','2026-01-31');
+  assert.match(drawRange('dates',day('',false),day('')).error,/«С».*от 01\.01\.2026 до 31\.01\.2026/);
+  assert.ok(drawRange('dates',day('2026-01-03'),day('2026-01-02')).error);
+  assert.equal(drawRange('all',bound(0),bound(-1)),null);
+});
+
+test('draw filtering handles open ends, single draws and days, and chronological series with unordered IDs',()=>{
+  const rows=[{id:12,date:'2026-01-01'},{id:10,date:'2026-01-01'},{id:11,date:'2026-01-02'}];
+  const warning={id:'range-warning'},fields={period:{},ranges:{dataset:{}},'range-warning':warning};
+  globalThis.document={getElementById:id=>fields[id]};
+  function select(mode,from='',to=''){
+    fields.period.value=mode;fields.from=bound(from);fields.to=bound(to);
+    for(const field of [fields.from,fields.to]){
+      field.setAttribute=(name,v)=>{field[name]=v;};
+      field.removeAttribute=name=>{delete field[name];};
+    }
+    return filterDraws(rows).map(d=>d.id);
+  }
+  try{
+    assert.deepEqual(select('ids',10,0),[]);
+    assert.equal(fields.to['aria-invalid'],'true');
+    assert.equal(warning.hidden,false);
+    assert.deepEqual(select('ids',10.5,12),[]);
+    assert.equal(fields.from['aria-invalid'],'true');
+    assert.deepEqual(select('ids'),[12,10,11]);
+    assert.equal(warning.hidden,true);
+    assert.deepEqual(select('ids','011'),[12,11]);
+    assert.deepEqual(select('ids','',11),[10,11]);
+    assert.deepEqual(select('ids',10,10),[10]);
+    assert.deepEqual(select('dates','2026-01-01','2026-01-01'),[12,10]);
+    assert.deepEqual(select('dates'),[12,10,11]);
+    assert.deepEqual(select('2'),[10,11]);
+    assert.equal(fields.ranges.hidden,true);
+    assert.deepEqual(select('all'),[12,10,11]);
+  }finally{delete globalThis.document;}
 });

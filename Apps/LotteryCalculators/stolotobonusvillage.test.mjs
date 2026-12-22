@@ -1,6 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {calculate,openVillage} from './stolotobonusvillage.mjs';
+import {calculate,openVillage,journalPage} from './stolotobonusvillage.mjs';
+
+test('Новогодняя деревня · удаление оставляет текущую или последнюю доступную страницу',()=>{
+  assert.equal(journalPage(624,5000,4999),624);
+  assert.equal(journalPage(3,25,24),2);
+  assert.equal(journalPage(1,25,24),1);
+  assert.equal(journalPage(1,9,8),0);
+  assert.equal(journalPage(0,1,0),0);
+  assert.equal(journalPage(2,25,25),2);
+  assert.equal(journalPage(624,4999,5000),0);
+});
 
 const MAX=999999999;
 const plan=(cost,name='Мастерская')=>({cost,name});

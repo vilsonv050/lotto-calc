@@ -1,5 +1,5 @@
 import {$,money,n,percent,pretty,pauses,escapeHtml as esc,table,choice,countText,metrics,
-  message,formatClock,storage,bindHorizon,startArchive} from './stoloto-common.mjs';
+  message,formatClock,storage,bindHorizon,startArchive,filterDraws} from './stoloto-common.mjs';
 import {METHODS,WINDOW,stamp,seriesKey,groupDraws,validPair,sameFormat,analyze,forecast,
   backtest,checkTicket,quote,historical,journalResults} from './stolotograb-math.mjs';
 
@@ -49,12 +49,6 @@ function initRanges(reset=false){
     if(reset)field.value=key==='from'?field.min:field.max;
   }
 }
-function filter(a){
-  const mode=$('period').value;
-  if(mode==='dates')return a.filter(d=>(!$('from').value||d.date>=$('from').value)&&(!$('to').value||d.date<=$('to').value));
-  if(mode==='ids')return a.filter(d=>(!$('from').value||d.id>=+$('from').value)&&(!$('to').value||d.id<=+$('to').value));
-  return mode==='all'?a:a.slice(-Number(mode));
-}
 function changeTab(next){
   tab=next;message('');render();window.scrollTo(0,0);
 }
@@ -71,8 +65,8 @@ function render(){
   $('tour').innerHTML=choice(group.last.combinations.map((_,i)=>[i+1,`${i+1} из ${group.last.combinations.length}`]),tour);
   $('tour').disabled=group.last.combinations.length===1;
   initRanges();
-  periodRows=filter(draws);
-  selection=filter(group.rows);
+  periodRows=filterDraws(draws);
+  selection=filterDraws(group.rows);
   const a=tab==='archive'?periodRows:selection;
   $('selection').textContent=a.length?`${countText(a.length)} · ${rangeLabel(a)}${tab==='archive'?' · все серии':' · по времени, МСК'}`:'Нет тиражей в этом диапазоне';
   if(!a.length){

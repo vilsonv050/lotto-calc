@@ -89,10 +89,10 @@ async function start(){
     }
     window.scrollTo(0,0);
   };
-  if(!game.seasonal)mountJournal($('journal'),{key:prefix+'journal',count:$('entries')});
+  const journal=game.seasonal?null:mountJournal($('journal'),{key:prefix+'journal',count:$('entries')});
   const {mount}=await game.calc();
   if(game.seasonal)mount($('workspace'),{key:prefix+'draft'});
-  else mount($('workspace'),{load:()=>read('draft'),save:data=>save('draft',data)});
+  else mount($('workspace'),{journal,load:()=>read('draft'),save:data=>save('draft',data)});
   document.body.dataset.ready='true';
 }
 start().catch(()=>warn('Не удалось загрузить калькулятор. Откройте игру снова через меню программы.'));

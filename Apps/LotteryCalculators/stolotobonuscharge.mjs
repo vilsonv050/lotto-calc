@@ -1,5 +1,5 @@
 // Денежные суммы не используются. Все величины журнала выражены в сотых долях бонуса.
-import { units, validEntry } from './stoloto-bonus-log.mjs';
+import { units, validBonusLog } from './stoloto-bonus-log.mjs';
 
 const windows=[5,10,20,50,100,0];
 const integer=(v,limit)=>typeof v==='string'&&/^\d{1,4}$/.test(v)&&Number(v)<=limit?Number(v):null;
@@ -7,11 +7,11 @@ const normal=v=>Number.isSafeInteger(v)&&v>=0&&v<=999999999;
 
 // Журнал хранит сначала последние записи. Награды за коллекции не относятся к партиям.
 export function series(log,limit=0){
-  if(!Array.isArray(log)||!Number.isSafeInteger(limit)||limit<0)return null;
+  if(!validBonusLog(log)||!Number.isSafeInteger(limit)||limit<0)return null;
   const rows=[];
   for(const row of log){
-    if(!validEntry(row))return null;
-    if(row.kind==='round'&&(!limit||rows.length<limit))rows.push(row);
+    if(row.kind==='round')rows.push(row);
+    if(limit&&rows.length===limit)break;
   }
   let cost=0,reward=0,paid=0,gain=0,loss=0,flat=0,emptyRun=0,longest=0;
   const path=[0];
@@ -119,14 +119,9 @@ export function mount(root,api){
   $('window').value=windows.includes(draft.limit)?draft.limit:20;
   put(draft.inputs);
   const line=(label,value)=>`<div class="charge-stat"><span>${label}</span><b>${value}</b></div>`;
-  const journalKey='fc.bonus.stolotobonuscharge.v1.journal';
   function renderFacts(){
-    let stats;
-    try{
-      const raw=localStorage.getItem(journalKey);
-      stats=series(raw===null?[]:JSON.parse(raw),Number($('window').value));
-    }catch{stats=null;}
-    if(!stats){$('facts').innerHTML='<p class="warn">Не удалось прочитать журнал. Проверьте локальные данные.</p>';return;}
+    const stats=series(api.journal.read(),Number($('window').value));
+    if(!stats){$('facts').innerHTML='<p class="warn">Журнал недоступен. Расчёт по истории партий приостановлен.</p>';return;}
     if(!stats.count){
       $('facts').innerHTML=`<div class="charge-summary"><span class="muted">Пока нет партий</span><strong class="metric">Начните с записи</strong></div>
         <p class="charge-empty">Внесите в журнал фактическое списание и начисление. Здесь появятся график баланса, доля партий с начислением и длина серий без награды.</p>
@@ -181,7 +176,7 @@ export function mount(root,api){
   $('open').onclick=()=>document.getElementById('tab-journal').click();
   document.getElementById('tab-analysis').addEventListener('click',renderFacts);
   window.addEventListener('storage',event=>{
-    if(event.key===journalKey||event.key===null)renderFacts();
+    if(event.key===api.journal.key||event.key===api.journal.key+'.backup'||event.key===null)renderFacts();
   });
   renderFacts();
   renderScenario();

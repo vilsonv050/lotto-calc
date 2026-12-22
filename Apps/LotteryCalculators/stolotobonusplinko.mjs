@@ -36,6 +36,19 @@ export function simulate(n,p,trials,random=Math.random){
 }
 const fmt=(x,k=2)=>x.toLocaleString('ru-RU',{maximumFractionDigits:k});
 const percent=x=>x>0&&x<0.000001?'<0,0001%':x<1&&x>0.999999?'>99,9999%':fmt(100*x,4)+'%';
+const trialCounts=[100,1000,10000,100000];
+
+export function restoreDraft(draft){
+  const saved=typeof draft==='object'&&draft?draft:{};
+  const validText=(v,fallback)=>typeof v==='string'&&v.length<=11?v:fallback;
+  const rates={};
+  for(let n=1;n<=16;n++)rates[n]=Array.from({length:n+1},(_,i)=>validText(saved.rates?.[n]?.[i],''));
+  return {
+    rows:Number.isInteger(saved.rows)&&saved.rows>=1&&saved.rows<=16?saved.rows:8,
+    right:validText(saved.right,'50'),cost:validText(saved.cost,''),rates,
+    trials:trialCounts.includes(saved.trials)?saved.trials:1000
+  };
+}
 
 export function mount(root,api){
   root.innerHTML=`<style>
@@ -81,7 +94,7 @@ export function mount(root,api){
         <h2>Моделирование серии</h2>
         <p class="sub">Сравните частоты в случайной серии с расчётом. Серия не влияет на журнал и не предсказывает следующий результат.</p>
         <div class="row pl-config">
-        <label>Попыток<select id="pl-trials"><option>100</option><option selected>1000</option><option>10000</option><option>100000</option></select></label>
+        <label>Попыток<select id="pl-trials">${trialCounts.map(x=>'<option>'+x+'</option>').join('')}</select></label>
         <button class="primary" id="pl-run" style="align-self:end">Рассчитать серию</button></div>
         <p id="pl-sample" class="muted" role="status"></p>
       </div>
@@ -89,14 +102,9 @@ export function mount(root,api){
     </aside>
   </div>`;
   const $=id=>root.querySelector('#pl-'+id);
-  const draft=api.load();
-  const saved=typeof draft==='object'&&draft?draft:{};
-  const validText=(v,fallback)=>typeof v==='string'&&v.length<=11?v:fallback;
-  $('rows').value=Number.isInteger(saved.rows)&&saved.rows>=1&&saved.rows<=16?saved.rows:8;
-  $('right').value=validText(saved.right,'50');
-  $('cost').value=validText(saved.cost,'');
-  const rates={};
-  for(let n=1;n<=16;n++)rates[n]=Array.from({length:n+1},(_,i)=>validText(saved.rates?.[n]?.[i],''));
+  const saved=restoreDraft(api.load());
+  const rates=saved.rates;
+  for(const field of ['rows','right','cost','trials'])$(field).value=saved[field];
   let sample=null;
   const n=()=>Number($('rows').value);
   function table(){
@@ -140,7 +148,7 @@ export function mount(root,api){
     if(el===$('rows'))table();
     if(el===$('rows')||el===$('right')||el===$('trials'))sample=null;
     if(el.hasAttribute('data-bin'))rates[n()][Number(el.dataset.bin)]=el.value;
-    api.save({rows:n(),right:$('right').value,cost:$('cost').value,rates});
+    api.save({rows:n(),right:$('right').value,cost:$('cost').value,rates,trials:Number($('trials').value)});
     render();
   });
   $('run').onclick=()=>{

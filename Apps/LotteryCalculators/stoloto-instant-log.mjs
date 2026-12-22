@@ -51,6 +51,20 @@ export function inspectInstantLog(game, entries, today=day()) {
   return {rows,error};
 }
 
+// Follow the local calendar only while the date is still the form default.
+export function bindInstantDate(field, signal) {
+  let manual=false;
+  for (const event of ['input','change']) {
+    field.addEventListener(event,()=>{manual=true;},{signal});
+  }
+  return today=>{
+    if (field.max===today) return false;
+    if (!manual) field.value=today;
+    field.max=today;
+    return true;
+  };
+}
+
 const layout = `
   <div class="il-panel">
     <h2>Добавить билет</h2>
@@ -114,14 +128,14 @@ export function mountLog(root, game) {
   const summary=get('summary'), rows=get('rows'), status=get('status');
   const recovery=get('recovery'), restore=get('restore');
   get('price').textContent=money(game.price);
-  date.max=date.value=day();
+  const syncDate=bindInstantDate(date,signal);
   amount.add(new Option('Выберите результат',''));
   amount.add(new Option('Без приза · 0 ₽','0'));
   for (const n of options) amount.add(new Option(money(n),String(n)));
 
   const pageSize=25;
-  let entries=[], journal, limit=pageSize, pending=null;
-  const validate=entries=>!inspectInstantLog(game,entries).error;
+  let entries=[], journal, today, limit=pageSize, pending=null;
+  const validate=entries=>!inspectInstantLog(game,entries,today).error;
   function notice(text, error=false) {
     status.dataset.error=String(error);
     status.textContent=text;
@@ -156,7 +170,7 @@ export function mountLog(root, game) {
   }
 
   function render() {
-    const all=totals(entries), today=day(), from=period.value==='all' ? '' : day(Number(period.value)-1);
+    const all=totals(entries), from=period.value==='all' ? '' : day(Number(period.value)-1);
     root.dataset.count=String(all.count);
     root.dataset.net=String(all.net);
     const result=filter.value;
@@ -185,6 +199,8 @@ export function mountLog(root, game) {
     root.dispatchEvent(new Event('journalchange'));
   }
   function refresh(initial=false) {
+    today=day();
+    const newDay=syncDate(today);
     const previous=journal;
     journal=openProtected(localStore,key,validate);
     const blocked=Boolean(journal.error);
@@ -198,16 +214,16 @@ export function mountLog(root, game) {
       let warning=journal.error;
       if (typeof journal.original==='string') {
         try {
-          const view=inspectInstantLog(game,JSON.parse(journal.original));
+          const view=inspectInstantLog(game,JSON.parse(journal.original),today);
           entries=view.rows;
           if (view.error) warning=view.error+' Запись и удаление заблокированы. Исходные данные сохранены.';
         } catch { /* The shared storage warning covers broken JSON. */ }
       }
       notice(warning,true);
     } else if (updated) {
-      notice('Журнал обновлён в другом окне.');
+      notice(newDay && previous.original===journal.original ? 'Даты билетов проверены. Журнал снова доступен.' : 'Журнал обновлён в другом окне.');
     }
-    if (updated) changed();
+    if (updated || (newDay && !initial)) changed();
     return !blocked;
   }
   function save(next,message,showAll=false) {
@@ -225,9 +241,10 @@ export function mountLog(root, game) {
     changed();
     return true;
   }
-  function add(value, when) {
+  function add(value, fromForm=false) {
     if (signal.aborted || !refresh()) return false;
-    if (!validDay(when) || when>day()) {
+    const when=fromForm ? date.value : today;
+    if (!validDay(when) || when>today) {
       notice('Укажите существующую дату не позднее сегодняшней.',true);
       return false;
     }
@@ -240,15 +257,15 @@ export function mountLog(root, game) {
   function recordBlock(values) {
     const validate = game.key === 'spacewalk' ? checkSpaceBlock : checkBlock;
     if (signal.aborted || validate(game,values).status !== 'ready' || !refresh()) return false;
-    const date=day();
-    const tickets=values.map(amount => ({date,price:game.price,amount}));
+    const tickets=values.map(amount => ({date:today,price:game.price,amount}));
     return save([...entries,...tickets],game.key === 'spacewalk' ? 'В журнал добавлены три билета из блока.' : 'В журнал добавлены четыре билета из блока.',true);
   }
   listen(get('form'),'submit',event => {
     event.preventDefault();
-    if (add(amount.value==='' ? null : Number(amount.value),date.value)) amount.value='';
+    if (add(amount.value==='' ? null : Number(amount.value),true)) amount.value='';
   });
   listen(restore,'click',()=>{
+    checkDay();
     if (restore.hidden) return;
     get('recovery-note').textContent='Восстановить журнал из копии? Записей в копии — '+journal.backupCount+
       '. Исходные данные останутся отдельно. После восстановления калькулятор перезагрузится.';
@@ -264,18 +281,37 @@ export function mountLog(root, game) {
   listen(get('restore-cancel'),'click',cancelRecovery);
   listen(recovery,'keydown',e=>{if (e.key==='Escape') cancelRecovery();});
   listen(get('restore-confirm'),'click',()=>{
+    checkDay();
     if (recovery.hidden) return;
     const error=journal.restore();
     if (error) {cancelRecovery();notice(error,true);}
     else window.location.reload();
   });
-  listen(date,'focus',() => {date.max=day();});
+  // Timers can be suspended in the tray. Recheck on return and before writes.
+  function checkDay() {
+    if (today!==day()) refresh();
+  }
+  let timer;
+  function watchClock() {
+    const now=new Date();
+    const midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+    // Re-evaluate the next midnight if the system clock or time zone changes.
+    timer=setTimeout(watchClock,Math.min(60_000,midnight-now));
+    checkDay();
+  }
+  signal.addEventListener('abort',()=>clearTimeout(timer),{once:true});
+  listen(window,'focus',checkDay);
+  listen(window,'pageshow',checkDay);
+  listen(document,'visibilitychange',checkDay);
+  listen(document.getElementById('tab-log'),'click',checkDay);
+  listen(date,'focus',checkDay);
   for (const field of [filter,period]) listen(field,'change',() => {
+    checkDay();
     pending=null;
     limit=pageSize;
     render();
   });
-  listen(get('more'),'click',() => {limit+=pageSize;pending=null;render();});
+  listen(get('more'),'click',() => {checkDay();limit+=pageSize;pending=null;render();});
   listen(rows,'click',event => {
     const button=event.target.closest('button');
     if (!button) return;
@@ -298,5 +334,6 @@ export function mountLog(root, game) {
   });
   refresh(true);
   render();
-  return {record:value => add(value,day()), recordBlock, count:() => entries.length};
+  watchClock();
+  return {record:value => add(value), recordBlock, count:() => entries.length};
 }

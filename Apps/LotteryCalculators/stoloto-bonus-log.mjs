@@ -21,8 +21,14 @@ export function totals(list){
   return a;
 }
 const fmt=n=>(n/100).toLocaleString('ru-RU',{maximumFractionDigits:2});
+const journalLimit=5000;
+export function validBonusLog(list){
+  if(!Array.isArray(list)||list.length>journalLimit)return false;
+  for(const row of list)if(!validEntry(row))return false;
+  return true;
+}
 export function openBonusJournal(store,key){
-  return openProtected(store,key,list=>Array.isArray(list)&&list.length<=5000&&list.every(validEntry));
+  return openProtected(store,key,validBonusLog);
 }
 
 // Use an inline confirmation because the calculator host disables browser dialogs.
@@ -166,8 +172,14 @@ export function mountJournal(root,{key,count}){
   bindEntry(form,()=>{
     const x={kind:kind.value,cost:kind.value==='puzzle'?0:units(cost.value),reward:units(reward.value),note:note.value.trim(),time:Date.now()};
     if(!validEntry(x)){say('Введите суммы от 0 до 9 999 999,99 с точностью до сотых. Награда за пазл должна быть больше нуля.',true);return;}
-    if(list.length>=5000){say('Журнал заполнен. Удалите ненужные записи.',true);return;}
+    if(list.length>=journalLimit){say('Журнал заполнен. Удалите ненужные записи.',true);return;}
     return commit([x,...list],'Запись сохранена.');
   },()=>{describe();page=0;render();});
   describe();render();
+  // Analysis must respect the current window's lock and recheck external edits.
+  return {key,read(){
+    if(journal.error)return null;
+    const current=openBonusJournal(localStore,key);
+    return current.error?null:current.rows;
+  }};
 }

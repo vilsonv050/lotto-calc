@@ -150,6 +150,27 @@ try {
         else { Remove-Item -LiteralPath (Join-Path $client $f) }
     }
 
+    $review = @(
+        'stoloto-common','stoloto-common.test','stolotograb','stoloto-instant-log','stoloto-instant-log.test',
+        'stoloto-bonus-log','stoloto-bonus-ui','stolotobonuscharge','stolotobonuscharge.test',
+        'stolotobonusplinko','stolotobonusplinko.test','stolotobonusvillage','stolotobonusvillage.test'
+    ) | ForEach-Object { "Apps/LotteryCalculators/$_.mjs" }
+    foreach ($f in $review) { Set-FixtureFile $client $f 'review' }
+    Assert-Guard 'Ревизия Столото с проверками' 0 'для stoloto-review пройдена' 'stoloto-review'
+    foreach ($f in @($review[0],$review[2],$review[3],$review[7],$review[10],$review[11])) {
+        Remove-Item -LiteralPath (Join-Path $client $f)
+        Assert-Guard "Неполная ревизия без $f" 1 "Для выпуска stoloto-review нет изменений $f." 'stoloto-review'
+        Set-FixtureFile $client $f 'review'
+    }
+    foreach ($other in @('Apps/LotteryCalculators/stolotokeno.mjs','Apps/LotteryCalculators/stolotobonusmines.mjs',
+            'Apps/LotteryCalculators/stolotoexpress-math.mjs','Apps/LotteryCalculators/eights.mjs',
+            'Apps/FortuneCollector/ProgramUpdates.cs','Scripts/DrawArchives/stoloto-keno2/archive.txt')) {
+        Set-FixtureFile $client $other 'foreign'
+        Assert-Guard "Ревизия не включает $other" 1 "Вне состава выпуска stoloto-review Столото — $other" 'stoloto-review'
+        Remove-Item -LiteralPath (Join-Path $client $other)
+    }
+    foreach ($f in $review) { Remove-Item -LiteralPath (Join-Path $client $f) }
+
     $driveFiles = @('Apps/LotteryCalculators/stolotodrive.mjs','Scripts/DrawArchives/stoloto-rapido-drive/archive.txt',
         'Apps/FortuneCollector/tests/Test-StolotoDriveArchive.ps1')
     foreach ($f in $driveFiles) { Set-FixtureFile $client $f 'drive' }

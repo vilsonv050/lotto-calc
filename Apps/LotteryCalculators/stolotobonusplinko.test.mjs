@@ -1,6 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {distribution,evaluate,parseValue,simulate} from './stolotobonusplinko.mjs';
+import {distribution,evaluate,parseValue,simulate,restoreDraft} from './stolotobonusplinko.mjs';
+
+test('Плинко · размер серии в сохранённых и прежних черновиках',()=>{
+  const older={rows:4,right:'25',cost:'13,75',rates:{4:['0','2','4','6','8']}};
+  for(const trials of [100,1000,10000,100000]){
+    const saved=restoreDraft({...older,trials});
+    assert.equal(saved.trials,trials);
+    assert.deepEqual(restoreDraft(JSON.parse(JSON.stringify(saved))),saved);
+  }
+  for(const trials of [undefined,null,'10000',0,1.5,5000,100001,[],{}]){
+    const saved=restoreDraft({...older,trials});
+    assert.equal(saved.trials,1000);
+    for(const key of ['rows','right','cost'])assert.equal(saved[key],older[key]);
+    assert.deepEqual(saved.rates[4],older.rates[4]);
+  }
+  assert.equal(restoreDraft(null).trials,1000);
+});
 
 test('Плинко · центр, края и точное распределение',()=>{
   assert.deepEqual(distribution(4,.5),[1,4,6,4,1].map(x=>x/16));
