@@ -113,6 +113,43 @@ try {
     }
     foreach ($f in $journalChanges) { Remove-Item -LiteralPath (Join-Path $client $f) }
 
+    $safety = @(
+        'stoloto-alpha-ui','stoloto-four-ui','stoloto-hunt-ui','stoloto-loto-ui','stoloto-plus-ui',
+        'stoloto-rapido-ui','stoloto-ticket-ui','stoloto3','stolotoall','stolotobigsport','stolotodrive',
+        'stolotoexpress','stolotograb','stolotokeno','stolotomoment','stolotorapido','stolotoring',
+        'stolotoseven','stolotoshoe','stolotosix','stoloto-common','stoloto-common.test',
+        'stolotoexpress-math','stolotoexpress-math.test','stolotoring-math','stolotoring-math.test',
+        'stoloto-instant-log','stoloto-instant-log.test','stoloto-bonus-log','stoloto-bonus-log.test',
+        'stoloto-bonus-ui','stolotobonusvillage','stolotobonusvillage.test'
+    ) | ForEach-Object { "Apps/LotteryCalculators/$_.mjs" }
+    $safety += @('Apps/LotteryCalculators/stoloto-instant-log.css','Apps/FortuneCollector/README.md',
+        'Apps/FortuneCollector/tests/Test-ReleaseBase.ps1','Apps/FortuneCollector/tests/Test-ReleaseBase.Tests.ps1')
+    foreach ($f in $safety) { Set-FixtureFile $client $f 'safety' }
+    Assert-Guard 'Полное исправление наборов, журналов и двух тарифов' 0 'для stoloto-safety пройдена' 'stoloto-safety'
+    Assert-Guard 'Выпуск журналов не включает новые тарифы' 1 'Вне состава выпуска журналов Столото — Apps/LotteryCalculators/stolotoexpress-math.mjs' 'stoloto-journal'
+    foreach ($name in @('stoloto-common','stoloto-four-ui','stolotokeno','stolotoexpress-math','stolotoring-math',
+            'stoloto-instant-log','stoloto-bonus-log','stoloto-bonus-ui','stolotobonusvillage')) {
+        $f = "Apps/LotteryCalculators/$name.mjs"
+        Remove-Item -LiteralPath (Join-Path $client $f)
+        Assert-Guard "Неполный выпуск без $name" 1 "Для выпуска stoloto-safety нет изменений $f." 'stoloto-safety'
+        Set-FixtureFile $client $f 'safety'
+    }
+    Remove-Item -LiteralPath (Join-Path $client $foreign)
+    Assert-Guard 'Удаление Топ-3 не считается исправлением' 1 "Выпуск stoloto-safety не должен удалять $foreign." 'stoloto-safety'
+    Set-FixtureFile $client $foreign 'safety'
+    foreach ($other in @('Apps/LotteryCalculators/stolotokeno-math.mjs','Apps/LotteryCalculators/stolotoexpress-math-draft.mjs',
+            'Apps/LotteryCalculators/stoloto-instant-ui.mjs','Apps/LotteryCalculators/stolotobonusmines.mjs',
+            'Apps/LotteryCalculators/stolotobonusmines.test.mjs','Apps/LotteryCalculators/eights.mjs',
+            'Apps/FortuneCollector/LotteryCalculatorWindow.cs','Scripts/DrawArchives/stoloto-rocketbingo/archive.txt')) {
+        Set-FixtureFile $client $other 'foreign'
+        Assert-Guard "Защита данных не включает $other" 1 "Вне состава выпуска stoloto-safety Столото — $other" 'stoloto-safety'
+        Remove-Item -LiteralPath (Join-Path $client $other)
+    }
+    foreach ($f in $safety) {
+        if ($f -eq $foreign) { Set-FixtureFile $client $f 'top3' }
+        else { Remove-Item -LiteralPath (Join-Path $client $f) }
+    }
+
     $driveFiles = @('Apps/LotteryCalculators/stolotodrive.mjs','Scripts/DrawArchives/stoloto-rapido-drive/archive.txt',
         'Apps/FortuneCollector/tests/Test-StolotoDriveArchive.ps1')
     foreach ($f in $driveFiles) { Set-FixtureFile $client $f 'drive' }

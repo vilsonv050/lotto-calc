@@ -28,44 +28,53 @@ function horizons(p,horizon,format=percent) {
 export { $, money, n, percent, pretty, chance, pauses, balls, bounded, escapeHtml,
   table, choice, countText, metrics, message, formatClock, horizons };
 
-// Keep the original bytes until a whole journal has been validated. A second
-// WebView can have the same game open, so compare again immediately before writing.
-export function openJournal(store,key,validate,limit=Infinity) {
+// Access to the localStorage property may itself throw.
+export const localStore={
+  getItem:key=>localStorage.getItem(key),
+  setItem:(key,value)=>localStorage.setItem(key,value),
+  removeItem:key=>localStorage.removeItem(key)
+};
+
+// Keep the exact original data until the entire document has been validated.
+// Recheck the loaded snapshot before changing it, including on recovery.
+export function openProtected(store,key,validate,{empty=[],label='Журнал',size=value=>value.length}={}) {
   const backup=key+'.backup';
-  let original, rows=[], error='', recovery=null;
+  let original, rows=empty, error='', recovery=null, backupCount;
   function decode(raw) {
+    if(typeof raw!=='string')return null;
     try {
-      const list=JSON.parse(raw);
-      const positive=x=>Number.isSafeInteger(x)&&x>0;
-      return Array.isArray(list)&&list.length<=limit&&list.every(x=>
-        x&&positive(x.created)&&positive(x.window)&&positive(x.horizon)&&
-        (!('start' in x)||positive(x.start))&&validate(x))?list:null;
+      const value=JSON.parse(raw);
+      return value!==null&&validate(value)?value:null;
     } catch { return null; }
   }
-  const conflict='Журнал изменён в другом окне. Откройте калькулятор заново.';
-  const unavailable='Не удалось прочитать журнал. Проверьте доступ к локальному хранилищу и откройте калькулятор заново.';
-  const failed='Не удалось сохранить журнал и резервную копию. Проверьте свободное место и доступ к хранилищу.';
+  const conflict=label+' изменён в другом окне. Откройте калькулятор заново.';
+  const unavailable='Не удалось прочитать данные. Проверьте доступ к локальному хранилищу и откройте калькулятор заново.';
+  const failed='Не удалось сохранить данные и резервную копию. Проверьте свободное место и доступ к хранилищу.';
   try {
     original=store.getItem(key);
     const previous=store.getItem(backup);
-    const current=original===null&&previous===null?[]:decode(original);
-    if(current)rows=current;
+    const current=original===null&&previous===null?empty:decode(original);
+    if(current!==null)rows=current;
     else {
-      error='Журнал повреждён или имеет неизвестный формат. Запись и удаление заблокированы. Исходные данные сохранены.';
-      if(decode(previous))recovery=previous;
+      error=label+' повреждён или имеет неизвестный формат. Запись и удаление заблокированы. Исходные данные сохранены.';
+      const restored=decode(previous);
+      if(restored!==null){
+        backupCount=size(restored);
+        recovery=previous;
+      }
     }
   } catch { error=unavailable; }
   function write(next) {
     if(error)return error;
     try {
       const value=JSON.stringify(next);
-      if(!decode(value))return 'Запись не прошла проверку. Журнал не изменён.';
+      if(decode(value)===null)return 'Запись не прошла проверку. Данные не изменены.';
       if(store.getItem(key)!==original)return error=conflict;
       store.setItem(backup,original??value);
       if(store.getItem(key)!==original)return error=conflict;
       try { store.setItem(key,value); }
       catch {
-        // A failed first save must not look like a recoverable journal on restart.
+        // A failed first save must not look like recoverable data on restart.
         if(original===null&&store.getItem(key)===null&&store.getItem(backup)===value)store.removeItem(backup);
         return failed;
       }
@@ -77,30 +86,63 @@ export function openJournal(store,key,validate,limit=Infinity) {
     if(recovery===null)return error||unavailable;
     try {
       if(store.getItem(key)!==original||store.getItem(backup)!==recovery)return conflict;
+      if(decode(recovery)===null)return 'Копия не прошла проверку. Данные не изменены.';
       if(original!==null)store.setItem(key+'.damaged.'+Date.now(),original);
-      if(store.getItem(key)!==original)return conflict;
+      if(store.getItem(key)!==original||store.getItem(backup)!==recovery)return conflict;
       store.setItem(key,recovery);
       return '';
     } catch { return failed; }
   }
-  return {rows,write,restore,get error(){return error;},backupCount:decode(recovery)?.length};
+  return {rows,write,restore,get original(){return original;},get error(){return error;},backupCount};
 }
 
-function showJournalWarning(journal) {
-  if($('journal-warning'))return;
+export function openJournal(store,key,validate,limit=Infinity) {
+  const positive=x=>Number.isSafeInteger(x)&&x>0;
+  return openProtected(store,key,list=>Array.isArray(list)&&list.length<=limit&&list.every(x=>
+    x&&positive(x.created)&&positive(x.window)&&positive(x.horizon)&&
+    (!('start' in x)||positive(x.start))&&validate(x)));
+}
+
+export function openSets(store,key,validate) {
+  return openProtected(store,key,list=>Array.isArray(list)&&list.length<=100&&list.every(item=>validate(item)),
+    {label:'Список наборов'});
+}
+
+function showStorageWarning(key,documentStore) {
+  const id=key+'-warning';
+  if($(id))return;
   const notice=document.createElement('div');
-  notice.id='journal-warning';notice.className='notice';notice.setAttribute('role','alert');
-  notice.textContent=journal.error;
+  notice.id=id;notice.className='notice';notice.setAttribute('role','alert');
+  notice.textContent=documentStore.error;
   $('flash').before(notice);
-  if(journal.backupCount===undefined)return;
+  if(documentStore.backupCount===undefined)return;
   const button=document.createElement('button');
   button.type='button';
-  button.textContent='Восстановить из копии ('+journal.backupCount+')';
+  button.textContent='Восстановить из копии ('+documentStore.backupCount+')';
   notice.append(' ',button);
-  button.addEventListener('click',e=>{
-    e.stopPropagation();
-    if(!window.confirm('Вернуть журнал из резервной копии? Записей в копии — '+journal.backupCount+'. Повреждённые данные останутся отдельно.'))return;
-    const error=journal.restore();
+  const panel=document.createElement('span');
+  panel.hidden=true;
+  const apply=document.createElement('button'),cancel=document.createElement('button');
+  apply.type=cancel.type='button';
+  apply.id=key+'-restore-confirm';cancel.id=key+'-restore-cancel';
+  apply.textContent='Восстановить';cancel.textContent='Отмена';
+  const what=key==='sets'?'список наборов':'журнал';
+  panel.append('Вернуть '+what+' из копии? Записей — '+documentStore.backupCount+
+    '. Повреждённые данные останутся отдельно. ',apply,' ',cancel);
+  notice.append(panel);
+  function toggle(show) {
+    button.hidden=show;
+    panel.hidden=!show;
+    (show?cancel:button).focus();
+  }
+  notice.addEventListener('click',e=>e.stopPropagation());
+  button.addEventListener('click',()=>toggle(true));
+  cancel.addEventListener('click',()=>toggle(false));
+  panel.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.stopPropagation();toggle(false);}
+  });
+  apply.addEventListener('click',()=>{
+    const error=documentStore.restore();
     if(error)message(error,true);
     else window.location.reload();
   });
@@ -120,34 +162,39 @@ export function storage(storagePrefix) {
     applyTheme(document.documentElement.dataset.theme!=='light');
     try { localStorage.setItem(storagePrefix+'theme',document.documentElement.dataset.theme); } catch { /* current session only */ }
   });
-  let journal;
+  const protectedData=new Map();
+  function register(key,record) {
+    protectedData.set(key,record);
+    if(record.error)showStorageWarning(key,record);
+    return record.rows;
+  }
   function readJournal(validate,limit) {
-    // Access to the localStorage property may itself throw.
-    const store={
-      getItem:key=>localStorage.getItem(key),
-      setItem:(key,value)=>localStorage.setItem(key,value),
-      removeItem:key=>localStorage.removeItem(key)
-    };
-    journal=openJournal(store,storagePrefix+'journal',validate,limit);
-    if(journal.error)showJournalWarning(journal);
-    return journal.rows;
+    return register('journal',openJournal(localStore,storagePrefix+'journal',validate,limit));
+  }
+  function readSets(validate) {
+    return register('sets',openSets(localStore,storagePrefix+'sets',validate));
   }
   function read(key) {
-    if(key==='journal')throw new Error('Для журнала требуется проверка записей.');
+    if(key==='journal'||key==='sets')throw new Error('Требуется проверка записей.');
     try { const a=JSON.parse(localStorage.getItem(storagePrefix+key)||'[]');return Array.isArray(a)?a:[]; }
     catch { return []; }
   }
   function persist(key,rows) {
-    if(key==='journal'){
-      const error=journal.write(rows);
-      if(journal.error){showJournalWarning(journal);message('');}
-      else if(error)message(error,true);
+    if(key==='journal'||key==='sets'){
+      const record=protectedData.get(key);
+      if(!record)throw new Error('Данные ещё не проверены.');
+      const error=record.write(rows);
+      if(record.error){
+        showStorageWarning(key,record);
+        $(key+'-warning').scrollIntoView({block:'nearest'});
+        message('');
+      }else if(error)message(error,true);
       return !error;
     }
     try { localStorage.setItem(storagePrefix+key,JSON.stringify(rows));return true; }
     catch { message('Нет доступа к локальному хранилищу. Изменения не сохранены.',true);return false; }
   }
-  return {read,persist,readJournal};
+  return {read,persist,readJournal,readSets};
 }
 
 // The toolbar survives render(). Apply valid edits while typing so blur

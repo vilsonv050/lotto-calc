@@ -7,9 +7,9 @@ import { $, money, n, percent, pretty, chance, pauses, balls, bounded, escapeHtm
   bindHorizon,startArchive, initRange, filterDraws } from './stoloto-common.mjs';
 
 const sum = s => +s[0] + +s[1] + +s[2];
-const {read,persist,readJournal}=storage('fc.stoloto.top3.v1.');
+const {readSets,persist,readJournal}=storage('fc.stoloto.top3.v1.');
 const methods = {frequent:'Частая сумма',rare:'Редкая сумма',fixed13:'Всегда 13',exact:'Тройка по позициям'};
-let sets = [...new Set(read('sets').filter(x=>typeof x==='string' && /^\d{3}$/.test(x)))].slice(0,100);
+let sets = [...new Set(readSets(x=>typeof x==='string' && /^\d{3}$/.test(x)))];
 let journal = readJournal(x=>x && Number.isSafeInteger(x.start) && x.start>0 && x.start<=10000000 && Number.isSafeInteger(x.horizon) && bounded(x.horizon,1,1000)
   && typeof x.method==='string' && Object.hasOwn(methods,x.method) && Number.isFinite(x.created) && x.created>0 && x.created<8640000000000000
   && Number.isSafeInteger(x.window) && bounded(x.window,1,10000) && (x.method==='exact'?typeof x.value==='string' && /^\d{3}$/.test(x.value):Number.isInteger(x.value) && bounded(x.value,0,27)));

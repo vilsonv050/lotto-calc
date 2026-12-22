@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { units,validEntry,totals } from './stoloto-bonus-log.mjs';
+import { units,validEntry,totals,openBonusJournal,bindEntry } from './stoloto-bonus-log.mjs';
 const item={kind:'round',time:Date.now(),cost:units('0,10'),reward:units('0.2'),note:''};
 
 test('Бонусы · суммы с точностью до сотых',()=>{
@@ -14,4 +14,66 @@ test('Бонусы · награды за пазлы не увеличивают
   assert.ok(validEntry(item)&&validEntry(puzzle));
   for(const x of [{...puzzle,reward:0},{...puzzle,cost:1},{...item,reward:null},{...item,kind:'trial'},null])assert.equal(validEntry(x),false);
   assert.deepEqual(totals([item,item,item,puzzle]),{rounds:3,puzzles:1,cost:30,reward:360,balance:330});
+});
+
+function profile(raw){
+  const values=new Map(raw===undefined?[]:[['journal',raw]]);
+  const store={
+    getItem:key=>values.get(key)??null,
+    setItem:(key,value)=>values.set(key,value),
+    removeItem:key=>values.delete(key)
+  };
+  return {values,store,open:()=>openBonusJournal(store,'journal')};
+}
+
+test('Бонусы · прежние записи сохраняются целиком, при конфликте чужие правки остаются',()=>{
+  const raw=JSON.stringify([item]),p=profile(raw),a=p.open(),b=p.open();
+  const second={...item,note:'вторая партия'};
+  assert.equal(a.write([second,...a.rows]),'');
+  assert.equal(p.values.get('journal.backup'),raw);
+  assert.ok(b.write([]));
+  assert.ok(b.error);
+  assert.deepEqual(p.open().rows,[second,item]);
+  assert.equal(a.write([second]),'');
+  assert.deepEqual(JSON.parse(p.values.get('journal.backup')),[second,item]);
+});
+
+test('Бонусы · повреждённая запись, переполнение и ошибка чтения блокируют изменения',()=>{
+  for(const raw of ['null','{}','[',JSON.stringify([item,null]),JSON.stringify(Array(5001).fill(item))]){
+    const p=profile(raw),a=p.open();
+    assert.ok(a.error);
+    assert.ok(a.write([item]));
+    assert.equal(p.values.get('journal'),raw);
+    assert.equal(a.backupCount,undefined);
+  }
+  const p=profile(JSON.stringify([item]));
+  p.store.getItem=()=>{throw Error('read');};
+  assert.ok(p.open().write([]));
+  assert.equal(p.values.get('journal'),JSON.stringify([item]));
+});
+
+test('Бонусы · восстановление требует целой копии и сохраняет повреждённый оригинал',()=>{
+  const p=profile('[');
+  p.values.set('journal.backup',JSON.stringify([item]));
+  const damaged=p.open();
+  assert.equal(damaged.backupCount,1);
+  assert.equal(damaged.restore(),'');
+  assert.deepEqual(p.open().rows,[item]);
+  assert.ok([...p.values].some(([k,v])=>k.startsWith('journal.damaged.')&&v==='['));
+});
+
+test('Бонусы · двойное нажатие не стирает подтверждение, ввод открывает следующую партию',()=>{
+  const form=new EventTarget();
+  const field={value:'12',defaultValue:''};
+  form.querySelectorAll=()=>[field];
+  form.reset=()=>{field.value='';};
+  let commits=0;
+  bindEntry(form,()=>{commits++;return true;});
+  const submit=()=>form.onsubmit(new Event('submit'));
+  submit();submit();
+  assert.equal(commits,1);
+  field.value='12';
+  form.dispatchEvent(new Event('input'));
+  submit();
+  assert.equal(commits,2);
 });

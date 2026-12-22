@@ -13,7 +13,7 @@ export function mountAlpha({variant,gameTitle,code,sampleId,profile=variant,shar
   const jackpot=dual?'4+4':'Все 5';
   const categories=dual?'12 категорий':'4 категории';
   const sampleRule=dual?'За 4+3 и 4+4 подтверждённых сумм в образце нет. Остальные суммы, кроме фиксированных 250 ₽ за 2+1, могут меняться.':'Сумма за пять совпадений зависит от тиража и числа победителей.';
-  const {read,persist,readJournal}=storage('fc.stoloto.'+profile+'.v1.');
+  const {readSets,persist,readJournal}=storage('fc.stoloto.'+profile+'.v1.');
   const normalize=x=>dual?math.normalize(x):{numbers:math.normalize(x.numbers)};
   const sums=x=>dual?sum(x.numbers)+' / '+sum(x.second):String(sum(x.numbers));
   function matches(a,b){
@@ -55,7 +55,7 @@ export function mountAlpha({variant,gameTitle,code,sampleId,profile=variant,shar
   const chanceText=p=>p!=null&&p>0&&p<.0001?(100*p).toLocaleString('ru-RU',{maximumSignificantDigits:4})+'%':percent(p);
   const latest=()=>draws.at(-1);
   const validMethod=m=>typeof m==='string'&&Object.hasOwn(methods,m);
-  let sets=read('sets').filter(validSet).map(normalize).slice(0,100);
+  let sets=readSets(validSet).map(normalize);
   let journal=readJournal(x=>x&&validSet(x)&&validMethod(x.method)&&
     Number.isInteger(x.start)&&x.start>=1&&x.start<=1e7&&Number.isInteger(x.horizon)&&bounded(x.horizon,1,1000)&&
     Number.isInteger(x.window)&&bounded(x.window,1,10000)&&Number.isSafeInteger(x.created)&&x.created>0&&x.created<8640000000000000);

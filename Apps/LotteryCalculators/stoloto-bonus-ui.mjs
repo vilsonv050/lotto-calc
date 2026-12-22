@@ -49,7 +49,11 @@ async function start(){
   const prefix='fc.bonus.'+key+'.v1.';
   function read(name){
     try{return JSON.parse(localStorage.getItem(prefix+name)??'null');}
-    catch{warn('Не удалось прочитать локальные данные. Проверьте доступность хранилища.');return null;}
+    catch{
+      // A broken preference is independent of the journal and the village plan.
+      if(name!=='theme')warn('Не удалось прочитать локальные данные. Проверьте доступность хранилища.');
+      return null;
+    }
   }
   function save(name,data){
     try{localStorage.setItem(prefix+name,JSON.stringify(data));return true;}
@@ -85,9 +89,10 @@ async function start(){
     }
     window.scrollTo(0,0);
   };
-  if(!game.seasonal)mountJournal($('journal'),{read,save,count:$('entries')});
+  if(!game.seasonal)mountJournal($('journal'),{key:prefix+'journal',count:$('entries')});
   const {mount}=await game.calc();
-  mount($('workspace'),{load:()=>read('draft'),save:data=>save('draft',data)});
+  if(game.seasonal)mount($('workspace'),{key:prefix+'draft'});
+  else mount($('workspace'),{load:()=>read('draft'),save:data=>save('draft',data)});
   document.body.dataset.ready='true';
 }
 start().catch(()=>warn('Не удалось загрузить калькулятор. Откройте игру снова через меню программы.'));

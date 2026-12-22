@@ -12,9 +12,7 @@ const limits=[28,5,10,25,35];
 
 export function quote(tickets,multiplier,draws,price=PRICE){
   if(!Number.isInteger(draws)||draws<1||draws>7)throw new RangeError('Укажите от 1 до 7 тиражей.');
-  const {one}=bingo.quote(tickets,multiplier,1,price);
-  if(!Number.isSafeInteger(one*draws*100))throw new RangeError('Стоимость вне диапазона расчёта.');
-  return {one,cost:one*draws};
+  return bingo.seriesCost(tickets,multiplier,draws,price);
 }
 
 export function typicalColumns(ticket){

@@ -11,7 +11,7 @@ export function mountHunt({variant,gameTitle,code},math) {
   const prizeRule=challenge?'Приз начинается с одного угаданного числа. За 1+0 или 0+1 возвращается цена комбинации.':'Для приза нужны хотя бы два совпадения в одном поле. За 1+1 приза нет.';
   const groupRule=challenge?'Порядок полей важен. В архиве для 1+2 и 2+1 указаны отдельные выплаты.':'Для 1+3 и 3+1 используется одна призовая категория.';
   const jackpot=K+'+'+K;
-  const {read,persist,readJournal}=storage('fc.stoloto.'+variant+'.v1.');
+  const {read,readSets,persist,readJournal}=storage('fc.stoloto.'+variant+'.v1.');
   let currentTitle=gameTitle;
   function setDesign(value) {
     const simple=value==='simple';
@@ -53,7 +53,7 @@ export function mountHunt({variant,gameTitle,code},math) {
   const chanceText=p=>p!=null&&p>0&&p<.0001?(100*p).toLocaleString('ru-RU',{maximumSignificantDigits:4})+'%':percent(p);
   const latest=()=>draws.at(-1);
   const validMethod=m=>typeof m==='string'&&Object.hasOwn(methods,m);
-  let sets=read('sets').filter(validSet).map(normalize).slice(0,100);
+  let sets=readSets(validSet).map(normalize);
   let journal=readJournal(x=>x&&validSet(x)&&validMethod(x.method)&&
     Number.isInteger(x.start)&&x.start>=1&&x.start<=1e7&&Number.isInteger(x.horizon)&&bounded(x.horizon,1,1000)&&
     Number.isInteger(x.window)&&bounded(x.window,1,10000)&&Number.isSafeInteger(x.created)&&x.created>0&&x.created<8640000000000000);

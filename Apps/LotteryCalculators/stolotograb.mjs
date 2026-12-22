@@ -3,7 +3,7 @@ import {$,money,n,percent,pretty,pauses,escapeHtml as esc,table,choice,countText
 import {METHODS,WINDOW,stamp,seriesKey,groupDraws,validPair,sameFormat,analyze,forecast,
   backtest,checkTicket,quote,historical,journalResults} from './stolotograb-math.mjs';
 
-const {read,persist,readJournal}=storage('fc.stoloto.grab.v1.');
+const {readSets,persist,readJournal}=storage('fc.stoloto.grab.v1.');
 const names={frequent:'Частые цифры',rare:'Редкие цифры',overdue:'Длинные паузы'};
 const explanations={
   frequent:'Выше ставим пары с большой суммой частот цифр на своих местах.',
@@ -25,8 +25,8 @@ let tab='stats',tour=1,position=0,digit=0,horizon=3,method='frequent',windowSize
 let query='',page=0,expanded=0,archiveMode='all',sort='number',record=-1;
 let checkId=0,entries=[],quantity=1;
 const validKey=x=>typeof x==='string'&&/^[\d._-]{5,160}$/.test(x);
-let sets=read('sets').filter(x=>x&&validKey(x.key)&&Array.isArray(x.pairs)&&numeric(x.pairs.length,1,4)&&
-  x.pairs.every(v=>v===null||validPair(v))&&x.pairs.some(validPair)&&Number.isSafeInteger(x.drawId)).slice(0,100);
+let sets=readSets(x=>x&&validKey(x.key)&&Array.isArray(x.pairs)&&numeric(x.pairs.length,1,4)&&
+  x.pairs.every(v=>v===null||validPair(v))&&x.pairs.some(validPair)&&Number.isSafeInteger(x.drawId));
 let journal=readJournal(x=>x&&validKey(x.key)&&validPair(x.pair)&&METHODS.includes(x.method)&&
   numeric(x.created,1,8500000000000000)&&numeric(x.window,1,10000)&&numeric(x.tour,1,4)&&numeric(x.horizon,1,100)&&
   typeof x.after==='string'&&/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(x.after),300);

@@ -77,6 +77,11 @@ html[data-theme="light"] #log select, html[data-theme="light"] #log input {color
 }
 #log .il-note strong {color: var(--ink)}
 #log #log-status:empty {display: none}
+#log #log-restore, #log #log-recovery {margin-top: 12px}
+#log #log-recovery {display: flex; flex-wrap: wrap; gap: 10px}
+#log #log-recovery-note {flex-basis: 100%; margin: 0}
+#log #log-restore-confirm {background: var(--accent); color: var(--on-accent)}
+#log #log-form :disabled {opacity: .65; cursor: not-allowed}
 #log #log-status {color: var(--ink); font-weight: 600}
 #log #log-status[data-error="true"], #log [data-sign="loss"] {color: var(--bad)}
 #log [data-sign="gain"] {color: var(--ok)}

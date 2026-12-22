@@ -4,7 +4,7 @@ import { METHODS,LINES,positions,standardTicket,quote,analyze,forecast,backtest,
   validTicket,sampleTicket,outcome,probabilities,ticketProbability } from './stolotoshoe-math.mjs';
 
 const game='stolotoshoe',code='fzp',name='Золотая подкова';
-const {read,persist,readJournal}=storage('fc.stoloto.shoe.v1.');
+const {readSets,persist,readJournal}=storage('fc.stoloto.shoe.v1.');
 const special='Все 15 чисел к 20-му ходу включительно';
 const specialP=probabilities(20).ticket;
 const remaining=d=>d.notPlayed??Array.from({length:45},(_,i)=>i+1).filter(n=>!d.numbers.includes(n));
@@ -19,7 +19,7 @@ const equal=(a,b)=>a.join()===b.join();
 const empty=()=>Array(15).fill(null);
 const rate=p=>p&&p<.001?p.toLocaleString('ru-RU',{style:'percent',maximumSignificantDigits:4}):percent(p);
 const ids=x=>x.start+(x.horizon>1?'–'+(x.start+x.horizon-1):'');
-let sets=read('sets').filter(validTicket).slice(0,100);
+let sets=readSets(validTicket);
 let journal=readJournal(x=>x&&validTicket(x.numbers)&&METHODS.includes(x.method)&&range(x.window,1,10000)&&
   range(x.start,1,1e8)&&range(x.horizon,1,1000)&&range(x.created,1,8640000000000000),300);
 let draws=[],index=new Map(),sample=[],stats,tab='stats',statKey='',cached=null,selected=0,sort='hits',horizon=5;

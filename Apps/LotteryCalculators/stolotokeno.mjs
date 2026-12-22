@@ -3,7 +3,7 @@ import { $,money,n,percent,pretty,chance,pauses,balls,escapeHtml,table,choice,co
 import { PRICE,PARITY,MODES,METHODS,validPick,ticketDigits,quote,analyze,historical,matches,
   prizeCode,hitProbabilities,prizeProbability,forecast,backtest } from './stolotokeno-math.mjs';
 
-const {read,persist,readJournal}=storage('fc.stoloto.keno.v1.');
+const {readSets,persist,readJournal}=storage('fc.stoloto.keno.v1.');
 const modeLabels={numbers:'Числа',parity:'Чётность',column:'Столбец'};
 const methods={frequent:'Частые',rare:'Редкие',overdue:'Длинные паузы'};
 const labels={EVEN:'Больше чётных',ODD:'Больше нечётных',FIFTY_FIFTY:'Поровну'};
@@ -15,7 +15,7 @@ const valid=x=>x&&validPick(x.mode,x.pick);
 const same=(a,b)=>a.mode===b.mode&&String(a.pick)===String(b.pick);
 const bounded=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Math.round(Number(v)||a)));
-let sets=read('sets').filter(valid).slice(0,100);
+let sets=readSets(valid);
 let journal=readJournal(x=>valid(x)&&METHODS.includes(x.method)&&bounded(x.start,1,1e8)&&
   bounded(x.horizon,1,1000)&&bounded(x.window,1,10000)&&bounded(x.created,1,8640000000000000),300);
 let tab='stats',draws=[],index=new Map(),sample=[],stats=null,statKey='',horizon=5,group='numbers',selected=0,position=0,sort='default';

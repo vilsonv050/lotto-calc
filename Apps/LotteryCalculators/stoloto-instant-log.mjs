@@ -1,5 +1,6 @@
 import {checkSpaceBlock} from './stolotospacewalk.mjs';
 import {checkBlock} from './stolotonewyear-block.mjs';
+import {localStore, openProtected} from './stoloto-common.mjs';
 
 // The journal holds only the local purchase date, ticket cost and actual payout.
 const mounts = new WeakMap();
@@ -29,14 +30,25 @@ function totals(entries) {
   return {count:entries.length, cost, paid, net:paid-cost};
 }
 
-// Never overwrite an unreadable journal or silently drop a malformed row.
-function decode(raw) {
-  if (raw === null) return [];
-  const entries = JSON.parse(raw);
-  if (!Array.isArray(entries) || !entries.every(e => e && validDay(e.date) &&
-      rubles(e.price) && e.price > 0 && rubles(e.amount))) throw new TypeError();
-  totals(entries);
-  return entries.map(({date,price,amount}) => ({date,price,amount}));
+// A different issue may have had a different ticket price. Never rewrite
+// such rows at today's price or persist a filtered subset of the journal.
+export function inspectInstantLog(game, entries, today=day()) {
+  if (!Array.isArray(entries)) return {rows:[],error:'Неверный формат журнала.'};
+  const payouts=new Set([0,...game.prizes.map(p=>p.amount)]);
+  const rows=[], reasons=new Set();
+  for (const e of entries) {
+    if (!e || !validDay(e.date) || !rubles(e.price) || !e.price || !rubles(e.amount)) {
+      reasons.add('Некорректная запись.');
+    } else if (e.date>today) {
+      reasons.add('Есть даты позже сегодняшней.');
+    } else if (e.price!==game.price || !payouts.has(e.amount)) {
+      reasons.add('Цена или выплата отличается от таблицы текущего выпуска. Возможно, это билет другого выпуска.');
+    } else rows.push(e);
+  }
+  try { totals(rows); }
+  catch { return {rows:[],error:'Не удалось точно подсчитать суммы журнала.'}; }
+  const error=reasons.size ? 'Не учтено записей: '+(entries.length-rows.length)+'. '+[...reasons].join(' ') : '';
+  return {rows,error};
 }
 
 const layout = `
@@ -49,6 +61,12 @@ const layout = `
     </form>
     <p class="il-note">Цена билета <strong id="log-price"></strong>. Журнал хранится только на этом устройстве.</p>
     <p id="log-status" role="status" aria-live="polite"></p>
+    <button id="log-restore" type="button" hidden></button>
+    <div id="log-recovery" role="group" aria-labelledby="log-recovery-note" hidden>
+      <p id="log-recovery-note"></p>
+      <button id="log-restore-confirm" type="button">Да, восстановить</button>
+      <button id="log-restore-cancel" type="button">Отмена</button>
+    </div>
   </div>
   <div class="il-panel">
     <div class="il-toolbar">
@@ -94,6 +112,7 @@ export function mountLog(root, game) {
   const get = id => root.querySelector('#log-'+id);
   const date=get('date'), amount=get('amount'), filter=get('filter'), period=get('period');
   const summary=get('summary'), rows=get('rows'), status=get('status');
+  const recovery=get('recovery'), restore=get('restore');
   get('price').textContent=money(game.price);
   date.max=date.value=day();
   amount.add(new Option('Выберите результат',''));
@@ -101,7 +120,8 @@ export function mountLog(root, game) {
   for (const n of options) amount.add(new Option(money(n),String(n)));
 
   const pageSize=25;
-  let entries=[], raw=null, limit=pageSize, pending=null;
+  let entries=[], journal, limit=pageSize, pending=null;
+  const validate=entries=>!inspectInstantLog(game,entries).error;
   function notice(text, error=false) {
     status.dataset.error=String(error);
     status.textContent=text;
@@ -119,6 +139,7 @@ export function mountLog(root, game) {
       if(i===3) td.dataset.sign=sign(delta);
     });
     const actions=tr.insertCell();
+    if (journal.error) { actions.textContent='—'; return tr; }
     function action(name,title) {
       const button=document.createElement('button');
       button.type='button';
@@ -135,12 +156,12 @@ export function mountLog(root, game) {
   }
 
   function render() {
-    const all=totals(entries), from=period.value==='all' ? '' : day(Number(period.value)-1);
+    const all=totals(entries), today=day(), from=period.value==='all' ? '' : day(Number(period.value)-1);
     root.dataset.count=String(all.count);
     root.dataset.net=String(all.net);
     const result=filter.value;
     const visible=entries.map((entry,index) => ({entry,index})).filter(({entry:e}) =>
-      e.date>=from && (result==='all' || (result==='paid' && e.amount>0) ||
+      e.date>=from && e.date<=today && (result==='all' || (result==='paid' && e.amount>0) ||
         (result==='profit' && e.amount>e.price) || (result==='zero' && e.amount===0)));
     visible.sort((a,b) => b.entry.date.localeCompare(a.entry.date) || b.index-a.index);
     const stats=totals(visible.map(item => item.entry));
@@ -152,7 +173,8 @@ export function mountLog(root, game) {
     get('net').dataset.sign=sign(stats.net);
     get('return').textContent=stats.cost ? fmt.format(100*stats.paid/stats.cost)+' %' : '—';
     get('empty').hidden=Boolean(stats.count);
-    get('empty').textContent=entries.length ? 'По выбранным условиям билетов нет.' : 'Записей пока нет. Добавьте первый билет вручную или после проверки.';
+    get('empty').textContent=entries.length ? 'По выбранным условиям билетов нет.' :
+      journal.error ? 'Нет проверенных записей для подсчёта.' : 'Записей пока нет. Добавьте первый билет вручную или после проверки.';
     get('table').hidden=!stats.count;
     rows.replaceChildren(...visible.slice(0,limit).map(row));
     get('more').hidden=limit>=stats.count;
@@ -163,30 +185,35 @@ export function mountLog(root, game) {
     root.dispatchEvent(new Event('journalchange'));
   }
   function refresh(initial=false) {
-    try {
-      const current=localStorage.getItem(key);
-      if (current!==raw) {
-        entries=decode(current);
-        raw=current;
-        if (!initial) {
-          notice('Журнал обновлён в другом окне.');
-          changed();
-        }
+    const previous=journal;
+    journal=openProtected(localStore,key,validate);
+    const blocked=Boolean(journal.error);
+    entries=journal.rows;
+    get('add').disabled=date.disabled=amount.disabled=blocked;
+    recovery.hidden=true;
+    restore.hidden=!blocked || journal.backupCount===undefined;
+    if (!restore.hidden) restore.textContent='Восстановить из копии ('+journal.backupCount+')';
+    const updated=!initial && (previous.original!==journal.original || previous.error!==journal.error);
+    if (blocked) {
+      let warning=journal.error;
+      if (typeof journal.original==='string') {
+        try {
+          const view=inspectInstantLog(game,JSON.parse(journal.original));
+          entries=view.rows;
+          if (view.error) warning=view.error+' Запись и удаление заблокированы. Исходные данные сохранены.';
+        } catch { /* The shared storage warning covers broken JSON. */ }
       }
-      return true;
-    } catch {
-      notice('Не удалось прочитать журнал. Данные не изменены. Проверьте доступ к локальному хранилищу.',true);
-      return false;
+      notice(warning,true);
+    } else if (updated) {
+      notice('Журнал обновлён в другом окне.');
     }
+    if (updated) changed();
+    return !blocked;
   }
   function save(next,message,showAll=false) {
-    try {
-      totals(next);
-      const encoded=JSON.stringify(next);
-      localStorage.setItem(key,encoded);
-      raw=encoded;
-    } catch {
-      notice('Сохранить изменения не удалось. Проверьте свободное место и доступ к хранилищу.',true);
+    const error=journal.write(next);
+    if (error) {
+      if (!journal.error || refresh()) notice(error,true);
       return false;
     }
     entries=next;
@@ -199,7 +226,7 @@ export function mountLog(root, game) {
     return true;
   }
   function add(value, when) {
-    if (signal.aborted) return false;
+    if (signal.aborted || !refresh()) return false;
     if (!validDay(when) || when>day()) {
       notice('Укажите существующую дату не позднее сегодняшней.',true);
       return false;
@@ -208,7 +235,6 @@ export function mountLog(root, game) {
       notice('Выберите выплату из списка или вариант «Без приза».',true);
       return false;
     }
-    if (!refresh()) return false;
     return save([...entries,{date:when,price:game.price,amount:value}],'Билет добавлен. Выплата '+money(value)+'.',true);
   }
   function recordBlock(values) {
@@ -221,6 +247,27 @@ export function mountLog(root, game) {
   listen(get('form'),'submit',event => {
     event.preventDefault();
     if (add(amount.value==='' ? null : Number(amount.value),date.value)) amount.value='';
+  });
+  listen(restore,'click',()=>{
+    if (restore.hidden) return;
+    get('recovery-note').textContent='Восстановить журнал из копии? Записей в копии — '+journal.backupCount+
+      '. Исходные данные останутся отдельно. После восстановления калькулятор перезагрузится.';
+    restore.hidden=true;
+    recovery.hidden=false;
+    get('restore-cancel').focus();
+  });
+  function cancelRecovery() {
+    recovery.hidden=true;
+    restore.hidden=false;
+    restore.focus();
+  }
+  listen(get('restore-cancel'),'click',cancelRecovery);
+  listen(recovery,'keydown',e=>{if (e.key==='Escape') cancelRecovery();});
+  listen(get('restore-confirm'),'click',()=>{
+    if (recovery.hidden) return;
+    const error=journal.restore();
+    if (error) {cancelRecovery();notice(error,true);}
+    else window.location.reload();
   });
   listen(date,'focus',() => {date.max=day();});
   for (const field of [filter,period]) listen(field,'change',() => {
@@ -247,7 +294,7 @@ export function mountLog(root, game) {
     if (event.key==='Escape' && pending!==null) rows.querySelector('[data-cancel]')?.click();
   });
   listen(window,'storage',event => {
-    if (event.key===key || event.key===null) refresh();
+    if (event.key===key || event.key===null || (event.key===key+'.backup' && journal.error)) refresh();
   });
   refresh(true);
   render();

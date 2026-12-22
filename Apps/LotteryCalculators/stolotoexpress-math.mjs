@@ -10,11 +10,18 @@ function distinct(t,min,max){
   return Array.isArray(t)&&between(t.length,min,max)&&Array.from(t).every(v=>between(v,1,75))&&new Set(t).size===t.length;
 }
 export const validTicket=t=>distinct(t,24,24);
+// Convert once before multiplying. Decimal prices such as 75.01 can
+// otherwise produce a fractional kopeck from floating-point rounding.
+export function seriesCost(tickets,multiplier,draws,price){
+  requireValue(between(draws,1,7)&&between(tickets,1,100)&&MULTIPLIERS.includes(multiplier)&&Number.isFinite(price)&&price>0,'Проверьте число билетов, множитель и цену.');
+  const kopecks=Math.round(price*100);
+  const one=kopecks*multiplier*tickets, total=one*draws;
+  requireValue(kopecks>0&&kopecks/100===price&&Number.isSafeInteger(total),'Стоимость вне диапазона расчёта.');
+  return {one:one/100,cost:total/100};
+}
 export function quote(tickets,multiplier,draws,price=PRICE){
-  requireValue(between(tickets,1,100)&&MULTIPLIERS.includes(multiplier)&&between(draws,1,5)&&Number.isFinite(price)&&price>0,'Проверьте число билетов, множитель, тиражи и цену.');
-  const one=price*multiplier*tickets;
-  requireValue(Number.isSafeInteger(one*draws*100),'Стоимость вне диапазона расчёта.');
-  return {one,cost:one*draws};
+  requireValue(between(draws,1,5),'Укажите от 1 до 5 тиражей.');
+  return seriesCost(tickets,multiplier,draws,price);
 }
 const cells=seq(25).filter(x=>x!==12);
 export const positions=cells.map(i=>({row:Math.floor(i/5),col:i%5}));

@@ -1,3 +1,5 @@
+import {localStore,openProtected} from './stoloto-common.mjs';
+
 // Store integer hundredths of a bonus so journal totals never drift.
 export function units(value){
   if(typeof value!=='string'||!/^\d{1,7}(?:[.,]\d{1,2})?$/.test(value.trim()))return null;
@@ -19,10 +21,69 @@ export function totals(list){
   return a;
 }
 const fmt=n=>(n/100).toLocaleString('ru-RU',{maximumFractionDigits:2});
-export function mountJournal(root,{read,save,count}){
-  const raw=read('journal');
-  const broken=raw!==null&&(!Array.isArray(raw)||!raw.every(validEntry));
-  let list=!broken&&raw?raw:[];
+export function openBonusJournal(store,key){
+  return openProtected(store,key,list=>Array.isArray(list)&&list.length<=5000&&list.every(validEntry));
+}
+
+// Use an inline confirmation because the calculator host disables browser dialogs.
+export function showJournalWarning(journal,subject='журнал'){
+  if(!journal.error||document.getElementById('journal-warning'))return;
+  const notice=document.createElement('div');
+  notice.id='journal-warning';
+  notice.className='notice warn';
+  notice.setAttribute('role','alert');
+  notice.textContent=journal.error;
+  document.getElementById('storage-warning').after(notice);
+  if(journal.backupCount===undefined)return;
+  const controls=document.createElement('div');
+  controls.className='row';
+  const button=(label,id)=>{
+    const b=document.createElement('button');
+    b.type='button';b.id=id;b.textContent=label;
+    controls.append(b);
+    return b;
+  };
+  const start=button('Восстановить из копии ('+journal.backupCount+')','journal-restore');
+  const question=document.createElement('span');
+  question.textContent='Восстановить '+subject+' из копии? Повреждённые данные останутся отдельно.';
+  controls.append(question);
+  const cancel=button('Отмена','journal-cancel');
+  const confirm=button('Подтвердить восстановление','journal-confirm');
+  const ask=active=>{
+    start.hidden=active;
+    question.hidden=cancel.hidden=confirm.hidden=!active;
+  };
+  ask(false);
+  start.onclick=()=>ask(true);
+  cancel.onclick=()=>ask(false);
+  confirm.onclick=()=>{
+    const error=journal.restore();
+    if(!error){window.location.reload();return;}
+    question.textContent=error;
+  };
+  notice.append(controls);
+}
+
+// A second click after reset must leave the success message intact. An edit
+// starts a new round immediately, even if its amounts match the previous one.
+export function bindEntry(form,submit,afterReset){
+  let saved=false;
+  form.addEventListener('input',()=>{saved=false;});
+  form.addEventListener('change',()=>{saved=false;});
+  form.onsubmit=e=>{
+    e.preventDefault();
+    if(saved&&[...form.querySelectorAll('input')].every(el=>el.value===el.defaultValue))return;
+    if(submit()){
+      form.reset();
+      saved=true;
+      afterReset?.();
+    }
+  };
+}
+
+export function mountJournal(root,{key,count}){
+  const journal=openBonusJournal(localStore,key);
+  let list=journal.rows;
   const $=id=>root.querySelector('#'+id);
   root.innerHTML=`<div class="grid">
    <article class="panel">
@@ -51,7 +112,15 @@ export function mountJournal(root,{read,save,count}){
   let page=0;
   const say=(s,err=false)=>{const el=$('entry-message');el.textContent=s;el.classList.toggle('warn',err);};
   function commit(next,msg){
-    if(broken||!save('journal',next)){say('Не удалось сохранить изменения.',true);return false;}
+    const failure=journal.write(next);
+    if(failure){
+      if(journal.error){
+        showJournalWarning(journal);
+        $('entry-add').disabled=true;
+        for(const button of root.querySelectorAll('#log-items button'))button.disabled=true;
+      }
+      say(failure,true);return false;
+    }
     list=next;say(msg);return true;
   }
   function render(){
@@ -67,7 +136,7 @@ export function mountJournal(root,{read,save,count}){
     $('log-page').textContent=(page+1)+' из '+max;
     $('log-prev').disabled=page===0;$('log-next').disabled=page===max-1;
     const items=$('log-items');items.replaceChildren();
-    if(!list.length)items.textContent=broken?'Записи повреждены. Запись поверх исходных данных отключена.':'Пока нет записей. Добавьте результат первой партии.';
+    if(!list.length)items.textContent=journal.error?'Журнал недоступен. Изменения отключены.':'Пока нет записей. Добавьте результат первой партии.';
     list.slice(page*8,page*8+8).forEach((x,i)=>{
       const line=document.createElement('div');line.className='log-item';
       line.innerHTML='<div class="row"><strong></strong><small></small></div><p></p><div class="row"><span></span><div><button hidden>Отмена</button> <button>Удалить</button></div></div>';
@@ -76,6 +145,7 @@ export function mountJournal(root,{read,save,count}){
       line.querySelector('p').textContent=x.note;
       line.querySelector('span').textContent='−'+fmt(x.cost)+' / +'+fmt(x.reward)+' · Итог '+fmt(x.reward-x.cost);
       const [cancel,remove]=line.querySelectorAll('button');
+      remove.disabled=Boolean(journal.error);
       cancel.onclick=()=>{cancel.hidden=true;remove.textContent='Удалить';};
       remove.onclick=()=>{
         if(cancel.hidden){cancel.hidden=false;remove.textContent='Подтвердить';return;}
@@ -91,13 +161,13 @@ export function mountJournal(root,{read,save,count}){
     $('entry-info').textContent=puzzle?'Внесите уже зачисленные бонусы за собранный пазл. Баллы и фрагменты отдельно не прибавляются.':'Введите фактические суммы, в том числе нулевые. Моделирование в журнал не попадает.';
   };
   kind.onchange=describe;
-  $('entry-add').disabled=broken;
-  form.onsubmit=e=>{
-    e.preventDefault();
+  $('entry-add').disabled=Boolean(journal.error);
+  showJournalWarning(journal);
+  bindEntry(form,()=>{
     const x={kind:kind.value,cost:kind.value==='puzzle'?0:units(cost.value),reward:units(reward.value),note:note.value.trim(),time:Date.now()};
     if(!validEntry(x)){say('Введите суммы от 0 до 9 999 999,99 с точностью до сотых. Награда за пазл должна быть больше нуля.',true);return;}
     if(list.length>=5000){say('Журнал заполнен. Удалите ненужные записи.',true);return;}
-    if(commit([x,...list],'Запись сохранена.')){form.reset();describe();page=0;render();}
-  };
+    return commit([x,...list],'Запись сохранена.');
+  },()=>{describe();page=0;render();});
   describe();render();
 }

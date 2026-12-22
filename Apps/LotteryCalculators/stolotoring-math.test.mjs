@@ -480,3 +480,17 @@ test('Без подглядывания. Все 85 целей №51–135 по �
     }
   }
 });
+
+test('Цена с копейками сохраняется за билет, тираж и всю серию',()=>{
+  for(const [n,price,sum] of [[1,75.01,75.01],[7,10.01,70.07],[3,99.99,299.97]]){
+    assert.deepEqual(quote(n,1,1,price),{one:sum,cost:sum});
+  }
+  for(const k of [1,7,29,101,1001,7501,9999,10105]){
+    for(const m of MULTIPLIERS)for(const n of [1,7,100])for(const d of [1,7]){
+      assert.deepEqual(quote(n,m,d,k/100),{one:k*m*n/100,cost:k*m*n*d/100});
+    }
+  }
+  for(const price of [0,0.001,75.013,-1,Infinity,NaN,Number.MAX_SAFE_INTEGER]){
+    assert.throws(()=>quote(1,1,1,price));
+  }
+});

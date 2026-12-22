@@ -16,6 +16,7 @@
       lovi_moment   stolotomoment*, архив stoloto-lovi_moment, тесты *StolotoMoment*
       4x20alfa      stolotoalfa*, архив stoloto-4x20alfa, тесты *StolotoAlfa*
       5x36lite      stolotolite*, архив stoloto-5x36lite, тесты *StolotoLite*
+      stoloto-safety   защита наборов и журналов Столото, расчёт стоимости двух игр
       stoloto-journal  общий журнал прогнозов тиражных игр, сводка КЕНО и тесты
       village       stolotobonusvillage*, сезонная Новогодняя деревня
       bonus-next    Поиск сокровищ, Карнавал сладостей и Заряд удачи
@@ -108,7 +109,7 @@
 param(
     [Alias('RepoRoot', 'Repository')]
     [string] $RepositoryRoot,
-    [ValidateSet('stoloto-journal','village','bonus-next','treasure','carnival','charge','bonus-trio','mines','barrels','plinko','design-trio','instant-sixth','instant-fifth','instant-fourth','instant-third','instant-next','instant-trio','brand-trio','special-trio','bingo-trio','alpha-trio','ticket-trio','hunt-trio','plus-trio','sport-trio','stoloto-trio','rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','fzp','spec','zabavaloto','draiver-udachi','4x20alfa2','5x36lite2','ice','lemons','symbols','golf','newyear','sevens','bowling','postcard','luckday','tear','colors','threelemons','gto','goldseekers','spacewalk','pattern','fivebyten','maynine','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')]
+    [ValidateSet('stoloto-safety','stoloto-journal','village','bonus-next','treasure','carnival','charge','bonus-trio','mines','barrels','plinko','design-trio','instant-sixth','instant-fifth','instant-fourth','instant-third','instant-next','instant-trio','brand-trio','special-trio','bingo-trio','alpha-trio','ticket-trio','hunt-trio','plus-trio','sport-trio','stoloto-trio','rapido-start','rapido-drive','rapido-ultra','rapido-pro','6x45','4x20','4x20mini','7x49new','6x45plus','5x36plus','5x2','oxota','oxota-vyzov','keno2','fzp','spec','zabavaloto','draiver-udachi','4x20alfa2','5x36lite2','ice','lemons','symbols','golf','newyear','sevens','bowling','postcard','luckday','tear','colors','threelemons','gto','goldseekers','spacewalk','pattern','fivebyten','maynine','goldenring','ruslotto','gzhl','lovi_moment','4x20alfa','5x36lite','ostatki-sladki','udachanasdachu','rocketbingo','stoloto-top3','stoloto-all','top12','trilogy','big8','great8','super8','bank8','fortune')]
     [string] $Calculator,
     [switch] $BaseOnly
 )
@@ -578,33 +579,57 @@ try {
                 if ($owners -notcontains $member) { $blocked += "Для совместного выпуска нет изменений игры $member." }
             }
         }
-        if ($Calculator -eq 'stoloto-journal') {
-            # Один общий выпуск затрагивает 31 окно. Обычные маски игр здесь
-            # захватили бы также математику, архивы и другие файлы приложения.
-            $journalCore = @('Apps/LotteryCalculators/stoloto-common.mjs','Apps/LotteryCalculators/stolotokeno.mjs')
-            foreach ($required in $journalCore) {
-                if ($paths -cnotcontains $required) { $blocked += "Для выпуска журналов нет изменений $required." }
-            }
-            $journalFiles = $journalCore + @(
-                $versionFile, $contextFile, 'Apps/FortuneCollector/README.md',
-                'Apps/FortuneCollector/LotteryCalculatorWindow.cs','Apps/FortuneCollector/StolotoTop3Archive.cs',
-                'Apps/FortuneCollector/tests/StolotoTop3ArchiveTests.cs',
-                'Apps/FortuneCollector/tests/Test-ReleaseBase.ps1','Apps/FortuneCollector/tests/Test-ReleaseBase.Tests.ps1',
-                'Apps/LotteryCalculators/stoloto-common.test.mjs'
-            )
-            $journalFiles += @(
+        $restricted = $Calculator -in @('stoloto-journal','stoloto-safety')
+        if ($restricted) {
+            # 31 окно с прогнозами использует 20 модулей. Широкие маски игр
+            # захватили бы математику и архивы за пределами общего исправления.
+            $drawUi = @(
                 'stoloto-alpha-ui','stoloto-four-ui','stoloto-hunt-ui','stoloto-loto-ui',
                 'stoloto-plus-ui','stoloto-rapido-ui','stoloto-ticket-ui',
                 'stoloto3','stolotoall','stolotobigsport','stolotodrive','stolotoexpress','stolotograb',
-                'stolotomoment','stolotorapido','stolotoring','stolotoseven','stolotoshoe','stolotosix'
+                'stolotokeno','stolotomoment','stolotorapido','stolotoring','stolotoseven','stolotoshoe','stolotosix'
             ) | ForEach-Object { "Apps/LotteryCalculators/$_.mjs" }
+            $approvedFiles = @(
+                $versionFile, $contextFile, 'Apps/FortuneCollector/README.md',
+                'Apps/FortuneCollector/tests/Test-ReleaseBase.ps1','Apps/FortuneCollector/tests/Test-ReleaseBase.Tests.ps1',
+                'Apps/LotteryCalculators/stoloto-common.test.mjs'
+            )
+            if ($Calculator -eq 'stoloto-journal') {
+                $scope = 'журналов'
+                $requiredFiles = @('Apps/LotteryCalculators/stoloto-common.mjs','Apps/LotteryCalculators/stolotokeno.mjs')
+                $approvedFiles += $drawUi + @(
+                    'Apps/LotteryCalculators/stoloto-common.mjs',
+                    'Apps/FortuneCollector/LotteryCalculatorWindow.cs','Apps/FortuneCollector/StolotoTop3Archive.cs',
+                    'Apps/FortuneCollector/tests/StolotoTop3ArchiveTests.cs'
+                )
+            } else {
+                $scope = 'stoloto-safety'
+                $requiredFiles = $drawUi + @(
+                    'Apps/LotteryCalculators/stoloto-common.mjs',
+                    'Apps/LotteryCalculators/stolotoexpress-math.mjs','Apps/LotteryCalculators/stolotoring-math.mjs',
+                    'Apps/LotteryCalculators/stoloto-instant-log.mjs','Apps/LotteryCalculators/stoloto-bonus-log.mjs',
+                    'Apps/LotteryCalculators/stoloto-bonus-ui.mjs','Apps/LotteryCalculators/stolotobonusvillage.mjs'
+                )
+                $approvedFiles += $requiredFiles + @(
+                    'Apps/LotteryCalculators/stolotoexpress-math.test.mjs','Apps/LotteryCalculators/stolotoring-math.test.mjs',
+                    'Apps/LotteryCalculators/stoloto-instant-log.css','Apps/LotteryCalculators/stoloto-instant-log.test.mjs',
+                    'Apps/LotteryCalculators/stoloto-bonus-log.test.mjs','Apps/LotteryCalculators/stolotobonusvillage.test.mjs'
+                )
+            }
+            foreach ($required in $requiredFiles) {
+                if ($paths -cnotcontains $required) { $blocked += "Для выпуска $scope нет изменений $required." }
+            }
         }
         $warnedCommon = $false
         foreach ($path in $paths) {
             $owner = Get-PathOwner $path
-            if ($Calculator -eq 'stoloto-journal' -and $owner -ne 'manifest') {
-                if ($journalFiles -cnotcontains $path) {
-                    $blocked += "Вне состава выпуска журналов Столото — $path"
+            if ($restricted -and $owner -ne 'manifest') {
+                if ($approvedFiles -cnotcontains $path) {
+                    $blocked += "Вне состава выпуска $scope Столото — $path"
+                    continue
+                }
+                if ($Calculator -eq 'stoloto-safety' -and -not (Test-Path -LiteralPath (Join-Path $root $path) -PathType Leaf)) {
+                    $blocked += "Выпуск stoloto-safety не должен удалять $path."
                     continue
                 }
                 $owner = 'common'

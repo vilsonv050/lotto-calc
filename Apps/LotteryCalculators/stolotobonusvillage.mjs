@@ -1,3 +1,6 @@
+import {localStore,openProtected} from './stoloto-common.mjs';
+import {bindEntry,showJournalWarning} from './stoloto-bonus-log.mjs';
+
 // «Новогодняя деревня», сезон 2026–2027. Игровые монеты учитываются отдельно от бонусов.
 const target=25;
 const maxCoins=999999999;
@@ -129,7 +132,7 @@ const analysis=`
     <p class="muted" id="v-note">После улучшения в игре нажмите «Записать расход». Стоимость попадёт в журнал, а строка исчезнет из плана.</p>
   </article>
 </div>`;
-const journal=`
+const journalTemplate=`
 <div class="grid" id="v-journal-grid">
   <article class="panel">
     <h2>Движение монет</h2>
@@ -178,21 +181,30 @@ function confirmAction(parent,label,action){
     }else action();
   });
 }
-export function mount(root,{load,save}){
+// The journal and the plan form one snapshot. Moving a purchase between
+// them must never write only one of the two changes.
+export function openVillage(store,key){
+  const empty={rank:0,opening:0,daily:'',plans:[],entries:[]};
+  return openProtected(store,key,data=>{
+    try{calculate(data);return true;}catch{return false;}
+  },{empty,size:data=>data.entries.length,label:'Журнал деревни'});
+}
+
+export function mount(root,{key}){
   const css=document.createElement('style');
   css.textContent=style;
   document.head.append(css);
   root.innerHTML=analysis;
-  $('journal').innerHTML=journal;
+  $('journal').innerHTML=journalTemplate;
   document.querySelector('#help h3+p').textContent='Впишите в «Монет в начале» остаток до первой операции. В журнале учитывайте только фактические изменения. Если расход уже перенесён из плана, повторно вносить его не нужно. Удаление записи пересчитывает баланс. Чтобы вернуть улучшение в план, добавьте его вручную.';
 
-  const initial={rank:0,opening:0,daily:'',plans:[],entries:[]};
-  let state=load()??initial,page=0,locked=!$('storage-warning').hidden;
-  try{calculate(state);}catch{state=initial;locked=true;}
-  if(locked){
-    $('storage-warning').hidden=false;
-    $('storage-warning').textContent='Локальные данные недоступны или повреждены. Изменения отключены, исходная запись сохранена.';
-    for(const input of document.querySelectorAll('main input,main form button'))input.disabled=true;
+  const journal=openVillage(localStore,key);
+  let state=journal.rows,page=0;
+  function protect(){
+    if(!journal.error)return;
+    showJournalWarning(journal,'журнал и план деревни');
+    for(const input of document.querySelectorAll('#workspace input,#v-plan button,#v-plans button,#entry input,#entry button,#log-items button'))
+      input.disabled=true;
   }
 
   const fields=['rank','opening','daily'];
@@ -237,10 +249,11 @@ export function mount(root,{load,save}){
   // План, остаток и операции сохраняются одной записью. При отказе хранилища состояние не меняется.
   function commit(next,status,success=''){
     const error=text=>{message(status,text,true);$(status).hidden=false;return false;};
-    if(locked)return error('Запись отключена. Проверьте локальные данные.');
+    if(journal.error)return error(journal.error);
     if(status!=='v-status'&&!settings())return error('Исправьте поля на вкладке «Анализ».');
     try{calculate(next);}catch(e){return error(e.message);}
-    if(!save(next))return error('Не удалось сохранить изменения на этом компьютере.');
+    const failure=journal.write(next);
+    if(failure){protect();return error(failure);}
     state=next;
     page=0;
     message(status,success);
@@ -327,6 +340,7 @@ export function mount(root,{load,save}){
     $('v-start').textContent='Начальный остаток · '+fmt(integer(state.opening))+' мон.'+(t.balance<0?' Проверьте суммы операций.':'');
     renderPlans(t);
     renderJournal();
+    protect();
   }
   $('v-to-log').onclick=()=>$('tab-journal').click();
   $('log-prev').onclick=()=>{page--;renderJournal();};
@@ -340,14 +354,13 @@ export function mount(root,{load,save}){
       $('v-name').focus();
     }
   };
-  $('entry').onsubmit=e=>{
-    e.preventDefault();
+  bindEntry($('entry'),()=>{
     const entry={time:Date.now(),note:$('entry-note').value.trim()};
     try{
       entry.cost=integer($('entry-cost').value);
       entry.reward=integer($('entry-reward').value);
     }catch(err){message('v-entry-status',err.message,true);return;}
-    if(commit({...state,entries:[entry,...state.entries]},'v-entry-status','Запись сохранена.'))e.target.reset();
-  };
+    return commit({...state,entries:[entry,...state.entries]},'v-entry-status','Запись сохранена.');
+  });
   render();
 }

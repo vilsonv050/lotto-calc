@@ -7,7 +7,7 @@ import * as math from './stolotobigsport-math.mjs';
   const {analyze,forecast,backtest,systemTicket,normalize,LABELS,matches,categoryCount,
     isPrize,drawPayout,PRIZE_P,JACKPOT_P,PRIZE_13,PRIZE_15,PRICE,CATEGORIES,TOTAL,HIT_WAYS}=math;
   const size=key=>key==='second'?2:5;
-  const {read,persist,readJournal}=storage('fc.stoloto.'+variant+'.v1.');
+  const {readSets,persist,readJournal}=storage('fc.stoloto.'+variant+'.v1.');
   const mainField=Array.from({length:50},(_,i)=>i+1),extraField=mainField.slice(0,10);
   const methods={frequent:'Частые числа',rare:'Редкие числа',overdue:'Длинные паузы'};
   const descriptions={
@@ -30,7 +30,7 @@ import * as math from './stolotobigsport-math.mjs';
   const chanceText=p=>p!=null&&p>0&&p<.0001?(100*p).toLocaleString('ru-RU',{maximumSignificantDigits:4})+'%':percent(p);
   const latest=()=>draws.at(-1);
   const validMethod=m=>typeof m==='string'&&Object.hasOwn(methods,m);
-  let sets=read('sets').filter(validSet).map(normalize).slice(0,100);
+  let sets=readSets(validSet).map(normalize);
   let journal=readJournal(x=>x&&validSet(x)&&validMethod(x.method)&&
     Number.isInteger(x.start)&&x.start>=1&&x.start<=1e7&&Number.isInteger(x.horizon)&&bounded(x.horizon,1,1000)&&
     Number.isInteger(x.window)&&bounded(x.window,1,10000)&&Number.isSafeInteger(x.created)&&x.created>0&&x.created<8640000000000000);

@@ -3,7 +3,7 @@ import { $,money,n,percent,pretty,chance,pauses,escapeHtml,table,choice,countTex
 import { PRICE,MULTIPLIERS,METHODS,LINES,positions,quote,analyze,forecast,backtest,historical,
   validTicket,sampleTicket,outcome,lineProbability,frameProbability } from './stolotoexpress-math.mjs';
 
-const {read,persist,readJournal}=storage('fc.stoloto.express.v1.');
+const {readSets,persist,readJournal}=storage('fc.stoloto.express.v1.');
 const titles={frequent:'Частые',rare:'Редкие',overdue:'Длинные паузы'};
 const opts=a=>a.map(v=>[v,v]);
 const range=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
@@ -15,7 +15,7 @@ const ids=x=>x.start+(x.horizon>1?'–'+(x.start+x.horizon-1):'');
 const limits=d=>d.rounds?d.rounds.slice(1).join(' · '):'Нет границ туров';
 const format=d=>d.numbers.length+'/'+(d.rounds?.join('/')||'');
 const finalPrice=()=>draws.at(-1)?.price??PRICE;
-let sets=read('sets').filter(validTicket).slice(0,100);
+let sets=readSets(validTicket);
 let journal=readJournal(x=>x&&validTicket(x.numbers)&&METHODS.includes(x.method)&&range(x.window,1,10000)&&
   range(x.start,1,1e8)&&range(x.horizon,1,1000)&&range(x.created,1,8640000000000000),300);
 let draws=[],index=new Map(),sample=[],stats,tab='stats',statKey='',cached=null,selected=0,sort='hits',horizon=5;

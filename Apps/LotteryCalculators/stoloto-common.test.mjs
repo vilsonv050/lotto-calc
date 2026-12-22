@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {openJournal,verifiedArchive,kenoStatus,bindHorizon} from './stoloto-common.mjs';
+import {openProtected,openSets,openJournal,verifiedArchive,kenoStatus,bindHorizon} from './stoloto-common.mjs';
 
 const key='test.journal';
 const backup=key+'.backup';
@@ -147,4 +147,61 @@ test('КЕНО separates missed draws, late records and future draws',()=>{
   assert.equal(kenoStatus(3,5,1,0),'Исключено 1 · Ожидание 1');
   assert.equal(kenoStatus(0,1,0,1),'Пропусков 1');
   assert.equal(kenoStatus(5,5,0,0),'Готово');
+});
+
+const setsKey='game.sets';
+const validSet=v=>typeof v==='string'&&/^\d{3}$/.test(v);
+test('saved sets reject null, truncation, invalid rows and over-limit documents without dropping entries',()=>{
+  for(const raw of ['null','{}','[','["007",null]','["007","7"]',JSON.stringify(Array(101).fill('123'))]){
+    const store=memory();
+    store.setItem(setsKey,raw);
+    const doc=openSets(store,setsKey,validSet);
+    assert.match(doc.error,/наборов/);
+    assert.ok(doc.write([]));
+    assert.ok(doc.write(['123']));
+    assert.equal(store.getItem(setsKey),raw);
+    assert.equal(doc.backupCount,undefined);
+  }
+});
+test('set backups preserve leading zeroes and never change the journal',()=>{
+  const store=memory(raw);
+  const doc=openSets(store,setsKey,validSet);
+  assert.equal(doc.write(['007']),'');
+  assert.equal(doc.write(['123','007']),'');
+  assert.equal(doc.write(['001','bad']).length>0,true);
+  assert.deepEqual(JSON.parse(store.getItem(setsKey)),['123','007']);
+  assert.equal(store.getItem(setsKey+'.backup'),'["007"]');
+  store.setItem(setsKey,'[');
+  const broken=openSets(store,setsKey,validSet);
+  assert.equal(broken.backupCount,1);
+  assert.equal(broken.restore(),'');
+  assert.equal(store.getItem(setsKey),'["007"]');
+  assert.equal(store.getItem(key),raw);
+  assert.ok([...store.items].some(([k,v])=>k.startsWith(setsKey+'.damaged.')&&v==='['));
+});
+test('previously loaded set list cannot overwrite a change made elsewhere',()=>{
+  const store=memory();
+  const a=openSets(store,setsKey,validSet),b=openSets(store,setsKey,validSet);
+  assert.equal(a.write(['007']),'');
+  assert.match(b.write(['123']),/другом окне/);
+  assert.equal(store.getItem(setsKey),'["007"]');
+  store.setItem(setsKey,'invalid');
+  const broken=openSets(store,setsKey,validSet);
+  store.setItem(setsKey+'.backup','["987"]');
+  assert.ok(broken.restore());
+  assert.equal(store.getItem(setsKey),'invalid');
+});
+test('objects with nested logs reject null and preserve original contents on failed recovery',()=>{
+  const store=memory('null');
+  const previous='{"entries":[1],"rank":2}';
+  store.setItem(backup,previous);
+  const open=target=>openProtected(target,key,v=>Array.isArray(v.entries)&&v.rank>0,
+    {empty:{entries:[],rank:1},size:v=>v.entries.length});
+  const broken=open({...store,setItem:()=>{throw new Error('storage full');}});
+  assert.equal(broken.backupCount,1);
+  assert.ok(broken.restore());
+  assert.equal(store.getItem(key),'null');
+  assert.equal(store.getItem(backup),previous);
+  assert.equal(open(store).restore(),'');
+  assert.equal(open(store).rows.rank,2);
 });

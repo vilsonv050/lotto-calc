@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {calculate} from './stolotobonusvillage.mjs';
+import {calculate,openVillage} from './stolotobonusvillage.mjs';
 
 const MAX=999999999;
 const plan=(cost,name='Мастерская')=>({cost,name});
@@ -131,4 +131,38 @@ test('Новогодняя деревня · неверная структура
   for(const name of ['', ' \t ', 'ю'.repeat(61),null,17])reject({plans:[plan(1,name)]});
   for(const note of ['я'.repeat(121),{},null])reject({entries:[entry(1,0,note)]});
   for(const time of [-1,0.5,Infinity,NaN,null])reject({entries:[{...entry(1,0),time}]});
+});
+
+test('Новогодняя деревня · план, журнал и баланс восстанавливаются вместе',()=>{
+  const initial=state({opening:75,daily:3,rank:24,entries:[entry(5,10)],plans:[plan(40)]});
+  const bytes=JSON.stringify(initial);
+  const values=new Map([['draft',bytes]]);
+  const store={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+  const active=openVillage(store,'draft'),stale=openVillage(store,'draft');
+  assert.deepEqual(active.rows,initial);
+  const updated={...initial,entries:[entry(40,0),...initial.entries],plans:[]};
+  assert.equal(active.write(updated),'');
+  assert.ok(stale.write({...initial,rank:25}));
+  assert.equal(calculate(openVillage(store,'draft').rows).balance,40);
+  assert.equal(values.get('draft.backup'),bytes);
+  values.set('draft','null');
+  const broken=openVillage(store,'draft');
+  assert.ok(broken.error);
+  assert.ok(broken.write(updated));
+  assert.equal(values.get('draft'),'null');
+  assert.equal(broken.backupCount,1);
+  assert.equal(broken.restore(),'');
+  const recovered=openVillage(store,'draft');
+  assert.deepEqual(recovered.rows,initial);
+  assert.equal(calculate(recovered.rows).balance,80);
+});
+
+test('Новогодняя деревня · отказ записи не расходует монеты и не удаляет дом',()=>{
+  const original=state({opening:25,plans:[plan(20)]});
+  const raw=JSON.stringify(original);
+  const store={getItem:k=>k==='draft'?raw:null,setItem:()=>{throw Error('quota');}};
+  const model=openVillage(store,'draft');
+  assert.ok(model.write({...original,plans:[],entries:[entry(20,0)]}));
+  assert.deepEqual(model.rows,original);
+  assert.equal(calculate(model.rows).balance,25);
 });
