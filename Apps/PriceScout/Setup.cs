@@ -91,38 +91,65 @@ namespace PriceScout {
   }
   static async Task Download(ReleaseFeed.Asset a,string file,Action<string,int> progress){
    using(var h=new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false})
-   using(var c=new HttpClient(h)){
-    c.Timeout=TimeSpan.FromMinutes(4);
+   using(var c=new HttpClient(h))
+   using(var output=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None,131072)){
+    c.Timeout=TimeSpan.FromMinutes(15);
     c.DefaultRequestHeaders.UserAgent.ParseAdd("PriceScout-Windows/1.0");
     var uri=new Uri(a.url);
-    for(int n=0;n<5;n++){
+    var timer=Stopwatch.StartNew();
+    int redirects=0,failures=0,last=-1;
+    byte[] buffer=new byte[131072];
+    while(output.Position<a.size){
+     if(timer.Elapsed>TimeSpan.FromMinutes(30))throw new IOException("Время скачивания истекло.");
      if(uri.Scheme!="https"||!uri.IsDefaultPort||uri.UserInfo!=""||
        !(uri.Host=="github.com"||uri.Host=="release-assets.githubusercontent.com"||uri.Host=="objects.githubusercontent.com"))
        throw new InvalidDataException("Недопустимый адрес обновления.");
-     using(var response=await c.GetAsync(uri,HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false)){
+     bool retry=false;
+     try{
+     long start=output.Position,end=Math.Min(a.size-1,start+8L*1024*1024-1);
+     using(var request=new HttpRequestMessage(HttpMethod.Get,uri)){
+     request.Headers.Range=new System.Net.Http.Headers.RangeHeaderValue(start,end);
+     using(var response=await c.SendAsync(request,HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false)){
       if((int)response.StatusCode>=300&&(int)response.StatusCode<400&&response.Headers.Location!=null){
+       if(++redirects>5)throw new InvalidDataException("Слишком много перенаправлений.");
        uri=new Uri(uri,response.Headers.Location);continue;
       }
       response.EnsureSuccessStatusCode();
-      if(response.Content.Headers.ContentLength.HasValue&&response.Content.Headers.ContentLength.Value!=a.size)throw new InvalidDataException("Размер пакета не совпадает.");
-      using(var source=await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
-      using(var output=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None,131072)){
-       var buffer=new byte[131072];long total=0;int last=-1;
+      if(response.StatusCode==HttpStatusCode.PartialContent){
+       var range=response.Content.Headers.ContentRange;
+       if(range==null||range.Unit!="bytes"||range.From!=start||range.To!=end||range.Length!=a.size)
+        throw new InvalidDataException("Сервер вернул другую часть файла.");
+      }else if(response.StatusCode==HttpStatusCode.OK){
+       // A server may ignore Range. A full response must replace any partial bytes.
+       start=0;end=a.size-1;output.SetLength(0);output.Position=0;
+      }else throw new InvalidDataException("Неожиданный ответ сервера.");
+      if(response.Content.Headers.ContentLength.HasValue&&response.Content.Headers.ContentLength.Value!=end-start+1)
+       throw new InvalidDataException("Размер пакета не совпадает.");
+      using(var source=await response.Content.ReadAsStreamAsync().ConfigureAwait(false)){
        if(source.CanTimeout)source.ReadTimeout=90000;
-       for(;;){
+       while(output.Position<=end){
         int read=source.Read(buffer,0,buffer.Length);
-        if(read==0)break;
-        if((total+=read)>a.size)throw new InvalidDataException();
+        if(read==0)throw new EndOfStreamException("Загрузка прервана.");
+        if(output.Position+read>end+1)throw new InvalidDataException("Лишние данные пакета.");
         output.Write(buffer,0,read);
+        long total=output.Position;
         int pc=(int)(total*59/a.size);
         if(pc!=last){last=pc;progress("Загрузка PriceScout  ·  "+(total/1048576)+" из "+((a.size+1048575)/1048576)+" МБ",pc);}
        }
-       if(total!=a.size)throw new InvalidDataException("Загрузка прервана.");
+       Log("DOWNLOAD "+output.Position+"/"+a.size);
       }
-      return;
      }
+     }
+     }catch(InvalidDataException){throw;}
+     catch(Exception ex){
+      if(!(ex is IOException||ex is HttpRequestException||ex is WebException||ex is TaskCanceledException)||++failures>3)throw;
+      Log("RESUME "+output.Position+" "+ex.GetType().Name);
+      progress("Продолжаем загрузку  ·  попытка "+failures+" из 3",Math.Max(0,last));
+      uri=new Uri(a.url);redirects=0;
+      retry=true;
+     }
+     if(retry)await Task.Delay(1000*failures).ConfigureAwait(false);
     }
-    throw new IOException("Не удалось получить пакет.");
    }
   }
   static bool Running(bool activate){
