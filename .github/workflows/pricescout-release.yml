@@ -1,0 +1,66 @@
+name: PriceScout Windows installer
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: 'ID of the PriceScout draft containing PriceScout-update.zip'
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: pricescout-windows
+  cancel-in-progress: false
+jobs:
+  setup:
+    if: github.repository == 'vilsonv050/lotto-calc' && github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: Apps/PriceScout
+      - name: Download pinned update package
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_NUMBER: ${{ inputs.release_id }}
+        run: |
+          $ErrorActionPreference='Stop'
+          if ($env:DRAFT_NUMBER -notmatch '^[0-9]+$') { throw 'Invalid release ID' }
+          $version=(Get-Content Apps/PriceScout/VERSION -Raw).Trim()
+          $tag="pricescout-v$version"
+          $release=gh api "repos/$env:GITHUB_REPOSITORY/releases/$env:DRAFT_NUMBER" | ConvertFrom-Json
+          if (!$release.draft -or $release.tag_name -ne $tag) { throw 'Expected a matching draft' }
+          $items=@($release.assets | Where-Object name -eq 'PriceScout-update.zip')
+          if ($items.Count -ne 1) { throw 'Expected one application package' }
+          Invoke-WebRequest -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/assets/$($items[0].id)" -Headers @{Authorization="Bearer $env:GH_TOKEN";Accept='application/octet-stream'} -OutFile PriceScout-update.zip
+          if ((Get-FileHash PriceScout-update.zip).Hash -ne (Get-Content Apps/PriceScout/PACKAGE.sha256 -Raw).Trim()) { throw 'Wrong SHA-256' }
+      - name: Build and check the installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $version=(Get-Content Apps/PriceScout/VERSION -Raw).Trim()
+          $z=[IO.Compression.ZipFile]::OpenRead((Resolve-Path 'PriceScout-update.zip'))
+          try {
+            foreach($file in @('PriceScout.exe','web/index.html','MCP/catalog_worker.py','MCP/python/python.exe')){
+              if (!$z.GetEntry("PriceScout-$version/$file")) { throw "Missing $file" }
+            }
+            foreach ($file in $z.Entries) {
+              if (!$file.FullName.StartsWith("PriceScout-$version/") -or $file.FullName -match '(?i)(^|/)(\.\.|\.env|qa-sessions|UserData|Browser)(/|$)|\.(dpapi|log)$') { throw 'Disallowed entry' }
+            }
+          } finally { $z.Dispose() }
+          & ./Apps/PriceScout/BuildSetup.ps1 -Package PriceScout-update.zip -Output Setup.exe
+          Get-FileHash Setup.exe, PriceScout-update.zip
+      - name: Attach installer to the draft only
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_NUMBER: ${{ inputs.release_id }}
+        run: |
+          $tag='pricescout-v'+(Get-Content Apps/PriceScout/VERSION -Raw).Trim()
+          $release=gh api "repos/$env:GITHUB_REPOSITORY/releases/$env:DRAFT_NUMBER" | ConvertFrom-Json
+          if (!$release.draft -or $release.tag_name -ne $tag) { throw 'Release state changed' }
+          gh release upload $tag Setup.exe --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE) { throw 'Asset upload failed' }
