@@ -8,6 +8,14 @@
       "commit": "d5304f3f77c86c09041a7f346e7958ae89f73ab7",
       "path": "Scripts/DrawArchives/fortune/Setup.exe",
       "sha256": "C8659977F692E75E5EB0892516FD42C87FD31E399A579869E581BCC7F40B29DE"
+    },
+    {
+      "name": "PriceScout",
+      "version": "0.9.8",
+      "platform": "Windows x64",
+      "commit": "604ce4e524cc2adc99bbdebf62194e94b3f9a74d",
+      "path": "Apps/PriceScout/Setup.exe",
+      "sha256": "965D0E8AC71566F2BDE401BD003843931480437DAFD12E0057583E97B876F12C"
     }
   ]
 }

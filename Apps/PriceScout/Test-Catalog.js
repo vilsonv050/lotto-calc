@@ -1,7 +1,7 @@
 'use strict';
 
-// Run from any directory with Node.js. The DOM and transport are local stand-ins.
-// Both the catalog entries and the functions that render them come from this checkout.
+// Run with Node.js 18+. Add --live to fetch the public catalog on both refreshes.
+// The first opening always simulates the list from before PriceScout was added.
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const { readFileSync } = require('node:fs');
@@ -38,28 +38,59 @@ function loaderCode() {
         assert.ok(start >= 0 && end > start, 'Missing loader function ' + name);
         return lines.slice(start, end + 1).join('\n');
     });
-    return [...constants, ...functions].join('\n');
+    // These helpers share a single minified line with other loader code.
+    const start = source.indexOf('function githubError(');
+    const end = source.indexOf('function repoApiUrl(', start);
+    assert.ok(start >= 0 && end > start, 'Missing GitHub request helpers');
+    return [...constants, source.slice(start, end), ...functions].join('\n');
 }
 
 async function main() {
     const catalog = JSON.parse(read('Apps/catalog.json'));
+    const previous = { ...catalog, apps: catalog.apps.filter(app => app.name !== 'PriceScout') };
+    const live = process.argv.includes('--live');
     const version = read('Apps/PriceScout/VERSION').trim();
     const hash = createHash('sha256').update(readFileSync(resolve(root, setup))).digest('hex');
-    const requests = [];
+    let requests = 0;
     const context = {
         document: { createElement: element, createDocumentFragment: () => element('fragment') },
-        githubJson: async url => { requests.push(url); return catalog; }
+        fetch: async (url, options) => {
+            const request = new URL(url);
+            request.search = ''; // Allow a cache-busting query supplied by the loader.
+            assert.equal(request.href, base + 'main/Apps/catalog.json');
+            assert.equal(options.cache, 'no-store');
+            assert.equal(options.credentials, 'omit');
+            if (++requests === 1) return { ok: true, json: async () => previous };
+            if (!live) return { ok: true, json: async () => catalog };
+            return fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(20000) });
+        }
     };
     vm.runInNewContext(loaderCode(), context, { filename: 'Loader/loader.js', timeout: 1000 });
     const tab = context.createApplicationsTab();
     const [heading, refresh, status, list] = tab.element.children[0].children;
     assert.equal(heading.textContent, 'Приложения');
     assert.equal(refresh.textContent, 'Обновить список');
-    await refresh.onclick();
-    assert.deepEqual(requests, [base + 'main/Apps/catalog.json']);
-    assert.equal(status.textContent, '', 'NLOTO rejected the catalog: ' + status.textContent);
-    assert.equal(list.children.length, catalog.apps.length);
+    tab.show();
+    await new Promise(setImmediate); // show() starts the initial load without returning its promise.
+    assert.equal(status.textContent, '', status.textContent);
+    assert.equal(requests, 1);
+    assert.deepEqual(list.children.map(row => row.children[0].textContent),
+        previous.apps.map(app => app.name + ' ' + app.version));
+    tab.show();
+    assert.equal(requests, 1, 'Expected the already opened tab to retain the old list');
+    for (let click = 1; click <= 2; click++) {
+        assert.equal(refresh.disabled, false);
+        await refresh.onclick();
+        assert.equal(status.textContent, '', 'NLOTO rejected the catalog: ' + status.textContent);
+        assert.equal(requests, 1 + click, 'Each refresh must reload the catalog');
+        assert.equal(list.children.length, catalog.apps.length);
+        checkRows(list, catalog, version, hash, click === 2);
+        console.log('PASS', live ? 'live' : 'local', refresh.textContent, click, 'no duplicates');
+    }
+    console.log('PASS PriceScout Setup.exe SHA-256', hash);
+}
 
+function checkRows(list, catalog, version, hash, printLinks) {
     for (const name of ['FortuneCollector', 'PriceScout']) {
         const entries = catalog.apps.filter(app => app.name === name);
         assert.equal(entries.length, 1, 'Expected exactly one entry for ' + name);
@@ -80,9 +111,8 @@ async function main() {
         assert.equal(link.download, app.path.split('/').pop());
         assert.equal(link.href, base + app.commit + '/' + app.path);
         assert.equal(link.title, 'SHA-256: ' + app.sha256);
-        console.log('PASS', title, link.href);
+        if (printLinks) console.log('PASS', title, link.href);
     }
-    console.log('PASS PriceScout Setup.exe SHA-256', hash);
 }
 
 main().catch(error => {
