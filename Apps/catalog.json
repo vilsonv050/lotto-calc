@@ -13,9 +13,9 @@
       "name": "PriceScout",
       "version": "0.9.8",
       "platform": "Windows x64",
-      "commit": "5744ac89f030dfc5f62c932219e05cc083693ccc",
+      "commit": "91a8d6e22ac7b09f0605e2bafe017b5349dc4412",
       "path": "Apps/PriceScout/Setup.exe",
-      "sha256": "5333CC7775B8CF726B61477665E46F9F596C4D62D03F6C9A114288A63D8276D8"
+      "sha256": "8216E3A4441A01B9FAE9C2BC0B6FE69545B19EDF8BD08D3E2F4EBAC65439B409"
     }
   ]
 }

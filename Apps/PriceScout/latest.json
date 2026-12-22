@@ -2,8 +2,8 @@
   "version": "0.9.8",
   "setup": {
     "url": "https://github.com/vilsonv050/lotto-calc/releases/download/pricescout-v0.9.8/Setup.exe",
-    "size": 78848,
-    "sha256": "5333CC7775B8CF726B61477665E46F9F596C4D62D03F6C9A114288A63D8276D8"
+    "size": 80896,
+    "sha256": "8216E3A4441A01B9FAE9C2BC0B6FE69545B19EDF8BD08D3E2F4EBAC65439B409"
   },
   "update": {
     "url": "https://github.com/vilsonv050/lotto-calc/releases/download/pricescout-v0.9.8/PriceScout-update.zip",
