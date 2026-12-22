@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import { units,validEntry,totals,openBonusJournal,bindEntry } from './stoloto-bonus-log.mjs';
 const item={kind:'round',time:Date.now(),cost:units('0,10'),reward:units('0.2'),note:''};
 
@@ -8,6 +9,18 @@ test('Бонусы · суммы с точностью до сотых',()=>{
   assert.equal(units('0,1'),10);
   assert.equal(units('9999999.99'),999999999);
   assert.equal(units('0'),0);
+});
+test('Бонусы · поля передают валидатору полное число до конца вставки',()=>{
+  // maxlength truncates the value before the input or submit handler sees it.
+  for(const name of ['stoloto-bonus-log','stolotobonuscharge','stolotobonusplinko','stolotobonustreasure']){
+    const markup=readFileSync(new URL('./'+name+'.mjs',import.meta.url),'utf8');
+    const fields=markup.match(/<input\b[^>]*inputmode="(?:numeric|decimal)"[^>]*>/gi);
+    assert.ok(fields?.length,name);
+    for(const tag of fields)assert.doesNotMatch(tag,/\bmaxlength\b/i,name);
+  }
+  assert.equal(units(' 1234567,89'),123456789);
+  assert.equal(units('1234567,899'),null);
+  assert.equal(units('9999999.990'),null);
 });
 test('Бонусы · награды за пазлы не увеличивают количество партий',()=>{
   const puzzle={...item,kind:'puzzle',cost:0,reward:300};

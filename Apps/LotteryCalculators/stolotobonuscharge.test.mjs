@@ -1,6 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {scenario,series} from './stolotobonuscharge.mjs';
+import {scenario,series,parseCount} from './stolotobonuscharge.mjs';
+
+test('Заряд удачи · количество партий проверяется по всей строке',()=>{
+  assert.equal(parseCount(' 01000 '),1000);
+  assert.equal(parseCount('000003'),3);
+  assert.equal(parseCount('0'),0);
+  for(const bad of [null,'',' ','10000','00001001','1000x','1e3','1.5','-1'])assert.equal(parseCount(bad),null);
+  const input={count:parseCount('01000'),fee:500,paid:3,prize:1200};
+  assert.equal(scenario(input).net,-496400);
+  assert.equal(scenario({...input,paid:parseCount('10000')}),null);
+});
 
 const round=(cost,reward)=>({kind:'round',cost,reward,time:123,note:''});
 

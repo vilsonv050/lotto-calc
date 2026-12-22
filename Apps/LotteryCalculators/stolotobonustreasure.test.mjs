@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {analyzeMap,drawChances,exampleMap} from './stolotobonustreasure.mjs';
+import {analyzeMap,drawChances,exampleMap,parseCount} from './stolotobonustreasure.mjs';
+
+test('Поиск сокровищ · длинные числа передаются в расчёт целиком',()=>{
+  const board={rows:5,cols:5,cells:Array(25).fill('closed'),steps:1};
+  for(const good of ['00005',' 00005 ','5'])assert.equal(analyzeMap({...board,total:parseCount(good)}).next,.2);
+  for(const bad of ['00251','00005.1','00005x','-1','2e1']){
+    assert.equal(analyzeMap({...board,total:parseCount(bad)}).status,'invalid');
+  }
+});
 
 const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-13,actual+' vs '+expected);
 

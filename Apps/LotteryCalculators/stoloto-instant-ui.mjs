@@ -205,11 +205,7 @@ function start() {
   const showCount=()=>{$('log-count').textContent=fmt(journal.count());};
   $('log').addEventListener('journalchange',showCount);
   showCount();
-  mountCheck($('check'),game,amount=>{
-    const ok=journal.record(amount);
-    if(!ok)notice('Не удалось сохранить результат. Проверьте сообщение в журнале.');
-    return ok;
-  });
+  mountCheck($('check'),game,journal,()=>notice('Не удалось сохранить результат. Проверьте сообщение в журнале.'));
   if(game.key==='spacewalk')mountSpaceBlock($('check'),game,journal);
   if(game.key==='newyear')mountBlock($('check'),game,journal);
   document.body.dataset.ready='yes';

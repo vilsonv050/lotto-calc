@@ -171,6 +171,31 @@ try {
     }
     foreach ($f in $review) { Remove-Item -LiteralPath (Join-Path $client $f) }
 
+    $fixes = @(
+        'stoloto-common','stoloto-common.test','stoloto-loto-ui','stolotoexpress','stolotoring','stolotoshoe',
+        'stoloto-instant-log','stoloto-instant-log.test','stoloto-instant-check','stoloto-instant-ui',
+        'stolotonewyear-block','stolotospacewalk',
+        'stoloto-bonus-log','stoloto-bonus-log.test','stolotobonuscharge','stolotobonuscharge.test',
+        'stolotobonusplinko','stolotobonusplinko.test','stolotobonustreasure','stolotobonustreasure.test'
+    ) | ForEach-Object { "Apps/LotteryCalculators/$_.mjs" }
+    foreach ($f in $fixes) { Set-FixtureFile $client $f 'fixes' }
+    Assert-Guard 'Шесть исправлений Столото и тесты' 0 'для stoloto-fixes пройдена' 'stoloto-fixes'
+    foreach ($name in @('stoloto-common','stoloto-loto-ui','stoloto-instant-log','stolotonewyear-block',
+            'stolotospacewalk','stoloto-bonus-log','stolotobonusplinko.test','stolotobonustreasure')) {
+        $f = "Apps/LotteryCalculators/$name.mjs"
+        Remove-Item -LiteralPath (Join-Path $client $f)
+        Assert-Guard "Пропущено исправление $name" 1 "Для выпуска stoloto-fixes нет изменений $f." 'stoloto-fixes'
+        Set-FixtureFile $client $f 'fixes'
+    }
+    foreach ($other in @('Apps/LotteryCalculators/stolotoexpress-math.mjs','Apps/LotteryCalculators/stolotobonusvillage.mjs',
+            'Apps/LotteryCalculators/stoloto-instant-draft.mjs','Apps/LotteryCalculators/eights.mjs',
+            'Apps/FortuneCollector/ProgramUpdates.cs','Scripts/DrawArchives/stoloto-keno2/archive.txt')) {
+        Set-FixtureFile $client $other 'foreign'
+        Assert-Guard "Шесть исправлений не включают $other" 1 "Вне состава выпуска stoloto-fixes Столото — $other" 'stoloto-fixes'
+        Remove-Item -LiteralPath (Join-Path $client $other)
+    }
+    foreach ($f in $fixes) { Remove-Item -LiteralPath (Join-Path $client $f) }
+
     $driveFiles = @('Apps/LotteryCalculators/stolotodrive.mjs','Scripts/DrawArchives/stoloto-rapido-drive/archive.txt',
         'Apps/FortuneCollector/tests/Test-StolotoDriveArchive.ps1')
     foreach ($f in $driveFiles) { Set-FixtureFile $client $f 'drive' }

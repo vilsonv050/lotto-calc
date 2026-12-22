@@ -106,8 +106,8 @@ export function mountJournal(root,{key,count}){
    <form class="panel entry" id="entry" novalidate>
      <h2>Новая запись</h2>
      <label>Событие<select id="entry-kind"><option value="round">Партия</option><option value="puzzle">Награда за пазл</option></select></label>
-     <label id="entry-price">Списано бонусов<input id="entry-cost" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="0"></label>
-     <label>Получено бонусов<input id="entry-reward" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="0"></label>
+     <label id="entry-price">Списано бонусов<input id="entry-cost" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+     <label>Получено бонусов<input id="entry-reward" inputmode="decimal" autocomplete="off" placeholder="0"></label>
      <label>Заметка<input id="entry-note" maxlength="120" autocomplete="off" placeholder="Необязательно"></label>
      <button class="primary" id="entry-add">Добавить в журнал</button>
      <p class="entry-message" id="entry-message" role="status"></p>

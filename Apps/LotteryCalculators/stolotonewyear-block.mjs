@@ -1,3 +1,5 @@
+import {bindBlockActions} from './stoloto-instant-check.mjs';
+
 const positions = ['Сверху слева', 'Сверху справа', 'Снизу слева', 'Снизу справа'];
 const money = n => n.toLocaleString('ru-RU') + ' ₽';
 
@@ -54,44 +56,16 @@ export function mountBlock(root, game, journal) {
   root.append(panel);
   const fields = [...panel.querySelectorAll('select')];
   const find = id => panel.querySelector('#block-'+id);
-  const add = find('add'), reset = find('reset'), result = find('result'), message = find('message');
   const amounts = game.prizes.map(p => p.amount).sort((a,b) => a-b);
-  let saved = false;
-  function values() {
-    return fields.map(field => field.value === '' ? null : Number(field.value));
-  }
-  function render() {
-    const input = values(), state = checkBlock(game,input);
-    const ready = state.status === 'ready';
-    result.dataset.status = saved ? 'saved' : state.status;
-    result.querySelector('.ny-totals').hidden = !ready;
-    find('paid').textContent = ready ? money(state.paid) : '';
-    find('net').textContent = ready ? (state.net>0?'+':'')+money(state.net) : '';
-    find('net').dataset.sign = ready ? Math.sign(state.net) : '';
-    message.textContent = saved ? 'Четыре билета добавлены в журнал.' : state.message || 'Каждый билет будет записан отдельно.';
-    add.disabled = !ready || saved;
-    reset.disabled = input.every(v => v === null);
-    reset.textContent = saved ? 'Новый блок' : 'Очистить';
-    for (const field of fields) field.disabled = saved;
-  }
   for (const field of fields) {
     field.add(new Option('Результат',''));
     field.add(new Option('Без приза · 0 ₽','0'));
     for (const n of amounts) field.add(new Option(money(n),String(n)));
-    field.addEventListener('change',render);
   }
-  add.addEventListener('click',() => {
-    if (saved || add.disabled) return;
-    add.disabled = true;
-    saved = journal.recordBlock(values());
-    render();
-    if (!saved) message.textContent = 'Блок не сохранён. Проверьте сообщение в журнале.';
+  bindBlockActions(panel, journal, input => checkBlock(game,input), (state,ready) => {
+    find('result').querySelector('.ny-totals').hidden = !ready;
+    find('paid').textContent = ready ? money(state.paid) : '';
+    find('net').textContent = ready ? (state.net>0?'+':'')+money(state.net) : '';
+    find('net').dataset.sign = ready ? Math.sign(state.net) : '';
   });
-  reset.addEventListener('click',() => {
-    for (const field of fields) field.value = '';
-    saved = false;
-    render();
-    fields[0].focus();
-  });
-  render();
 }

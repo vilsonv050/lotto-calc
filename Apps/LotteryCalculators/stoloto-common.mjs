@@ -272,16 +272,36 @@ export function storage(storagePrefix) {
   return {read,persist,readJournal,readSets};
 }
 
+const horizonBindings=new WeakMap();
+function readHorizon(field) {
+  const value=field.valueAsNumber;
+  return field.validity.valid&&Number.isSafeInteger(value)&&value>0?value:null;
+}
+
 // The toolbar survives render(). Apply valid edits while typing so blur
 // never replaces the button under the pointer between mousedown and click.
 export function bindHorizon(current,apply) {
   const field=$('horizon');
+  const binding={current,edits:0};
+  horizonBindings.set(field,binding);
   const update=()=>{
-    const value=field.valueAsNumber;
-    if(field.validity.valid&&Number.isInteger(value)&&value!==current())apply(value);
+    binding.edits++;
+    const value=readHorizon(field);
+    if(value!==null&&value!==current())apply(value);
   };
   field.addEventListener('input',update);
   field.addEventListener('change',update);
+}
+
+// Invalid edits leave the last calculation visible. Even editing back to
+// the original value while waiting for the archive requires a new click.
+export function captureHorizon() {
+  const field=$('horizon'), binding=horizonBindings.get(field);
+  const value=readHorizon(field);
+  if(value===null||binding?.current()!==value)return null;
+  const edits=binding.edits;
+  return ()=>$('horizon')===field&&binding.edits===edits&&
+    readHorizon(field)===value&&binding.current()===value;
 }
 
 export function verifiedArchive(data,requestedAt,now,targetIsNext=true) {
@@ -290,11 +310,13 @@ export function verifiedArchive(data,requestedAt,now,targetIsNext=true) {
     (!targetIsNext||data.nextDrawAt===undefined||Date.parse(data.nextDrawAt)>now);
 }
 
-export function kenoStatus(tested,horizon,late,missing) {
+export function journalStatus(tested,horizon,late,missing) {
   if(tested===horizon)return 'Готово';
   const waiting=horizon-tested-late-missing;
   return [late&&'Исключено '+late,missing&&'Пропусков '+missing,waiting&&'Ожидание '+waiting].filter(Boolean).join(' · ');
 }
+
+export {journalStatus as kenoStatus};
 
 export function startArchive(game,onSnapshot) {
   let draws=[], running=false, followup=false, latestCheck=null;
@@ -309,7 +331,7 @@ export function startArchive(game,onSnapshot) {
   function archiveStatus() {
     $('archive-status').textContent=latestCheck?`Архив проверен ${formatClock(latestCheck)} МСК`:'Архив из установщика';
   }
-  async function loadArchive(post=false,save=null,targetIsNext=true) {
+  async function loadArchive(post=false,save=null,targetIsNext=true,horizonUnchanged=null) {
     if(running){followup=true;return;}
     const button=save&&$('save-prediction');
     if(save&&(!button||button.disabled))return;
@@ -348,7 +370,7 @@ export function startArchive(game,onSnapshot) {
           const started=targetIsNext&&Date.parse(data.nextDrawAt)<=Date.now();
           message(started?'Прогноз не сохранён. Тираж уже начался. Дождитесь публикации результатов.':
             'Прогноз не сохранён. Не удалось подтвердить актуальность архива. Повторите проверку позже.',true);
-        }else if(changed||followup||button!==$('save-prediction')||!rangeMatchesSelection()){
+        }else if(changed||followup||button!==$('save-prediction')||!horizonUnchanged()||!rangeMatchesSelection()){
           message('Прогноз не сохранён. Архив или параметры изменились. Проверьте расчёт и нажмите кнопку записи ещё раз.',true);
         }else approved=true;
       }else if(post)message(data.added?`Загружено ${countText(data.added)}.`:'');
@@ -383,14 +405,15 @@ export function startArchive(game,onSnapshot) {
       message('Проверьте границы периода и дождитесь пересчёта. Прогноз не сохранён.',true);
       return;
     }
-    const field=$('horizon');
-    if(!field.validity.valid||!Number.isInteger(field.valueAsNumber)){
+    const horizonUnchanged=captureHorizon();
+    if(!horizonUnchanged){
+      const field=$('horizon');
       message('Укажите целое число тиражей от 1 до '+field.max+'. Прогноз не сохранён.',true);
       field.focus();
       return;
     }
     if(running){message('Идёт проверка архива. Дождитесь её завершения.',true);return;}
-    return loadArchive(true,save,targetIsNext);
+    return loadArchive(true,save,targetIsNext,horizonUnchanged);
   };
 }
 

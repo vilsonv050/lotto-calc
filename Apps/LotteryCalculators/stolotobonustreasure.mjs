@@ -59,7 +59,7 @@ export function analyzeMap(board){
 
 const number=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
 const pct=(p,certain=false)=>!certain&&p>0.9999?'>99,99 %':!certain&&p<0.0001?'<0,01 %':number.format(100*p)+' %';
-const parse=el=>/^\d+$/.test(el.value)?Number(el.value):NaN;
+export const parseCount=text=>typeof text==='string'&&/^\d+$/.test(text.trim())?Number(text):NaN;
 const validDraft=b=>shape(b)&&(b.total===null||check(b.total,0,400))&&check(b.steps,1,400);
 
 export function mount(root,api){
@@ -132,7 +132,7 @@ export function mount(root,api){
     <aside class="panel">
       <h2>Следующие открытия</h2>
       <div class="treasure-count">
-        <label>Всего целей на карте<input id="treasure-total" type="text" inputmode="numeric" maxlength="4" placeholder="Неизвестно" aria-describedby="treasure-tip"></label>
+        <label>Всего целей на карте<input id="treasure-total" type="text" inputmode="numeric" placeholder="Неизвестно" aria-describedby="treasure-tip"></label>
         <span class="sub" id="treasure-tip">Укажите число вместе с найденными целями. Если оно неизвестно, оставьте поле пустым.</span>
         <label>Сколько мест открыть<input id="treasure-steps" type="number" min="1" max="400" inputmode="numeric"></label>
       </div>
@@ -159,8 +159,8 @@ export function mount(root,api){
     for(const b of $('tools').children)b.setAttribute('aria-pressed',String(b.dataset.treasureValue===brush));
   }
   function renderNumbers(){
-    const total=$('total').value.trim()===''?null:parse($('total'));
-    const steps=parse($('steps'));
+    const total=$('total').value.trim()===''?null:parseCount($('total').value);
+    const steps=parseCount($('steps').value);
     const result=analyzeMap({...board,total,steps}), ok=result.status==='ok';
     const status=$('status');
     status.dataset.status=result.status;
@@ -253,7 +253,7 @@ export function mount(root,api){
   };
   $('config').onsubmit=e=>{
     e.preventDefault();
-    const rows=parse($('rows')),cols=parse($('cols'));
+    const rows=parseCount($('rows').value),cols=parseCount($('cols').value);
     if(!check(rows,1,20)||!check(cols,1,20)){
       $('size-error').hidden=false;
       $('size-error').textContent='Укажите от 1 до 20 строк и столбцов. Размер карты не изменён.';
@@ -267,7 +267,7 @@ export function mount(root,api){
     let recorded=false;
     input.onblur=()=>{recorded=false;};
     input.oninput=()=>{
-      const value=key==='total'&&input.value.trim()===''?null:parse(input);
+      const value=key==='total'&&input.value.trim()===''?null:parseCount(input.value);
       if(!recorded){remember();recorded=true;}
       if(value===null||check(value,key==='total'?0:1,400)){
         board={...board,[key]:value};

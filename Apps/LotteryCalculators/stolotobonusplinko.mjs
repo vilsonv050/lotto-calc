@@ -15,13 +15,16 @@ export function parseValue(text){
 export function evaluate(probs,multipliers,cost){
   if(probs.length!==multipliers.length||!Number.isFinite(cost)||cost<0||
     !multipliers.every(x=>Number.isFinite(x)&&x>=0))return null;
-  let mean=0,above=0,below=0;
+  let mean=0,above=0,below=0,mass=0,delta=0;
   for(const [i,m] of multipliers.entries()){
+    mass+=probs[i];
     mean+=m*probs[i];
+    delta+=(m-1)*probs[i];
     if(m>1)above+=probs[i];
     if(m<1)below+=probs[i];
   }
-  return {mean,above,below,net:cost*(mean-1)};
+  if(!(mass>0))return null;
+  return {mean:mean/mass,above:above/mass,below:below/mass,net:cost?cost*(delta/mass):0};
 }
 export function simulate(n,p,trials,random=Math.random){
   distribution(n,p);
@@ -34,13 +37,21 @@ export function simulate(n,p,trials,random=Math.random){
   }
   return counts;
 }
-const fmt=(x,k=2)=>x.toLocaleString('ru-RU',{maximumFractionDigits:k});
-const percent=x=>x>0&&x<0.000001?'<0,0001%':x<1&&x>0.999999?'>99,9999%':fmt(100*x,4)+'%';
+const fmt=(x,k=2)=>x.toLocaleString('ru-RU',{maximumFractionDigits:k,signDisplay:'negative'});
+const percent=(x,certain=x===1)=>certain?'100%':x>0&&x<0.000001?'<0,0001%':x>0.999999?'>99,9999%':fmt(100*x,4)+'%';
+// A very rare alternative may not change a rounded probability sum.
+export function outcomeRates(probs,multipliers,ev){
+  const reachable=multipliers.filter((_,i)=>probs[i]>0);
+  return {
+    above:percent(ev.above,reachable.every(m=>m>1)),
+    below:percent(ev.below,reachable.every(m=>m<1))
+  };
+}
 const trialCounts=[100,1000,10000,100000];
 
 export function restoreDraft(draft){
   const saved=typeof draft==='object'&&draft?draft:{};
-  const validText=(v,fallback)=>typeof v==='string'&&v.length<=11?v:fallback;
+  const validText=(v,fallback)=>typeof v==='string'?v:fallback;
   const rates={};
   for(let n=1;n<=16;n++)rates[n]=Array.from({length:n+1},(_,i)=>validText(saved.rates?.[n]?.[i],''));
   return {
@@ -77,8 +88,8 @@ export function mount(root,api){
       <p class="sub">Задайте параметры модели. Номера ячеек идут слева направо. По высоте столбцов можно сравнить шансы попадания.</p>
       <div class="row pl-config">
         <label>Рядов<select id="pl-rows">${Array.from({length:16},(_,i)=>'<option>'+(i+1)+'</option>').join('')}</select></label>
-        <label>Вправо, %<input id="pl-right" type="text" inputmode="decimal" maxlength="8"></label>
-        <label>Бонусов за попытку<input id="pl-cost" type="text" inputmode="decimal" placeholder="Необязательно" maxlength="11"></label>
+        <label>Вправо, %<input id="pl-right" type="text" inputmode="decimal"></label>
+        <label>Бонусов за попытку<input id="pl-cost" type="text" inputmode="decimal" placeholder="Необязательно"></label>
       </div>
       <div class="pl-legend"><span>Теория</span><span id="pl-legend" hidden>Моделирование</span></div>
       <div class="pl-graph" id="pl-graph" aria-hidden="true"></div>
@@ -108,7 +119,7 @@ export function mount(root,api){
   let sample=null;
   const n=()=>Number($('rows').value);
   function table(){
-    $('bins').innerHTML=rates[n()].map((_,i)=>`<tr><td>${i+1}</td><td>—</td><td>—</td><td><input aria-label="Коэффициент ячейки ${i+1}" inputmode="decimal" data-bin="${i}" maxlength="11" placeholder="—"></td></tr>`).join('');
+    $('bins').innerHTML=rates[n()].map((_,i)=>`<tr><td>${i+1}</td><td>—</td><td>—</td><td><input aria-label="Коэффициент ячейки ${i+1}" inputmode="decimal" data-bin="${i}" placeholder="—"></td></tr>`).join('');
     root.querySelectorAll('[data-bin]').forEach((el,i)=>{el.value=rates[n()][i];});
   }
   function render(){
@@ -136,8 +147,9 @@ export function mount(root,api){
     let text=`<span class="muted">Наибольшая вероятность</span><strong class="metric">${percent(peak)}</strong>
       <p>${winners.length>1?'У каждой из ячеек':'Ячейка'} № ${winners.join(' и ')}</p>`;
     if(ev){
+      const ratesText=outcomeRates(probs,mult,ev);
       text+=`<p>Средний множитель <b>×${fmt(ev.mean,4)}</b></p>
-      <p>Выше ×1 · ${percent(ev.above)}<br>Ниже ×1 · ${percent(ev.below)}</p>`;
+      <p>Выше ×1 · ${ratesText.above}<br>Ниже ×1 · ${ratesText.below}</p>`;
       if(cost!==null&&cost>0)text+=`<p>Среднее начисление за попытку <b>${fmt(ev.mean*cost,4)}</b> бонусов<br>С учётом списания <b id="pl-net">${fmt(ev.net,4)}</b></p>`;
     }else text+='<p class="sub">Пустые коэффициенты не считаются нулевыми.</p>';
     if(root.querySelector('[aria-invalid=true]'))text+='<p class="warn">Проверьте выделенные значения. Допустимы числа от 0 до 999 999,9999.</p>';

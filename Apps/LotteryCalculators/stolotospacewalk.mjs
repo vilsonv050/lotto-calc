@@ -1,3 +1,5 @@
+import {bindBlockActions} from './stoloto-instant-check.mjs';
+
 // Карточка «Столото» от 21.12.2026 • https://www.stoloto.ru/ml • zvezdnaya_ekspedosiya
 export default {
   key: "spacewalk",
@@ -55,40 +57,15 @@ export function mountSpaceBlock(root, game, journal) {
   root.append(panel);
   const fields=[...panel.querySelectorAll('select')];
   const find=name=>panel.querySelector('#block-'+name);
-  const values=()=>fields.map(f=>f.value===''?null:Number(f.value));
-  let saved=false;
-  function render(){
-    const input=values(), state=checkSpaceBlock(game,input);
-    const ready=state.status==='ready';
-    find('result').dataset.status=saved?'saved':state.status;
-    panel.querySelector('.ic-block-totals').hidden=!ready;
-    find('paid').textContent=ready?money(state.paid):'';
-    find('net').textContent=ready?(state.net>0?'+':'')+money(state.net):'';
-    find('net').className=state.net<0?'negative':state.net>0?'positive':'';
-    find('message').textContent=saved?'Три билета добавлены в журнал.':state.message||'Каждый билет будет записан отдельно.';
-    find('add').disabled=saved||!ready;
-    find('reset').disabled=input.every(v=>v===null);
-    find('reset').textContent=saved?'Новый блок':'Очистить';
-    for(const field of fields)field.disabled=saved;
-  }
   for(const f of fields){
     f.add(new Option('Результат',''));
     f.add(new Option('Без приза · 0 ₽','0'));
     for(const {amount} of game.prizes)f.add(new Option(money(amount),String(amount)));
-    f.addEventListener('change',render);
   }
-  find('add').addEventListener('click',()=>{
-    if(saved||find('add').disabled)return;
-    find('add').disabled=true;
-    saved=journal.recordBlock(values());
-    render();
-    if(!saved)find('message').textContent='Ошибка записи. Проверьте сообщение в журнале.';
+  bindBlockActions(panel,journal,input=>checkSpaceBlock(game,input),(state,ready)=>{
+    panel.querySelector('.ic-block-totals').hidden=!ready;
+    find('paid').textContent=ready?money(state.paid):'';
+    find('net').textContent=ready?(state.net>0?'+':'')+money(state.net):'';
+    find('net').className=state.net<0?'negative':state.net>0?'positive':'';
   });
-  find('reset').addEventListener('click',()=>{
-    for(const f of fields)f.value='';
-    saved=false;
-    render();
-    fields[0].focus();
-  });
-  render();
 }

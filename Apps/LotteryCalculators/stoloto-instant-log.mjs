@@ -2,7 +2,7 @@ import {checkSpaceBlock} from './stolotospacewalk.mjs';
 import {checkBlock} from './stolotonewyear-block.mjs';
 import {localStore, openProtected} from './stoloto-common.mjs';
 
-// The journal holds only the local purchase date, ticket cost and actual payout.
+// Checked tickets also carry a local random reference, never a ticket code.
 const mounts = new WeakMap();
 const fmt = new Intl.NumberFormat('ru-RU', {maximumFractionDigits:2});
 const money = value => fmt.format(value) + ' ₽';
@@ -63,6 +63,27 @@ export function bindInstantDate(field, signal) {
     field.max=today;
     return true;
   };
+}
+
+// Distinguish equal payouts, including several zeroes in a single block.
+// Existing and manually entered rows need no migration or reference.
+export function missingTickets(entries, tickets) {
+  const ids=new Set(entries.map(row=>row.ticketId));
+  return tickets.filter(row=>!ids.has(row.ticketId));
+}
+
+export function bindManualTicket(form, amount, submit, signal) {
+  let saved=false;
+  const edit=()=>{saved=false;};
+  form.addEventListener('input',edit,{signal});
+  form.addEventListener('change',edit,{signal});
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    // A second click after a successful save must leave the receipt visible.
+    if (saved && !amount.value) return;
+    saved=submit(amount.value==='' ? null : Number(amount.value));
+    if (saved) amount.value='';
+  },{signal});
 }
 
 const layout = `
@@ -252,18 +273,22 @@ export function mountLog(root, game) {
       notice('Выберите выплату из списка или вариант «Без приза».',true);
       return false;
     }
-    return save([...entries,{date:when,price:game.price,amount:value}],'Билет добавлен. Выплата '+money(value)+'.',true);
+    const ticket={date:when,price:game.price,amount:value};
+    if (!fromForm) ticket.ticketId=crypto.randomUUID();
+    if (!save([...entries,ticket],'Билет добавлен. Выплата '+money(value)+'.',true)) return false;
+    return fromForm ? true : [ticket];
   }
-  function recordBlock(values) {
+  function recordBlock(values, previous) {
     const validate = game.key === 'spacewalk' ? checkSpaceBlock : checkBlock;
     if (signal.aborted || validate(game,values).status !== 'ready' || !refresh()) return false;
-    const tickets=values.map(amount => ({date:today,price:game.price,amount}));
-    return save([...entries,...tickets],game.key === 'spacewalk' ? 'В журнал добавлены три билета из блока.' : 'В журнал добавлены четыре билета из блока.',true);
+    const tickets=previous || values.map(amount => ({date:today,price:game.price,amount,ticketId:crypto.randomUUID()}));
+    const pending=previous ? missingTickets(entries,tickets) : tickets;
+    if (!pending.length) return tickets;
+    const message=previous ? 'Удалённые билеты из блока восстановлены.' :
+      game.key === 'spacewalk' ? 'В журнал добавлены три билета из блока.' : 'В журнал добавлены четыре билета из блока.';
+    return save([...entries,...pending],message,true) ? tickets : false;
   }
-  listen(get('form'),'submit',event => {
-    event.preventDefault();
-    if (add(amount.value==='' ? null : Number(amount.value),true)) amount.value='';
-  });
+  bindManualTicket(get('form'),amount,value=>add(value,true),signal);
   listen(restore,'click',()=>{
     checkDay();
     if (restore.hidden) return;
@@ -335,5 +360,10 @@ export function mountLog(root, game) {
   refresh(true);
   render();
   watchClock();
-  return {record:value => add(value), recordBlock, count:() => entries.length};
+  return {
+    record:value=>add(value), recordBlock, count:()=>entries.length,
+    onChange:handler=>listen(root,'journalchange',handler),
+    // A locked journal may expose only part of the original snapshot.
+    missing:tickets=>journal.error ? 0 : missingTickets(entries,tickets).length
+  };
 }

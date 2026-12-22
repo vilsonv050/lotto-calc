@@ -1,5 +1,5 @@
 import { $,money,n,percent,pretty,chance,pauses,escapeHtml,table,choice,countText,metrics,
-  message,formatClock,horizons,storage,bindHorizon,startArchive,initRange,filterDraws } from './stoloto-common.mjs';
+  message,formatClock,horizons,storage,bindHorizon,startArchive,initRange,filterDraws,journalStatus } from './stoloto-common.mjs';
 import { METHODS,LINES,positions,column,quote,analyze,forecast,backtest,historical,
   validTicket,sampleTicket,outcome,probabilities,ticketProbability } from './stoloto-loto-math.mjs';
 
@@ -175,12 +175,13 @@ function hitText(r){
 function logView(){
   const rows=journal.map((x,i)=>{
     const show=expanded===x;
-    let tested=0,hits=0,skipped=0,details='';
+    let tested=0,hits=0,late=0,missing=0,details='';
     for(let id=x.start;id<x.start+x.horizon;id++){
       const d=index.get(id),early=d&&Date.parse(`${d.date}T${d.time}+03:00`)<=x.created;
       const r=d&&!early?outcome(d,x.numbers):null;
       if(r){tested++;hits+=Number(r.ticketMove!==null);}
-      else if(early||draws.at(-1)?.id>=id)skipped++;
+      else if(early)late++;
+      else if(draws.at(-1)?.id>=id)missing++;
       if(show){
         const label=!d?(draws.at(-1)?.id>=id?'Пропуск':'Ожидание'):early?'До записи':hitText(r);
         details+=`<tr><td>№ ${id}</td><td>${r?.matched??'—'}</td><td>${label}</td><td>${money(r?d.price:null)}</td></tr>`;
@@ -188,7 +189,7 @@ function logView(){
     }
     return `<tr><td><button class="link" data-record="${i}" aria-expanded="${show}">${show?'▾':'▸'} ${ids(x)}</button><small class="quiet">${formatClock(x.created)}</small></td>
       <td>${titles[x.method]}<small class="quiet">${countText(x.window)}</small></td><td>${tested} из ${x.horizon}</td><td>${hits}</td>
-      <td>${skipped?'Исключено '+skipped:tested===x.horizon?'Готово':'Ожидание'}</td>
+      <td>${journalStatus(tested,x.horizon,late,missing)}</td>
       <td><button class="link" data-journal-set="${i}">Открыть билет</button></td><td><button class="link danger" data-delete="${i}">Удалить</button></td></tr>
       ${show?`<tr><td colspan="7">${board(x.numbers)}${table(['Тираж','Совпало','Ходы закрытия','Цена билета'],details)}</td></tr>`:''}`;
   }).join('');

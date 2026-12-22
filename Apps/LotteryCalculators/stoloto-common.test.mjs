@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {openProtected,openSets,openJournal,verifiedArchive,kenoStatus,bindHorizon,drawRange,filterDraws} from './stoloto-common.mjs';
+import {openProtected,openSets,openJournal,verifiedArchive,kenoStatus,journalStatus,bindHorizon,captureHorizon,drawRange,filterDraws} from './stoloto-common.mjs';
 
 const key='test.journal';
 const backup=key+'.backup';
@@ -216,6 +216,53 @@ test('typing a horizon updates once, blur leaves the target button in place',()=
     assert.equal(length,3);
     assert.equal(renders,1);
   } finally { delete globalThis.document; }
+});
+
+test('forecast capture requires an applied, valid horizon before and after the archive request',()=>{
+  const field=new EventTarget();
+  let value=3;
+  globalThis.document={getElementById:id=>id==='horizon'?field:null};
+  try {
+    bindHorizon(()=>value,x=>{value=x;});
+    function set(n,valid=true,event='input'){
+      field.validity={valid};
+      field.valueAsNumber=n;
+      if(event)field.dispatchEvent(new Event(event));
+    }
+    for(const [n,valid] of [[0,false],[NaN,true],[2.5,false],[1001,false],[NaN,false],[-1,false]]){
+      set(3);
+      const approved=captureHorizon();
+      assert.ok(approved());
+      set(n,valid);
+      assert.equal(captureHorizon(),null);
+      assert.equal(value,3);
+      assert.equal(approved(),false);
+      set(3);
+      assert.equal(approved(),false);
+      assert.ok(captureHorizon()());
+    }
+    const old=captureHorizon();
+    set(2,true,null);
+    assert.equal(captureHorizon(),null);
+    assert.equal(old(),false);
+    set(2,true,'change');
+    assert.equal(value,2);
+    assert.ok(captureHorizon()());
+    set(3,true,'change');
+    assert.equal(old(),false);
+    set(5);
+    const pending=captureHorizon();
+    field.validity.valid=false;
+    assert.equal(pending(),false);
+  } finally { delete globalThis.document; }
+});
+
+test('ticket summaries separate draws before recording from unloaded and upcoming draws',()=>{
+  assert.equal(journalStatus(1,3,1,1),'Исключено 1 · Пропусков 1');
+  assert.equal(journalStatus(1,3,0,1),'Пропусков 1 · Ожидание 1');
+  assert.equal(journalStatus(2,3,1,0),'Исключено 1');
+  assert.equal(journalStatus(0,3,0,0),'Ожидание 3');
+  assert.equal(journalStatus(3,3,0,0),'Готово');
 });
 
 test('КЕНО separates missed draws, late records and future draws',()=>{

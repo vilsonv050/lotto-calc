@@ -1,6 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {distribution,evaluate,parseValue,simulate,restoreDraft} from './stolotobonusplinko.mjs';
+import {distribution,evaluate,parseValue,simulate,restoreDraft,outcomeRates} from './stolotobonusplinko.mjs';
+
+test('Плинко · длинный ввод не превращается в другие числа в черновике',()=>{
+  const raw={rows:1,right:' 100,0001',cost:' 999999,9999 ',rates:{1:[' 999999,9999','999999,99999']}};
+  const saved=restoreDraft(raw);
+  assert.ok(parseValue(saved.right)>100);
+  assert.equal(parseValue(saved.cost),999999.9999);
+  assert.deepEqual(saved.rates[1],raw.rates[1]);
+  assert.deepEqual(saved.rates[1].map(parseValue),[999999.9999,null]);
+  assert.equal(restoreDraft({right:'50,123456789'}).right,'50,123456789');
+});
+test('Плинко · точные границы зависят от достижимых ячеек',()=>{
+  const rates=(probs,mults)=>outcomeRates(probs,mults,evaluate(probs,mults,10));
+  for(const p of [0,.000001,.0001,.3,.999999,1]){
+    const probs=distribution(8,p);
+    const flat=evaluate(probs,Array(9).fill(1),10);
+    assert.deepEqual(flat,{mean:1,above:0,below:0,net:0});
+    assert.deepEqual(rates(probs,Array(9).fill(2)),{above:'100%',below:'0%'});
+    assert.deepEqual(rates(probs,Array(9).fill(0)),{above:'0%',below:'100%'});
+  }
+  const rare=distribution(8,.0001),common=Array(8);
+  assert.deepEqual(rates(rare,[...common.fill(2),0]),{above:'>99,9999%',below:'<0,0001%'});
+  assert.deepEqual(rates(rare,[...common.fill(0),2]),{above:'<0,0001%',below:'>99,9999%'});
+  assert.deepEqual(rates(rare,[...common.fill(2),1]),{above:'>99,9999%',below:'0%'});
+  assert.deepEqual(rates([0,1],[0,2]),{above:'100%',below:'0%'});
+});
 
 test('Плинко · размер серии в сохранённых и прежних черновиках',()=>{
   const older={rows:4,right:'25',cost:'13,75',rates:{4:['0','2','4','6','8']}};

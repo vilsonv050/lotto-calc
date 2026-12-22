@@ -2,7 +2,7 @@
 import { units, validBonusLog } from './stoloto-bonus-log.mjs';
 
 const windows=[5,10,20,50,100,0];
-const integer=(v,limit)=>typeof v==='string'&&/^\d{1,4}$/.test(v)&&Number(v)<=limit?Number(v):null;
+export const parseCount=v=>typeof v==='string'&&/^\d+$/.test(v.trim())&&Number(v)<=1000?Number(v):null;
 const normal=v=>Number.isSafeInteger(v)&&v>=0&&v<=999999999;
 
 // Журнал хранит сначала последние записи. Награды за коллекции не относятся к партиям.
@@ -102,10 +102,10 @@ export function mount(root,api){
           <button id="charge-undo" disabled>Отменить</button>
         </div>
         <div class="charge-fields">
-          <label>Всего партий<input id="charge-count" inputmode="numeric" maxlength="4" placeholder="1–1 000"></label>
-          <label>За одну партию<input id="charge-fee" inputmode="decimal" maxlength="10" placeholder="Списание"></label>
-          <label>Из них с начислением<input id="charge-paid" inputmode="numeric" maxlength="4" placeholder="Количество"></label>
-          <label>За каждую из них<input id="charge-prize" inputmode="decimal" maxlength="10" placeholder="Начисление"></label>
+          <label>Всего партий<input id="charge-count" inputmode="numeric" placeholder="1–1 000"></label>
+          <label>За одну партию<input id="charge-fee" inputmode="decimal" placeholder="Списание"></label>
+          <label>Из них с начислением<input id="charge-paid" inputmode="numeric" placeholder="Количество"></label>
+          <label>За каждую из них<input id="charge-prize" inputmode="decimal" placeholder="Начисление"></label>
         </div>
         <div id="charge-summary" role="status"></div>
       </article>
@@ -115,7 +115,7 @@ export function mount(root,api){
   const fieldNames=['count','fee','paid','prize'];
   const current=()=>fieldNames.map(key=>$(key).value);
   let previous=null;
-  const put=data=>fieldNames.forEach((key,i)=>{$(key).value=typeof data?.[i]==='string'?data[i].slice(0,$(key).maxLength):'';});
+  const put=data=>fieldNames.forEach((key,i)=>{$(key).value=Array.isArray(data)&&typeof data[i]==='string'?data[i]:'';});
   $('window').value=windows.includes(draft.limit)?draft.limit:20;
   put(draft.inputs);
   const line=(label,value)=>`<div class="charge-stat"><span>${label}</span><b>${value}</b></div>`;
@@ -143,7 +143,7 @@ export function mount(root,api){
   }
   function renderScenario(){
     const [n,f,h,a]=current();
-    const count=integer(n,1000),fee=units(f),paid=integer(h,1000),prize=paid===0&&a===''?0:units(a);
+    const count=parseCount(n),fee=units(f),paid=parseCount(h),prize=paid===0&&a===''?0:units(a);
     const target=$('summary');
     const issues=[count===null||count<1,fee===null,paid===null||paid>count,prize===null||(paid>0&&prize===0)];
     fieldNames.forEach((key,i)=>$(key).setAttribute('aria-invalid',String(issues[i]&&!!$(key).value)));

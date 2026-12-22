@@ -51,7 +51,7 @@ const postcardIcons=[
 ];
 const button=(attrs,text)=>`<button type="button" ${attrs}>${text}</button>`;
 
-export function mountCheck(root,game,onRecord){
+export function mountCheck(root,game,journal,onRecordError){
   const {triples, numberGame, size, match, own}=ticketShape(game);
   const golf=game.key==='golf', postcard=game.key==='postcard', lines=ticketLines(game);
   const [pictures,names]={
@@ -133,6 +133,8 @@ export function mountCheck(root,game,onRecord){
   const add=find('#check-add'), result=find('#check-result');
   function known(r){return (r.status==='win'||r.status==='lose')&&Number.isSafeInteger(r.amount)&&r.amount>=0;}
   function render(){
+    // Check again on undo as well as deletion. History can contain a receipt.
+    if(recorded && journal.missing(recorded))recorded=false;
     const r=checkTicket(game,input), ready=known(r);
     const count=match?[...input.numbers,...input.play].filter(Boolean).length:
       numberGame?Number(input!==null):input.filter(v=>v!==null).length;
@@ -233,7 +235,10 @@ export function mountCheck(root,game,onRecord){
     const d=b.dataset;
     if(b===add){
       const r=checkTicket(game,input);
-      if(!recorded&&known(r)&&onRecord(r.amount)!==false)recorded=true;
+      if(!recorded&&known(r)){
+        recorded=journal.record(r.amount);
+        if(!recorded)onRecordError();
+      }
     }else if(b.id==='check-reset'){
       if(match&&recorded){input=empty();recorded=false;history.length=0;}
       else change(empty(),0);
@@ -275,5 +280,50 @@ export function mountCheck(root,game,onRecord){
       e.preventDefault();setCell(i,null);render();
     }
   });
+  journal.onChange(()=>{if(recorded)render();});
+  render();
+}
+
+// A partially deleted block keeps its fields locked. Only the removed
+// positions can be put back, and only by an explicit click.
+export function bindBlockActions(panel,journal,check,showTotals){
+  const fields=[...panel.querySelectorAll('select')];
+  const get=id=>panel.querySelector('#block-'+id);
+  const add=get('add'), reset=get('reset'), message=get('message');
+  const originalAction=add.textContent;
+  const values=()=>fields.map(f=>f.value===''?null:Number(f.value));
+  let receipt=null;
+  function render(){
+    const input=values(), state=check(input), ready=state.status==='ready';
+    const missing=receipt?journal.missing(receipt):0;
+    if(missing===fields.length)receipt=null;
+    const partial=receipt&&missing>0;
+    get('result').dataset.status=partial?'partial':receipt?'saved':state.status;
+    showTotals(state,ready);
+    message.textContent=partial?'В журнале осталось '+(fields.length-missing)+' из '+fields.length+'. Остальные билеты не будут добавлены повторно.':
+      receipt?(fields.length===3?'Три':'Четыре')+' билета добавлены в журнал.':
+      state.message||'Каждый билет будет записан отдельно.';
+    add.textContent=partial?'Вернуть удалённые билеты ('+missing+')':originalAction;
+    add.disabled=!ready||Boolean(receipt&&!partial);
+    reset.disabled=input.every(v=>v===null);
+    reset.textContent=receipt?'Новый блок':'Очистить';
+    for(const field of fields)field.disabled=Boolean(receipt);
+  }
+  for(const field of fields)field.addEventListener('change',render);
+  add.addEventListener('click',()=>{
+    if(add.disabled)return;
+    add.disabled=true;
+    const saved=journal.recordBlock(values(),receipt);
+    if(saved)receipt=saved;
+    render();
+    if(!saved)message.textContent='Блок не сохранён. Проверьте сообщение в журнале.';
+  });
+  reset.addEventListener('click',()=>{
+    for(const field of fields)field.value='';
+    receipt=null;
+    render();
+    fields[0].focus();
+  });
+  journal.onChange(()=>{if(receipt)render();});
   render();
 }
