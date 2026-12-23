@@ -11,11 +11,11 @@
     },
     {
       "name": "PriceScout",
-      "version": "0.9.8",
+      "version": "0.9.9",
       "platform": "Windows x64",
-      "commit": "91a8d6e22ac7b09f0605e2bafe017b5349dc4412",
+      "commit": "b44cee4b5e89072a877601dab0248b374b04e466",
       "path": "Apps/PriceScout/Setup.exe",
-      "sha256": "8216E3A4441A01B9FAE9C2BC0B6FE69545B19EDF8BD08D3E2F4EBAC65439B409"
+      "sha256": "0266698B2B888C90B9276DC2B869392394DF68BDAB22B2CEB574507506DDBF07"
     }
   ]
 }
