@@ -31,7 +31,7 @@ using System.Reflection;
 [assembly:AssemblyTitle("PriceScout Setup")]
 [assembly:AssemblyProduct("PriceScout")]
 [assembly:AssemblyVersion("$Version.0")]
-[assembly:AssemblyFileVersion("$Version.2")]
+[assembly:AssemblyFileVersion("$Version.0")]
 namespace PriceScout {
  internal static class Build {
   public const string Version="$Version";
