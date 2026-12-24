@@ -13,6 +13,7 @@ using System.Windows.Forms;
 using System.Text;
 using Microsoft.Win32;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
 namespace PriceScout {
@@ -21,7 +22,6 @@ namespace PriceScout {
   static readonly bool Test=Environment.GetEnvironmentVariable("PRICESCOUT_TEST")=="1";
   static readonly string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs",Test?"PriceScout-SetupTest":"PriceScout");
   static readonly string Launcher=Path.Combine(Home,"PriceScout.Launcher.exe"), Current=Path.Combine(Home,"current.txt");
-  static readonly string Shortcut=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"PriceScout.lnk");
   static readonly bool Installed=String.Equals(Source,Launcher,StringComparison.OrdinalIgnoreCase);
   static readonly string Suffix=Test?".Test":"";
   const string RunPath=@"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -174,6 +174,51 @@ namespace PriceScout {
    }
   }
   static string Quote(string s){return "\""+s+"\"";}
+  static void SetShortcut(string directory,string launcher,bool remove){
+   if(String.IsNullOrWhiteSpace(directory))throw new IOException("Не найдена папка ярлыков.");
+   string path=Path.Combine(directory,"PriceScout.lnk");
+   if(remove&&!File.Exists(path))return;
+   if(!remove){
+    if(!File.Exists(launcher))throw new IOException("Программа запуска не найдена.");
+    Directory.CreateDirectory(directory);
+   }
+   dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
+   dynamic link=null,check=null;
+   try{
+    link=shell.CreateShortcut(path);
+    if(File.Exists(path)&&(!String.Equals((string)link.TargetPath,launcher,StringComparison.OrdinalIgnoreCase)||
+        !String.IsNullOrEmpty((string)link.Arguments))){
+     if(remove)return;
+     throw new IOException("Имя PriceScout занято другим ярлыком.");
+    }
+    if(remove){File.Delete(path);return;}
+    link.TargetPath=launcher;
+    link.WorkingDirectory=Path.GetDirectoryName(launcher);
+    link.IconLocation=launcher+",0";
+    link.Arguments="";
+    link.WindowStyle=1;
+    link.Save();
+    check=shell.CreateShortcut(path);
+    if(!File.Exists(path)||!String.Equals((string)check.TargetPath,launcher,StringComparison.OrdinalIgnoreCase)||
+       !String.IsNullOrEmpty((string)check.Arguments))throw new IOException("Ярлык не прошёл проверку.");
+   }finally{
+    if(check!=null)Marshal.FinalReleaseComObject((object)check);
+    if(link!=null)Marshal.FinalReleaseComObject((object)link);
+    Marshal.FinalReleaseComObject((object)shell);
+   }
+  }
+  static void Shortcuts(bool remove){
+   var errors=new List<string>();
+   foreach(var folder in new[]{Environment.SpecialFolder.Programs,Environment.SpecialFolder.DesktopDirectory}){
+    try{SetShortcut(Environment.GetFolderPath(folder),Launcher,remove);}
+    catch(Exception e){
+     errors.Add((folder==Environment.SpecialFolder.Programs?"Меню «Пуск»":"Рабочий стол")+" — "+e.Message);
+    }
+   }
+   if(errors.Count==0)return;
+   if(remove){Message("Не удалось убрать некоторые ярлыки.\n"+String.Join("\n",errors),true);return;}
+   throw new IOException(String.Join("\n",errors));
+  }
   // Startup is a user choice in the tray menu. A repair never resets that choice.
   static void Register(string version){
    if(Test){Log("TEST no Windows registration");return;}
@@ -191,13 +236,7 @@ namespace PriceScout {
        (check.GetValue("InstallLocation") as string)!=Home)throw new IOException("Не удалось зарегистрировать программу.");
    }
    Log("SHORTCUT "+version);
-   dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-   dynamic link=shell.CreateShortcut(Shortcut);
-   if(File.Exists(Shortcut)&&!String.Equals((string)link.TargetPath,Launcher,StringComparison.OrdinalIgnoreCase))
-     throw new IOException("В меню «Пуск» уже есть другой ярлык с именем PriceScout.");
-   link.TargetPath=Launcher;link.WorkingDirectory=Home;link.IconLocation=Launcher+",0";link.Arguments="";link.Save();
-   if(!File.Exists(Shortcut)||!String.Equals((string)shell.CreateShortcut(Shortcut).TargetPath,Launcher,StringComparison.OrdinalIgnoreCase))
-     throw new IOException("Не удалось проверить ярлык в меню «Пуск».");
+   Shortcuts(false);
    Log("REGISTERED "+version);
   }
   static void InstallLauncher(){
@@ -213,13 +252,13 @@ namespace PriceScout {
    CheckDir(Home);CheckDir(Path.Combine(Home,"versions"));CheckDir(Folder(Build.Version));
    if(Active()!=Build.Version||!File.Exists(Launcher)||Hash(Exe(Build.Version))!=Build.AppHash)
     throw new InvalidDataException("Восстановление требует установленной версии "+Build.Version+" с проверенным исполняемым файлом.");
-   if(!Quiet&&MessageBox.Show("Восстановить ярлык «Пуск», программу запуска и регистрацию PriceScout "+Build.Version+
+   if(!Quiet&&MessageBox.Show("Восстановить ярлыки на рабочем столе и в меню «Пуск», программу запуска и регистрацию PriceScout "+Build.Version+
       "?\n\nПоиски, данные и выбор автозапуска сохранятся.","PriceScout",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return 2;
    Log("REPAIR "+Build.Version);
    InstallLauncher();
    Register(Build.Version);
    Log("REPAIRED "+Build.Version);
-   Message("Ярлык и регистрация PriceScout восстановлены.",false);
+   Message("Ярлыки и регистрация PriceScout восстановлены.",false);
    return 0;
   }
   static void WaitFor(int id){
@@ -240,7 +279,7 @@ namespace PriceScout {
    if(!Test){
     using(var k=Registry.CurrentUser.CreateSubKey(RunPath))
      if((k.GetValue("PriceScout") as string)==Quote(Launcher)+" --tray")k.DeleteValue("PriceScout",false);
-    Registry.CurrentUser.DeleteSubKeyTree(UninstallPath,false);File.Delete(Shortcut);
+    Registry.CurrentUser.DeleteSubKeyTree(UninstallPath,false);Shortcuts(true);
    }
    var versions=Path.Combine(Home,"versions");CheckDir(versions);
    if(Directory.Exists(versions)){
@@ -292,7 +331,7 @@ namespace PriceScout {
     WriteFile(Current,target);activated=true;
     if(!Start(target,true,true))throw new IOException("PriceScout не запустился. Проверьте наличие Microsoft Edge WebView2.");
     try{Register(target);}
-    catch(Exception e){Log("REGISTRATION FAILED "+e.GetType().Name);RegistrationFailed=true;Message("PriceScout запущен. Не удалось создать ярлык или зарегистрировать программу. Для восстановления откройте Setup.exe ещё раз при работающей программе.",true);}
+    catch(Exception e){Log("REGISTRATION FAILED "+e.GetType().Name);RegistrationFailed=true;Message("PriceScout запущен. Регистрация или создание ярлыков не завершены.\n"+e.Message+"\nДля восстановления откройте Setup.exe ещё раз при работающей программе.",true);}
     Log("READY "+target+(update?" updated":" installed"));
     if(backup!=null)try{RemoveTree(backup);}catch{Log("Previous installation kept");}
     progress("PriceScout "+target+" работает в трее",100);
@@ -334,7 +373,7 @@ namespace PriceScout {
    Directory.CreateDirectory(Home);
    string v=update?ReleaseFeed.Parse(args[2]).ToString(3):Build.Version;
    Log((update?"UPDATE ":"SETUP ")+v);
-   if(!Quiet&&!update&&MessageBox.Show("Установить PriceScout "+v+" для текущего пользователя Windows?\n\nПрограмма запустится в трее. Включить автозапуск с Windows можно в меню значка.\n\n"+Home,
+   if(!Quiet&&!update&&MessageBox.Show("Установить PriceScout "+v+" для текущего пользователя Windows?\n\nПрограмма запустится в трее. Ярлыки появятся на рабочем столе и в меню «Пуск». Автозапуск можно включить в меню значка.\n\n"+Home,
        "Установка PriceScout",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return 2;
    try{
     if(Quiet)Install(v,update,old,(msg,pct)=>{}).GetAwaiter().GetResult();
