@@ -48,7 +48,8 @@ internal static class FortuneCollector
         Guid updateRequest = Guid.Empty;
         bool startedByUpdater = args.Length == 2 && args[0] == "--update-start"
             && Guid.TryParseExact(args[1], "N", out updateRequest);
-        if (args.Length != 0 && !verify && !startedByUpdater) return 2;
+        bool show = args.Length == 1 && args[0] == "--show";
+        if (args.Length != 0 && !verify && !startedByUpdater && !show) return 2;
         if (verify)
         {
             data = Path.GetFullPath(args[1]);
@@ -62,8 +63,12 @@ internal static class FortuneCollector
             using (var sha = SHA256.Create())
                 instanceId = Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(data.ToUpperInvariant())));
             bool ownsMutex;
-            using (var mutex = new Mutex(true, "Local\\FortuneCollector-" + instanceId.Replace('/', '-'), out ownsMutex))
+            string instanceName = @"Local\FortuneCollector-" + instanceId.Replace('/', '-');
+            // Keep requests sent during startup until the tray and profiles are ready.
+            using (var open = verify ? null : new EventWaitHandle(false, EventResetMode.AutoReset, instanceName + "-show"))
+            using (var mutex = new Mutex(true, instanceName, out ownsMutex))
             {
+                if (show) open.Set();
                 if (!ownsMutex) return 0;
                 Directory.CreateDirectory(data);
                 Application.EnableVisualStyles();
@@ -71,7 +76,7 @@ internal static class FortuneCollector
                 using (var ready = startedByUpdater
                     ? EventWaitHandle.OpenExisting(@"Local\FortuneCollector-update-" + updateRequest.ToString("N"))
                     : null)
-                using (var collector = new CollectorWindow(data, verify ? args[0] : null, ready))
+                using (var collector = new CollectorWindow(data, verify ? args[0] : null, ready, open))
                 {
                     Application.Run(collector);
                     return collector.ExitCode;
@@ -182,6 +187,8 @@ internal sealed class CollectorWindow : Form
     private readonly System.Windows.Forms.Timer programUpdateTimer = new System.Windows.Forms.Timer { Interval = 60 * 60 * 1000 };
     private readonly ProgramUpdates programUpdates = new ProgramUpdates();
     private readonly EventWaitHandle startupReady;
+    private readonly EventWaitHandle openRequest;
+    private RegisteredWaitHandle openListener;
     private readonly Icon appIcon;
     private ToolStripMenuItem programUpdateItem;
     private Version notifiedUpdate;
@@ -207,10 +214,11 @@ internal sealed class CollectorWindow : Form
 
     protected override bool ShowWithoutActivation { get { return true; } }
 
-    internal CollectorWindow(string dataDirectory, string verifyMode, EventWaitHandle startupReady = null)
+    internal CollectorWindow(string dataDirectory, string verifyMode, EventWaitHandle startupReady, EventWaitHandle openRequest)
     {
         this.dataDirectory = dataDirectory;
         this.startupReady = startupReady;
+        this.openRequest = openRequest;
         var archiveRoot = verifyMode == null
             ? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
             : dataDirectory;
@@ -300,6 +308,11 @@ internal sealed class CollectorWindow : Form
                 return;
             }
             AddTrayIcon();
+            openListener = ThreadPool.RegisterWaitForSingleObject(openRequest, (state, timedOut) =>
+            {
+                try { BeginInvoke(new Action(OpenDefaultCalculator)); }
+                catch (InvalidOperationException) { /* The window has already closed. */ }
+            }, null, Timeout.Infinite, false);
             if (startupReady != null) startupReady.Set();
             programUpdateTimer.Start();
             lotteryArchiveTimer.Start();
@@ -421,7 +434,12 @@ internal sealed class CollectorWindow : Form
         menu.Items.Add(programUpdateItem);
         menu.Items.Add("Выход", null, (sender, args) => Close());
         tray = new NotifyIcon { Text = Text, Icon = appIcon, ContextMenuStrip = menu, Visible = true };
-        tray.DoubleClick += async (sender, args) => await ShowCalculatorAsync(profiles[0]);
+        tray.DoubleClick += (sender, args) => OpenDefaultCalculator();
+    }
+
+    private async void OpenDefaultCalculator()
+    {
+        if (!stopping) await ShowCalculatorAsync(profiles[0]);
     }
 
     private ToolStripMenuItem CreateLotteryMenu(string game, string design = null)
@@ -1351,6 +1369,7 @@ internal sealed class CollectorWindow : Form
     protected override void OnFormClosing(FormClosingEventArgs args)
     {
         stopping = true;
+        if (openListener != null) openListener.Unregister(null);
         timer.Stop();
         lotteryArchiveTimer.Stop();
         programUpdateTimer.Stop();

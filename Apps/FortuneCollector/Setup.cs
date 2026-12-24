@@ -271,7 +271,7 @@ internal static class Setup
         string prompt = (upgrading ? "Обновить приложение?" : "Установить приложение для текущего пользователя?")
             + "\r\n\r\nПрограмма: " + installPath
             + "\r\nДанные: " + dataPath
-            + "\r\n\r\nПосле установки приложение запустится в трее. Автозапуск при входе в Windows будет включён.";
+            + "\r\n\r\nЯрлыки появятся на рабочем столе и в меню «Пуск». Приложение запустится в трее. Автозапуск при входе в Windows будет включён.";
         if (MessageBox.Show(prompt, Product, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK)
             return 0;
 
@@ -285,9 +285,16 @@ internal static class Setup
         }
 
         InstallWithProgress(installPath);
-        string shortcutProblem = null;
-        try { CreateStartMenuShortcut(executable); }
-        catch (Exception error) { shortcutProblem = error.Message; }
+        var shortcutProblems = new List<string>();
+        foreach (var folder in new[] { Environment.SpecialFolder.Programs, Environment.SpecialFolder.DesktopDirectory })
+        {
+            bool desktop = folder == Environment.SpecialFolder.DesktopDirectory;
+            try { CreateShortcut(Environment.GetFolderPath(folder), desktop ? AppName : Product, executable); }
+            catch (Exception error)
+            {
+                shortcutProblems.Add((desktop ? "Рабочий стол" : "Меню «Пуск»") + " — " + error.Message);
+            }
+        }
 
         try
         {
@@ -307,8 +314,8 @@ internal static class Setup
             return 0;
         }
 
-        if (shortcutProblem != null)
-            ShowMessage("Приложение установлено и запущено. Ярлык в меню «Пуск» не создан.\r\n" + shortcutProblem,
+        if (shortcutProblems.Count != 0)
+            ShowMessage("Приложение установлено и запущено. Не все ярлыки созданы.\r\n" + string.Join("\r\n", shortcutProblems),
                 MessageBoxIcon.Warning);
         return 0;
     }
@@ -690,26 +697,45 @@ exit 1";
         }
     }
 
-    private static void CreateStartMenuShortcut(string executable)
+    private static void CreateShortcut(string directory, string name, string executable)
     {
-        string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-        if (string.IsNullOrEmpty(programs)) throw new IOException("Папка ярлыков текущего пользователя не найдена.");
-        Directory.CreateDirectory(programs);
+        if (string.IsNullOrWhiteSpace(directory)) throw new IOException("Не найдена папка ярлыков.");
+        if (!File.Exists(executable)) throw new IOException("Файл программы не найден.");
+        Directory.CreateDirectory(directory);
+        string path = Path.Combine(directory, name + ".lnk");
         Type type = Type.GetTypeFromProgID("WScript.Shell", true);
         object shell = Activator.CreateInstance(type);
         object shortcut = null;
+        object check = null;
         try
         {
-            shortcut = type.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell,
-                new object[] { Path.Combine(programs, Product + ".lnk") });
+            shortcut = type.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { path });
             Type shortcutType = shortcut.GetType();
+            if (File.Exists(path))
+            {
+                string target = (string)shortcutType.InvokeMember("TargetPath", BindingFlags.GetProperty, null, shortcut, null);
+                string args = (string)shortcutType.InvokeMember("Arguments", BindingFlags.GetProperty, null, shortcut, null);
+                // Previous Start menu links have no arguments.
+                if (!string.Equals(target, executable, StringComparison.OrdinalIgnoreCase) ||
+                    (!string.IsNullOrEmpty(args) && args != "--show"))
+                    throw new IOException("Имя «" + name + "» занято другим ярлыком.");
+            }
             shortcutType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, new object[] { executable });
             shortcutType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, shortcut,
                 new object[] { Path.GetDirectoryName(executable) });
+            shortcutType.InvokeMember("Arguments", BindingFlags.SetProperty, null, shortcut, new object[] { "--show" });
+            shortcutType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, shortcut, new object[] { executable + ",0" });
+            shortcutType.InvokeMember("WindowStyle", BindingFlags.SetProperty, null, shortcut, new object[] { 1 });
             shortcutType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, null);
+            check = type.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { path });
+            if (!File.Exists(path) || !string.Equals(executable,
+                (string)shortcutType.InvokeMember("TargetPath", BindingFlags.GetProperty, null, check, null), StringComparison.OrdinalIgnoreCase)
+                || (string)shortcutType.InvokeMember("Arguments", BindingFlags.GetProperty, null, check, null) != "--show")
+                throw new IOException("Ярлык не прошёл проверку.");
         }
         finally
         {
+            if (check != null) Marshal.FinalReleaseComObject(check);
             if (shortcut != null) Marshal.FinalReleaseComObject(shortcut);
             Marshal.FinalReleaseComObject(shell);
         }
