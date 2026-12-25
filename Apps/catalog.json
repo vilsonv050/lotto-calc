@@ -3,11 +3,11 @@
   "apps": [
     {
       "name": "FortuneCollector",
-      "version": "1.3.38",
+      "version": "1.3.39",
       "platform": "Windows x64",
-      "commit": "c9c701d2b56f7aa0eb8d5246411be5f32587a9d6",
+      "commit": "1e3d13471bc2ab7c6fe0f3048d3107774a75a47f",
       "path": "Scripts/DrawArchives/fortune/Setup.exe",
-      "sha256": "7A29017A08DA8E6BD67C390A77B392CA83652FB53D525F18BD0F2F5D565B72B0"
+      "sha256": "9AA9D721EDEE0F4CC241F02A5E7580D846FAA7A965CC0C016B835D2D99D0328E"
     },
     {
       "name": "PriceScout",
