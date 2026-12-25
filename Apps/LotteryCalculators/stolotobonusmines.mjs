@@ -1,3 +1,5 @@
+import { bonusPercent } from './stoloto-bonus-log.mjs';
+
 // Ручная модель классического поля. Никаких сведений о закрытых клетках с сайта.
 export const CLOSED = -1, FLAG = -2;
 const integer = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -13,10 +15,13 @@ function validBoard(b) {
 export function countRisk(covered, remaining, steps=1) {
   if (!integer(covered,1,1000) || !integer(remaining,0,covered) || !integer(steps,1,covered))
     return invalid('Укажите от 1 до 1 000 закрытых клеток. Число мин и число ходов не могут превышать число клеток. Нужен хотя бы один ход.');
+  // Both counts fit in a finite Number up to C(1000,500). Only the numerical
+  // model uses their quotient. Labels use the original integers.
   const safe=covered-remaining;
-  let allSafe=steps>safe ? 0 : 1;
-  for(let i=0;i<steps && allSafe;i++)allSafe*=(safe-i)/(covered-i);
-  return {status:'ok',risk:remaining/covered,allSafe};
+  const ways=binomials(covered,steps).at(-1);
+  const safeWays=steps>safe?0n:binomials(safe,steps).at(-1);
+  return {status:'ok',risk:remaining/covered,allSafe:Number(safeWays)/Number(ways),
+    riskText:bonusPercent(remaining,covered),survivalText:bonusPercent(safeWays,ways)};
 }
 
 function neighbours(i,rows,cols) {
@@ -90,9 +95,9 @@ function product(a,b) {
     for(let j=0;j<b.length;j++)if(b[j])out[i+j]+=a[i]*b[j];
   return out;
 }
-function binomials(n) {
+function binomials(n,last=n) {
   const out=[1n];
-  for(let k=1;k<=n;k++)out.push(out[k-1]*BigInt(n-k+1)/BigInt(k));
+  for(let k=1;k<=last;k++)out.push(out[k-1]*BigInt(n-k+1)/BigInt(k));
   return out;
 }
 function joint(a,b,m) {
@@ -144,11 +149,12 @@ export function analyzeBoard(board) {
   for(let i=groups.length-1;i>=0;i--)suffix[i]=product(groups[i].ways,suffix[i+1]);
   const ways=suffix[0][left]??0n;
   if(!ways)return invalid('Невозможно одновременно выполнить все подсказки при таком числе мин.');
-  const probabilities=Array(cells.length).fill(null),safe=[],danger=[];
+  const probabilities=Array(cells.length).fill(null),riskLabels=Array(cells.length).fill(null),safe=[],danger=[];
   function assign(i,n) {
     probabilities[i]=Number(n)/Number(ways);
     if(n===0n)safe.push(i);
     else if(n===ways)danger.push(i);
+    else riskLabels[i]={short:bonusPercent(n,ways,0,'%'),detail:bonusPercent(n,ways)};
   }
   for(const [i,v] of fixed)assign(i,v?ways:0n);
   if(free.size) {
@@ -160,12 +166,10 @@ export function analyzeBoard(board) {
     g.ids.forEach((i,j)=>assign(i,joint(g.hits[j],others,left)));
   });
   safe.sort((a,b)=>a-b);danger.sort((a,b)=>a-b);
-  return {status:'ok',probabilities,safe,danger,flags,remaining,covered:closed.length,ways:String(ways)};
+  return {status:'ok',probabilities,riskLabels,safe,danger,flags,remaining,covered:closed.length,ways:String(ways)};
 }
 
 const field=(rows,cols,total)=>({rows,cols,total,cells:Array(rows*cols).fill(CLOSED)});
-const formatter=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
-const percent=(p,certain=false)=>!certain && p<0.0001?'<0,01 %':!certain && p>0.9999?'>99,99 %':formatter.format(p*100)+' %';
 const blindFields=['covered','remaining','steps'];
 // Legacy drafts have numeric values. Keep incomplete edits as text so the
 // same validation runs after restart instead of using the previous prefix.
@@ -324,9 +328,8 @@ export function mount(root,api) {
       else if(out.danger.includes(i)){type='mine';label='100%';caption='по модели мина';}
       else {
         type='risk';
-        const p=out.probabilities[i];
-        label=p<.01?'<1%':p>.99?'>99%':Math.round(p*100)+'%';
-        caption='риск мины '+percent(p);
+        label=out.riskLabels[i].short;
+        caption='риск мины '+out.riskLabels[i].detail;
       }
       btn.dataset.type=type;
       btn.textContent=label;
@@ -390,8 +393,8 @@ export function mount(root,api) {
     $('blind-error').textContent=result.message||'';
     $('blind-result').hidden=!ok;
     $('blind-result').dataset.status=result.status;
-    $('risk').textContent=ok?percent(result.risk,remaining===0||remaining===covered):'';
-    $('survival').textContent=ok?percent(result.allSafe,remaining===0||steps>covered-remaining):'';
+    $('risk').textContent=ok?result.riskText:'';
+    $('survival').textContent=ok?result.survivalText:'';
     if(ok)Object.assign(blind,{covered,remaining,steps});
     else for(const k of blindFields)blind[k]=$(k).value;
   }

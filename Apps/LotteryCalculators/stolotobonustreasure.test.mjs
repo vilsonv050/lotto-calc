@@ -113,3 +113,16 @@ test('Поиск сокровищ · незавершённый ввод не п
   for(const valid of [undefined,{},null,{total:'',steps:'1'},{total:'00005',steps:'400'},{total:'400'}])
     assert.deepEqual(pendingCounts(valid),{});
 });
+
+test('Поиск сокровищ · следующее открытие, вся серия и распределение округляются по точным сочетаниям',()=>{
+  assert.deepEqual(drawChances(160,23,1).labels,{
+    next:'14,38 %',atLeastOne:'14,38 %',none:'85,63 %',distribution:['85,63 %','14,38 %']
+  });
+  assert.deepEqual(drawChances(64,1,2).labels,{
+    next:'1,56 %',atLeastOne:'3,13 %',none:'96,88 %',distribution:['96,88 %','3,13 %']
+  });
+  const rare=drawChances(400,200,200).labels;
+  assert.equal(rare.none,'<0,01 %');
+  assert.equal(rare.atLeastOne,'>99,99 %');
+  assert.equal(drawChances(400,200,201).labels.atLeastOne,'100 %');
+});

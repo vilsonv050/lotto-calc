@@ -4,6 +4,7 @@ import actualLemons from './stolotolemons.mjs';
 import actualSymbols from './stolotosymbols.mjs';
 import assert from 'node:assert/strict';
 import {showRecordStatus} from './stoloto-instant-check.mjs';
+import {instantGames, seriesView, mountTheme} from './stoloto-instant-ui.mjs';
 import {analyze, series, atLeastOne, checkTicket, SYMBOL_LINES, parseSeriesCount, chanceLabel} from './stoloto-instant-math.mjs';
 
 // Контрольный снимок таблиц Столото — https://www.stoloto.ru/ml
@@ -200,3 +201,75 @@ test('После успешного повтора исчезает только
   assert.equal(other.hidden,false);
   assert.match(other.textContent,/тему/);
 });
+
+// Берём те же игры, что и окно приложения, включая новые записи каталога.
+for(const game of instantGames){
+  test(game.title+' · перенос строк и повтор сохранения темы',t=>{
+    const field=()=>Object.assign(new EventTarget(),{
+      dataset:{},hidden:true,textContent:'',
+      setAttribute(k,v){this[k]=v;},
+      removeAttribute(k){delete this[k];}
+    });
+    const input=field(), summary=field(), theme=field(), warning=field(), ticket=field();
+    input.value='10';
+    input.setRangeText=function(text,start,end){this.value=this.value.slice(0,start)+text+this.value.slice(end);};
+    const controls={
+      'series-count':input,'series-summary':summary,series:Object.assign(field(),{querySelectorAll:()=>[]}),
+      theme,'theme-notice':warning,notice:ticket
+    };
+    let fail=true;
+    const stored=new Map();
+    const storage={
+      getItem:k=>stored.get(k),
+      setItem(k,v){if(fail)throw new Error('Нет места');stored.set(k,v);}
+    };
+    const replace=(key,value)=>{
+      const old=Object.getOwnPropertyDescriptor(globalThis,key);
+      t.after(()=>{if(old)Object.defineProperty(globalThis,key,old);else delete globalThis[key];});
+      Object.defineProperty(globalThis,key,{value,configurable:true});
+    };
+    replace('document',{documentElement:field(),getElementById:id=>controls[id]});
+    replace('localStorage',storage);
+    seriesView(game,analyze(game));
+    assert.equal(summary.dataset.cost,10*game.price);
+    for(const type of ['paste','drop','beforeinput']){
+      for(const text of ['1\n000','1\r\n000','1\r000','1\u2028000','1\u2029000','1\n2','12\n','\n12','1 000','1\u00a0000','12']){
+        const event=new Event(type,{cancelable:true});
+        if(type==='beforeinput')Object.assign(event,{inputType:'insertFromDrop',data:text});
+        else event[type==='paste'?'clipboardData':'dataTransfer']={getData:format=>format==='text/plain'?text:''};
+        input.selectionStart=0;
+        input.selectionEnd=input.value.length;
+        const valid=['1 000','1\u00a0000','12'].includes(text);
+        assert.equal(input.dispatchEvent(event),valid,type);
+        if(valid){
+          input.value=text;
+          input.dispatchEvent(new Event('input'));
+          assert.equal(summary.dataset.cost,game.price*(text==='12'?12:1000));
+          assert.equal(input['aria-invalid'],undefined);
+        }else{
+          assert.equal(input['aria-invalid'],'true');
+          assert.equal(summary.dataset.cost,undefined);
+          assert.equal(summary.dataset.expected,undefined);
+        }
+      }
+    }
+
+    mountTheme(game);
+    showRecordStatus(ticket,false);
+    theme.dispatchEvent(new Event('click'));
+    assert.equal(warning.hidden,false);
+    assert.match(warning.textContent,/запомнить тему/);
+    assert.equal(ticket.hidden,false);
+    fail=false;
+    theme.dispatchEvent(new Event('click'));
+    assert.equal(stored.get('fc.stoloto.'+game.key+'.v1.theme'),'dark');
+    assert.equal(warning.hidden,true);
+    assert.equal(warning.textContent,'');
+    assert.equal(ticket.hidden,false);
+    fail=true;
+    theme.dispatchEvent(new Event('click'));
+    showRecordStatus(ticket,true);
+    assert.equal(ticket.hidden,true);
+    assert.equal(warning.hidden,false);
+  });
+}

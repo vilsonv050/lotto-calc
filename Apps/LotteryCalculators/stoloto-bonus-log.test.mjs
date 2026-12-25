@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import { units,validEntry,totals,openBonusJournal,bindEntry } from './stoloto-bonus-log.mjs';
+import { bonusPercent,units,validEntry,totals,openBonusJournal,bindEntry } from './stoloto-bonus-log.mjs';
 const item={kind:'round',time:Date.now(),cost:units('0,10'),reward:units('0.2'),note:''};
 
 test('Бонусы · суммы с точностью до сотых',()=>{
@@ -89,4 +89,25 @@ test('Бонусы · двойное нажатие не стирает подт
   form.dispatchEvent(new Event('input'));
   submit();
   assert.equal(commits,2);
+});
+
+test('Бонусы · точная середина и соседние дроби различаются даже за пределами Number',()=>{
+  const scale=10n**85n;
+  for(const [n,d,digits,low,rounded] of [
+    [29n,200n,0,'14 %','15 %'],
+    [23n,160n,2,'14,37 %','14,38 %'],
+    [23n,640n,4,'3,5937 %','3,5938 %']
+  ]){
+    assert.equal(bonusPercent(n*scale-1n,d*scale,digits),low);
+    assert.equal(bonusPercent(n*scale,d*scale,digits),rounded);
+    assert.equal(bonusPercent(n*scale+1n,d*scale,digits),rounded);
+  }
+});
+
+test('Бонусы · округление не превращает редкое событие в невозможное или достоверное',()=>{
+  for(const [n,d,want] of [[0,1,'0 %'],[1,1,'100 %'],[1,10001,'<0,01 %'],[1,10000,'0,01 %'],
+    [9999,10000,'99,99 %'],[10000,10001,'>99,99 %'],[10002,10001,'>100 %'],[10001,10000,'100,01 %']]){
+    assert.equal(bonusPercent(n,d),want);
+  }
+  assert.throws(()=>bonusPercent(1,0),RangeError);
 });

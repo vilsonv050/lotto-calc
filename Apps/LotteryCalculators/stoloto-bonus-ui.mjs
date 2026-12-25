@@ -1,7 +1,7 @@
 import { protectRepeatedClicks } from './stoloto-common.mjs';
 import { mountJournal } from './stoloto-bonus-log.mjs';
 
-const games={
+export const games={
   stolotobonusmines:{
     title:'Сапёр', slug:'minesweeper', calc:()=>import('./stolotobonusmines.mjs'),
     method:'Если открытые числа показывают количество мин по соседству, перенесите поле и укажите общее число мин. Отмечайте только подтверждённые мины. Для поля без чисел используйте расчёт по числу закрытых клеток.',
@@ -39,7 +39,6 @@ const games={
   }
 };
 const $=id=>document.getElementById(id);
-const key=new URLSearchParams(location.search).get('game');
 // Saving one preference must not dismiss a failure for another.
 const warnings=new Map();
 function warn(name,text){
@@ -49,6 +48,7 @@ function warn(name,text){
   $('storage-warning').hidden=warnings.size===0;
 }
 async function start(){
+  const key=new URLSearchParams(location.search).get('game');
   if(!Object.hasOwn(games,key))throw Error('unknown game');
   const game=games[key];
   const prefix='fc.bonus.'+key+'.v1.';
@@ -106,4 +106,4 @@ async function start(){
   else mount($('workspace'),{journal,load:()=>read('draft'),save:data=>save('draft',data)});
   document.body.dataset.ready='true';
 }
-start().catch(()=>warn('startup','Не удалось загрузить калькулятор. Откройте игру снова через меню программы.'));
+if(typeof document!=='undefined')start().catch(()=>warn('startup','Не удалось загрузить калькулятор. Откройте игру снова через меню программы.'));

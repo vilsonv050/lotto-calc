@@ -247,12 +247,12 @@ test('typing a horizon updates once, blur leaves the target button in place',()=
   globalThis.document={getElementById:id=>id==='horizon'?field:null};
   try {
     bindHorizon(()=>length,x=>{length=x;renders++;});
-    field.validity={valid:true};field.valueAsNumber=3;
+    field.validity={valid:true};field.value='3';field.valueAsNumber=3;
     field.dispatchEvent(new Event('input'));
     field.dispatchEvent(new Event('change'));
     assert.equal(length,3);
     assert.equal(renders,1);
-    field.validity.valid=false;field.valueAsNumber=0;
+    field.validity.valid=false;field.value='0';field.valueAsNumber=0;
     field.dispatchEvent(new Event('change'));
     assert.equal(length,3);
     assert.equal(renders,1);
@@ -267,6 +267,7 @@ test('forecast capture requires an applied, valid horizon before and after the a
     bindHorizon(()=>value,x=>{value=x;});
     function set(n,valid=true,event='input'){
       field.validity={valid};
+      field.value=String(n);
       field.valueAsNumber=n;
       if(event)field.dispatchEvent(new Event(event));
     }
@@ -444,4 +445,136 @@ test('Перенос строки при вставке не склеивает 
     assert.equal(ticketCell(ticketPaste('1'+sep+'2')),'1 2');
   }
   assert.equal(ticketPaste('007'),'007');
+});
+
+import {readFileSync} from 'node:fs';
+import {bindDrawInput,drawNumber} from './stoloto-common.mjs';
+
+// A tiny EventTarget fixture exercises the same delegated listeners as startArchive.
+// A non-cancelled transfer would subsequently be sanitised by the browser.
+function drawField(id,value,test) {
+  const field=Object.assign(new EventTarget(),bound(value),{
+    id,type:id==='search'?'search':'number',maxLength:-1,selectionStart:0,selectionEnd:0,
+    setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},
+    setCustomValidity(text){this.validationMessage=text;this.validity={valid:!text,customError:!!text};},
+    after(note){elements.set(note.id,note);}
+  });
+  const elements=new Map([[id,field]]);
+  globalThis.document={getElementById:k=>elements.get(k),createElement:()=>({
+    setAttribute(){},remove(){elements.delete(this.id);}
+  })};
+  function insert(type,text,inputType){
+    const event=new Event(type,{cancelable:true});
+    if(type==='beforeinput'){event.data=text;event.inputType=inputType;}
+    else event[type==='paste'?'clipboardData':'dataTransfer']={getData:key=>key==='text/plain'?text:''};
+    return field.dispatchEvent(event);
+  }
+  try{bindDrawInput(field);test(field,insert);}
+  finally{delete globalThis.document;}
+}
+
+test('Прогноз отклоняет исходную строку и отменяет незавершённую запись даже при возврате прежнего числа',()=>{
+  drawField('horizon',12,(field,insert)=>{
+    let applied=12;
+    bindHorizon(()=>applied,n=>{applied=n;});
+    for(const type of ['paste','drop','beforeinput']){
+      for(const text of ['1/2','1\r\n2','1\n2','1\r2','1e1','1.2','1,2','1 2','-12','+12','12a']){
+        const pending=captureHorizon();
+        assert.ok(pending());
+        assert.equal(insert(type,text),false);
+        assert.equal(field['aria-invalid'],'true');
+        assert.equal(captureHorizon(),null);
+        assert.equal(insert(type,'12'),true);
+        field.dispatchEvent(new Event('input'));
+        assert.equal(field['aria-invalid'],undefined);
+        assert.equal(pending(),false);
+        assert.ok(captureHorizon()());
+      }
+    }
+    assert.equal(applied,12);
+    field.value='1e1';field.valueAsNumber=10;
+    field.dispatchEvent(new Event('input'));
+    assert.equal(captureHorizon(),null);
+    assert.equal(applied,12);
+  });
+});
+
+test('Отмена вставки в границы периода и «Ход» не подставляет другое число и снимается при следующей правке',()=>{
+  for(const id of ['from','to','target-move'])drawField(id,15,(field,insert)=>{
+    for(const type of ['paste','drop','beforeinput']){
+      assert.equal(insert(type,'1/3'),false);
+      assert.equal(drawNumber(field),null);
+      if(id!=='target-move')assert.match(drawRange('ids',field,bound('')).error,/отменён/);
+      assert.equal(insert(type,'013'),true);
+      field.value='013';field.valueAsNumber=13;
+      field.dispatchEvent(new Event('input'));
+      assert.equal(drawNumber(field),13);
+    }
+  });
+});
+
+test('Архив не обрезает запрос при замене выделенного текста и отклоняет переполнение до изменения поля',()=>{
+  for(const max of [12,80])drawField('search','1234',(field,insert)=>{
+    field.maxLength=max;
+    field.selectionStart=1;field.selectionEnd=3;
+    const valid='1'.repeat(max-2);
+    assert.equal(insert('paste',valid+'1'),false);
+    assert.equal(field['aria-invalid'],'true');
+    assert.equal(insert('paste',valid),true);
+    field.dispatchEvent(new Event('input'));
+    assert.equal(field['aria-invalid'],undefined);
+    assert.equal(insert('drop',valid),false); // The drop position can be outside the selection.
+    assert.equal(insert('drop','1'.repeat(max-4)),true);
+    field.selectionStart=0;field.selectionEnd=field.value.length;
+    assert.equal(insert('paste','0'.repeat(max)),true);
+    assert.equal(insert('beforeinput','0'.repeat(max+1)),false);
+  });
+});
+
+test('Поиск «Топ-3» передаёт целиком десять цифр и отклоняет перенос строки',()=>{
+  const source=readFileSync(new URL('./stoloto3.mjs',import.meta.url),'utf8');
+  const tag=source.match(/<input\b[^>]*id="search"[^>]*>/)?.[0];
+  assert.ok(tag);
+  assert.doesNotMatch(tag,/\bmaxlength\b/i);
+  drawField('search','',(field,insert)=>{
+    assert.ok(insert('paste','0108997395'));
+    assert.ok(insert('paste','010899739'));
+    assert.equal(insert('paste','01089\n9739'),false);
+    assert.equal(insert('drop','01089\r\n9739'),false);
+  });
+});
+
+test('При наборе по клавишам цифры после разделителя не дописываются к старому числу',()=>{
+  for(const id of ['from','to','target-move','horizon'])drawField(id,1,(field,insert)=>{
+    const type=text=>insert('beforeinput',text,'insertText');
+    for(const correction of [{key:'Delete'},{key:'Backspace'},{key:'ArrowUp'},{ctrlKey:true,code:'KeyA'}]){
+      assert.equal(type('/'),false);
+      assert.equal(type('2'),false);
+      assert.equal(drawNumber(field),null);
+      field.dispatchEvent(Object.assign(new Event('keydown'),correction));
+      assert.equal(type('2'),true);
+      field.dispatchEvent(new Event('input'));
+      assert.equal(drawNumber(field),1);
+    }
+    assert.equal(insert('paste','1/2'),false);
+    assert.equal(type('2'),true);
+  });
+});
+test('После отклонённой вставки в пустое поле периода Backspace восстанавливает открытую границу',()=>{
+  drawField('from','',(field,insert)=>{
+    assert.equal(insert('paste','1/2'),false);
+    assert.ok(drawRange('ids',field,bound('')).error);
+    field.dispatchEvent(Object.assign(new Event('keydown'),{key:'Backspace'}));
+    assert.deepEqual(drawRange('ids',field,bound('')),{key:'id',low:null,high:null});
+  });
+});
+test('Защита целых чисел не вмешивается в ввод дробных значений в других полях',()=>{
+  drawField('price',3,(field,insert)=>{
+    assert.equal(insert('paste','3.5'),true);
+    assert.equal(insert('beforeinput',',','insertText'),true);
+    assert.equal(insert('drop','3,5'),true);
+    field.setCustomValidity('Своя проверка');
+    field.dispatchEvent(new Event('input'));
+    assert.equal(field.validationMessage,'Своя проверка');
+  });
 });

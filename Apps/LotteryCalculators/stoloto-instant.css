@@ -231,7 +231,7 @@ nav{background:var(--panel);border-bottom:1px solid var(--line);color:var(--ink)
 .tabs button[aria-current],.steps button[aria-pressed=true],button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
 #log-count{font-size:12px;display:inline-block;min-width:21px;padding:1px 5px;border-radius:10px;background:color-mix(in srgb,currentColor 14%,transparent);margin-left:3px}
 main{padding-top:22px}
-#notice{background:var(--soft);border:1px solid var(--accent);padding:12px;border-radius:14px;margin-bottom:15px}
+#notice,#theme-notice{background:var(--soft);border:1px solid var(--accent);padding:12px;border-radius:14px;margin-bottom:15px}
 #stats,#series{display:grid;gap:18px}
 .overview{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;align-items:stretch}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,2.2vw,26px);min-width:0}

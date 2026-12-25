@@ -1,3 +1,5 @@
+import { bonusPercent } from './stoloto-bonus-log.mjs';
+
 // Independent left/right steps. These are scenario parameters, not operator odds.
 export function distribution(rows,p){
   if(!Number.isInteger(rows)||rows<1||rows>16||!Number.isFinite(p)||p<0||p>1)throw RangeError();
@@ -37,7 +39,7 @@ function rounded4(total,denominator){
   return (total<0n&&scaled?'-':'')+(scaled/unit).toLocaleString('ru-RU')+(fraction?','+fraction:'');
 }
 
-export function displayAmounts(rows,right,multipliers,cost){
+export function binOdds(rows,right){
   const p=scale(right),q=100n*unit-p;
   let weights=[1n];
   for(let step=0;step<rows;step++){
@@ -45,7 +47,11 @@ export function displayAmounts(rows,right,multipliers,cost){
     weights.forEach((w,i)=>{next[i]+=w*q;next[i+1]+=w*p;});
     weights=next;
   }
-  const mass=(100n*unit)**BigInt(rows);
+  return {weights,mass:(100n*unit)**BigInt(rows)};
+}
+
+export function displayAmounts(rows,right,multipliers,cost,odds=binOdds(rows,right)){
+  const {weights,mass}=odds;
   const sum=weights.reduce((t,w,i)=>t+w*scale(multipliers[i]),0n);
   const price=scale(cost);
   return {
@@ -67,14 +73,25 @@ export function simulate(n,p,trials,random=Math.random){
   return counts;
 }
 const fmt=(x,k=2)=>x.toLocaleString('ru-RU',{maximumFractionDigits:k,signDisplay:'negative'});
-const percent=(x,certain=x===1)=>certain?'100%':x>0&&x<0.000001?'<0,0001%':x>0.999999?'>99,9999%':fmt(100*x,4)+'%';
-// A very rare alternative may not change a rounded probability sum.
-export function outcomeRates(probs,multipliers,ev){
-  const reachable=multipliers.filter((_,i)=>probs[i]>0);
-  return {
-    above:percent(ev.above,reachable.every(m=>m>1)),
-    below:percent(ev.below,reachable.every(m=>m<1))
-  };
+const percent=(n,d)=>bonusPercent(n,d,4,'%');
+export function outcomeRates({weights,mass},multipliers){
+  let above=0n,below=0n;
+  for(const [i,w] of weights.entries()){
+    if(multipliers[i]>1)above+=w;
+    if(multipliers[i]<1)below+=w;
+  }
+  return {above:percent(above,mass),below:percent(below,mass)};
+}
+
+export function sampleDeviation({weights,mass},sample,trials){
+  const size=BigInt(trials);
+  let max=0n;
+  for(const [i,w] of weights.entries()){
+    const delta=BigInt(sample[i])*mass-w*size;
+    if(delta>max)max=delta;
+    if(-delta>max)max=-delta;
+  }
+  return bonusPercent(max,mass*size,3,' п. п.');
 }
 const trialCounts=[100,1000,10000,100000];
 
@@ -157,6 +174,7 @@ export function mount(root,api){
     $('right').setAttribute('aria-invalid',String(!valid));
     $('cost').setAttribute('aria-invalid',String(cost===null&&!!$('cost').value));
     $('run').disabled=!valid;
+    const odds=valid?binOdds(n(),pr):null;
     const probs=valid?distribution(n(),pr/100):[];
     const peak=Math.max(0,...probs);
     const mult=rates[n()].map(parseValue);
@@ -164,20 +182,21 @@ export function mount(root,api){
     const trials=Number($('trials').value);
     const max=Math.max(peak,...(sample||[]).map(x=>x/trials));
     Array.from($('bins').rows).forEach((tr,i)=>{
-      tr.cells[1].textContent=valid?percent(probs[i]):'—';
-      tr.cells[2].textContent=sample?fmt(sample[i])+' · '+percent(sample[i]/trials):'—';
+      tr.cells[1].textContent=valid?percent(odds.weights[i],odds.mass):'—';
+      tr.cells[2].textContent=sample?fmt(sample[i])+' · '+percent(sample[i],trials):'—';
       tr.querySelector('input').setAttribute('aria-invalid',String(mult[i]===null&&!!rates[n()][i]));
     });
     $('legend').hidden=!sample;
     $('graph').innerHTML=probs.map((v,i)=>`<div class="pl-bar"><div><i style="height:${100*v/max}%"></i>${sample?`<i class="pl-random" style="height:${100*sample[i]/trials/max}%"></i>`:''}</div>${i+1}</div>`).join('');
-    $('sample').textContent=sample?`В серии ${fmt(trials)} попыток. Максимальное отклонение от теории — ${fmt(100*Math.max(...probs.map((p,i)=>Math.abs(sample[i]/trials-p))),3)} п. п.`:'';
+    $('sample').textContent=sample?`В серии ${fmt(trials)} попыток. Максимальное отклонение от теории — ${sampleDeviation(odds,sample,trials)}`:'';
     if(!valid){$('summary').innerHTML='<p class="warn">Вероятность шага вправо должна быть от 0 до 100%.</p>';return;}
-    const winners=probs.flatMap((v,i)=>Math.abs(v-peak)<1e-12?[i+1]:[]);
-    let text=`<span class="muted">Наибольшая вероятность</span><strong class="metric">${percent(peak)}</strong>
+    const largest=odds.weights.reduce((a,b)=>a>b?a:b);
+    const winners=odds.weights.flatMap((w,i)=>w===largest?[i+1]:[]);
+    let text=`<span class="muted">Наибольшая вероятность</span><strong class="metric">${percent(largest,odds.mass)}</strong>
       <p>${winners.length>1?'У каждой из ячеек':'Ячейка'} № ${winners.join(' и ')}</p>`;
     if(ev){
-      const ratesText=outcomeRates(probs,mult,ev);
-      const shown=displayAmounts(n(),pr,mult,cost??0);
+      const ratesText=outcomeRates(odds,mult);
+      const shown=displayAmounts(n(),pr,mult,cost??0,odds);
       text+=`<p>Средний множитель <b>×${shown.mean}</b></p>
       <p>Выше ×1 · ${ratesText.above}<br>Ниже ×1 · ${ratesText.below}</p>`;
       if(cost!==null&&cost>0)text+=`<p>Среднее начисление за попытку <b>${shown.payout}</b> бонусов<br>С учётом списания <b id="pl-net">${shown.net}</b></p>`;

@@ -122,3 +122,14 @@ test('Сапёр · ошибка в черновике сохраняется ц
   for(const broken of [null,{},false,{covered:5,remaining:2},{...old,steps:-2}])
     assert.deepEqual(blindDraft(broken),old);
 });
+
+test('Сапёр · точные проценты риска, безопасной серии и подписи клетки',()=>{
+  assert.equal(countRisk(160,23).riskText,'14,38 %');
+  assert.equal(countRisk(160,137).survivalText,'14,38 %');
+  assert.equal(countRisk(64,1,2).survivalText,'96,88 %');
+  assert.equal(countRisk(1000,500,500).survivalText,'<0,01 %');
+  assert.equal(countRisk(1000,500,501).survivalText,'0 %');
+  assert.equal(countRisk(1000,0,1000).survivalText,'100 %');
+  assert.deepEqual(analyzeBoard(board(10,16,23)).riskLabels[0],{short:'14%',detail:'14,38 %'});
+  assert.deepEqual(analyzeBoard(board(10,20,29)).riskLabels[0],{short:'15%',detail:'14,5 %'});
+});

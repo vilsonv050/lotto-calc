@@ -1,5 +1,5 @@
 import { $,money,n,percent,pretty,seriesPercent,pauses,escapeHtml,table,choice,countText,metrics,
-  message,formatClock,horizons,storage,ticketCell,bindBudget,bindHorizon,startArchive,initRange,filterDraws,journalStatus } from './stoloto-common.mjs';
+  message,formatClock,horizons,storage,ticketCell,bindBudget,bindHorizon,drawNumber,startArchive,initRange,filterDraws,journalStatus } from './stoloto-common.mjs';
 import { METHODS,LINES,positions,column,quote,analyze,forecast,backtest,historical,
   validTicket,sampleTicket,outcome,probabilities,ticketProbability } from './stoloto-loto-math.mjs';
 
@@ -15,7 +15,6 @@ const showMove=n=>n??'—';
 const odds=p=>'1 из '+(1/p).toLocaleString('ru-RU',{maximumSignificantDigits:4});
 const titles={frequent:'Частые',rare:'Редкие',overdue:'Длинные паузы'};
 const range=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
-const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(Number(v)||lo)));
 const equal=(a,b)=>a.join()===b.join();
 const empty=()=>Array(30).fill(null);
 const rate=p=>p&&p<.001?p.toLocaleString('ru-RU',{style:'percent',maximumSignificantDigits:4}):percent(p);
@@ -33,6 +32,7 @@ const event=mountEvent?.({
     if(enabled)regularHorizon=horizon;
     horizon=enabled?1:regularHorizon;
     $('horizon').value=horizon;
+    $('horizon').dispatchEvent(new Event('input',{bubbles:true}));
     document.querySelector('.ahead').hidden=enabled;
     if(['stats','forecast','help'].includes(tab))render();
   },
@@ -392,7 +392,11 @@ document.addEventListener('change',e=>{
     case 'sort':sort=v;break;
     case 'method':method=v;break;
     case 'window-size':windowSize=+v;break;
-    case 'target-move':targetMove=clamp(v,1,90);break;
+    case 'target-move':{
+      const move=drawNumber(el);
+      if(move===null)return;
+      targetMove=move;break;
+    }
     case 'length-filter':moveFilter=+v;page=0;openId=null;break;
     case 'round-filter':roundFilter=v;page=0;openId=null;break;
     default:return;

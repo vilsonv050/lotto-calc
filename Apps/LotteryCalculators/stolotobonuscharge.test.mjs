@@ -69,3 +69,16 @@ test('Заряд удачи · близкий к полному возврат �
     assert.equal(rate(ratio),text);
   }
 });
+
+test('Заряд удачи · точный возврат по исходным сотым бонуса без изменения баланса',()=>{
+  const stats=series([round(640,23)]);
+  assert.equal(rate(stats.reward,stats.cost),'3,5938%');
+  assert.equal(rate(stats.returnRate),'3,5938%');
+  assert.equal(stats.net,-617);
+  assert.equal(rate(0,0),'—');
+  assert.equal(rate(23,0),'—');
+  assert.equal(rate(23,641),'3,5881%');
+  assert.equal(rate(23,639),'3,5994%');
+  assert.equal(rate(1_000_000_000_001,1_000_000_000_000),'>100%');
+  assert.equal(rate(999_999_999_999,1_000_000_000_000),'>99,9999%');
+});

@@ -297,11 +297,89 @@ export function storage(storagePrefix) {
   return {read,persist,readJournal,readSets};
 }
 
-const horizonBindings=new WeakMap();
-function readHorizon(field) {
+// All draw forms share this path. The browser strips separators like "/" from
+// number inputs *before* input fires, so reject the source, not just the result.
+export function drawNumber(field) {
   const value=field.valueAsNumber;
-  return field.validity.valid&&Number.isSafeInteger(value)&&value>0?value:null;
+  return field.validity.valid&&/^\d+$/.test(field.value)&&Number.isSafeInteger(value)&&value>0?value:null;
 }
+
+function inputWarning(field,text) {
+  const id=field.id+'-input-warning';
+  let note=$(id);
+  if(!text){
+    if(note){
+      note.remove();
+      field.removeAttribute('aria-invalid');
+      field.removeAttribute('aria-describedby');
+    }
+    return;
+  }
+  if(!note){
+    note=document.createElement('span');
+    note.id=id;note.className='notice';note.setAttribute('role','alert');
+    field.after(note);
+  }
+  note.textContent=text;
+  field.setAttribute('aria-invalid','true');
+  field.setAttribute('aria-describedby',id);
+}
+
+export function bindDrawInput(root) {
+  // Propagate the failed attempt too. It invalidates an in-flight save even
+  // if the same number is subsequently re-entered before verification ends.
+  const rejected=new Event('input',{bubbles:true});
+  const integer=field=>field.type==='number'&&['horizon','from','to','target-move'].includes(field.id);
+  // Keep the remaining keystrokes of “1/2” from joining the previous 1.
+  // Selecting for replacement, clearing, stepping or refocusing starts a new edit.
+  const interrupted=new WeakSet();
+  for(const type of ['focusout','pointerdown'])root.addEventListener(type,e=>interrupted.delete(e.target),true);
+  root.addEventListener('keydown',e=>{
+    const field=e.target,clear=e.key==='Backspace'||e.key==='Delete';
+    if(clear||e.key==='ArrowUp'||e.key==='ArrowDown'||
+      (e.ctrlKey||e.metaKey)&&(e.code==='KeyA'||e.key?.toLowerCase()==='a'))interrupted.delete(field);
+    // Backspace on an already empty bound produces no native input event.
+    if(clear&&integer(field)&&!field.value&&field.validity.customError)
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+  },true);
+  function guard(event){
+    const field=event.target;
+    if(event.defaultPrevented||!event.cancelable||field.disabled||field.readOnly)return;
+    if(!integer(field)&&field.id!=='search')return;
+    const text=(event.clipboardData||event.dataTransfer)?.getData('text/plain')||event.data;
+    if(!text)return;
+    if(field.id==='search'){
+      // A drop inserts at the pointer, not necessarily over the selection.
+      const selected=event.type==='drop'?0:field.selectionEnd-field.selectionStart;
+      const tooLong=field.maxLength>=0&&field.value.length-selected+text.length>field.maxLength;
+      if(!tooLong&&!/[\r\n]/.test(text))return;
+      event.preventDefault();
+      inputWarning(field,'Запрос не изменён. '+(tooLong?'Максимум символов — '+field.maxLength+'.':'Введите запрос в одну строку.'));
+      return;
+    }
+    const typing=event.inputType==='insertText';
+    if(typing&&interrupted.has(field)){event.preventDefault();return;}
+    if(!/^\d+$/.test(text)){
+      if(typing)interrupted.add(field);
+      event.preventDefault();
+      field.dispatchEvent(rejected);
+    }
+  }
+  for(const type of ['paste','drop','beforeinput'])root.addEventListener(type,guard,true);
+  root.addEventListener('input',event=>{
+    const field=event.target;
+    if(field.id==='search')inputWarning(field,'');
+    if(!integer(field))return;
+    if(event!==rejected)interrupted.delete(field);
+    const notice=event===rejected?'Ввод отменён. Нажмите Ctrl+A и введите число без разделителей.':'';
+    field.setCustomValidity(notice);
+    // Range errors have their own notice and allow genuinely blank ends.
+    if(field.id==='from'||field.id==='to')return;
+    inputWarning(field,notice||(drawNumber(field)===null?'Введите целое число от '+field.min+' до '+field.max+'.':''));
+  },true);
+}
+
+const horizonBindings=new WeakMap();
 
 // The toolbar survives render(). Apply valid edits while typing so blur
 // never replaces the button under the pointer between mousedown and click.
@@ -311,7 +389,7 @@ export function bindHorizon(current,apply) {
   horizonBindings.set(field,binding);
   const update=()=>{
     binding.edits++;
-    const value=readHorizon(field);
+    const value=drawNumber(field);
     if(value!==null&&value!==current())apply(value);
   };
   field.addEventListener('input',update);
@@ -322,11 +400,11 @@ export function bindHorizon(current,apply) {
 // the original value while waiting for the archive requires a new click.
 export function captureHorizon() {
   const field=$('horizon'), binding=horizonBindings.get(field);
-  const value=readHorizon(field);
+  const value=drawNumber(field);
   if(value===null||binding?.current()!==value)return null;
   const edits=binding.edits;
   return ()=>$('horizon')===field&&binding.edits===edits&&
-    readHorizon(field)===value&&binding.current()===value;
+    drawNumber(field)===value&&binding.current()===value;
 }
 
 export function verifiedArchive(data,requestedAt,now,targetIsNext=true) {
@@ -344,15 +422,18 @@ export function journalStatus(tested,horizon,late,missing) {
 export {journalStatus as kenoStatus};
 
 export function startArchive(game,onSnapshot) {
+  bindDrawInput(document);
   bindTicketInput();
   let draws=[], running=false, followup=false, latestCheck=null;
   const latest=()=>draws.at(-1);
-  $('ranges').addEventListener('input',()=>{
+  function syncSave(){
     // A partial number or date can have an empty value and never emit change.
-    const valid=rangeMatchesSelection();
+    const valid=rangeMatchesSelection()&&captureHorizon()!==null;
     const button=$('save-prediction');
     if(button)button.hidden=!valid;
-  });
+  }
+  $('ranges').addEventListener('input',syncSave);
+  $('horizon').addEventListener('input',syncSave);
   $('refresh').addEventListener('click',()=>void loadArchive(true));
   function archiveStatus() {
     $('archive-status').textContent=latestCheck?`Архив проверен ${formatClock(latestCheck)} МСК`:'Архив из установщика';
@@ -448,6 +529,7 @@ export function initRange(draws) {
   const d=$('period').value==='dates';
   for(const key of ['from','to']) {
     const field=$(key);
+    field.setCustomValidity('');
     field.type=d?'date':'number';
     field.min=d?draws[0].date:draws[0].id;
     field.max=d?draws.at(-1).date:draws.at(-1).id;
@@ -459,13 +541,12 @@ export function drawRange(type,from,to) {
   if(type!=='ids'&&type!=='dates')return null;
   const dates=type==='dates';
   for(const field of [from,to]){
-    const invalidId=!dates&&field.value!==''&&
-      (!/^\d+$/.test(field.value)||!Number.isSafeInteger(field.valueAsNumber)||field.valueAsNumber<1);
+    const invalidId=!dates&&field.value!==''&&drawNumber(field)===null;
     if(!field.validity.valid||invalidId){
       const name=field===from?'С':'По';
       const hint=dates?`дату от ${pretty(field.min)} до ${pretty(field.max)}`:
         `целый номер тиража от ${field.min} до ${field.max}`;
-      return {field,error:`В поле «${name}» укажите ${hint}.`};
+      return {field,error:(field.validity.customError?field.validationMessage+' ':'')+`В поле «${name}» укажите ${hint}.`};
     }
   }
   const value=field=>field.value===''?null:dates?field.value:field.valueAsNumber;

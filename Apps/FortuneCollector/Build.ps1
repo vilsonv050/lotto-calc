@@ -26,6 +26,16 @@ $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (-not [IO.File]::Exists($compiler)) {
     throw '.NET Framework 4.8 Framework64 csc.exe was not found.'
 }
+# Use the same tests for local builds and tagged releases. Never ship test files.
+$lotterySource = Join-Path (Split-Path -Parent $PSScriptRoot) 'LotteryCalculators'
+$checks = @(Get-ChildItem -LiteralPath $lotterySource -File -Filter 'stoloto*.test.mjs' |
+    Sort-Object Name | Select-Object -ExpandProperty FullName)
+if ($checks -notcontains (Join-Path $lotterySource 'stoloto-coverage.test.mjs')) {
+    throw 'Missing Stoloto calculator coverage tests.'
+}
+& node --test @checks
+if ($LASTEXITCODE -ne 0) { throw 'Stoloto tests failed. Build stopped before packaging.' }
+
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
@@ -82,7 +92,6 @@ try {
     [IO.File]::Copy((Join-Path $drawArchives 'stoloto-4x20mini\archive.txt'), (Join-Path $stage 'Seed\stoloto-4x20mini.txt'))
     [IO.File]::Copy((Join-Path $drawArchives 'stoloto-7x49new\archive.txt'), (Join-Path $stage 'Seed\stoloto-7x49new.txt'))
     [IO.File]::Copy($calculator, (Join-Path $stage 'Calculators\SF-Center.html'))
-    $lotterySource = Join-Path (Split-Path -Parent $PSScriptRoot) 'LotteryCalculators'
     foreach ($asset in @('top.html', 'trilogy.html', 'ui.mjs', 'math.mjs', 'help.mjs', 'generator.mjs', 'styles.css',
     'stoloto3.html', 'stoloto3.mjs', 'stoloto3-math.mjs', 'stoloto3-tickets.mjs', 'stoloto.css',
     'stoloto-logo.svg', 'stoloto3-logo.svg', 'stoloto-common.mjs',

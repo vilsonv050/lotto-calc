@@ -138,7 +138,8 @@ function journalView() {
   <p class="note">Нажмите на номера тиражей для подробной проверки серии. Прогноз фиксируется один раз. Засчитываются только тиражи, время которых позже записи. Если архив запаздывал, прошедшие тиражи исключаются. Пропущенные результаты остаются без оценки до загрузки.</p></section>`;
 }
 function archiveView() {
-  const recent = [...sample].reverse();
+  const invalid=!/^\d{0,9}$/.test(query);
+  const recent=invalid?[]:[...sample].reverse();
   const filtered=recent.filter(d=>{
     const k=new Set(d.digits).size;
     return (by==='all'||(by==='pair'&&k===2)||(by==='triple'&&k===1)||(by==='different'&&k===3))&&
@@ -149,10 +150,10 @@ function archiveView() {
     <td><button class="link mono what" data-digits="${d.digits}" title="Проверить комбинацию">${d.digits}</button></td>
     <td>${sum(d.digits)}</td><td>${['','Три одинаковые','Пара','Все разные'][new Set(d.digits).size]}</td><td class="mono">${d.ticket||'—'}</td></tr>`).join('');
   return `<section class="panel"><div class="head"><h2>Архив тиражей</h2><span class="tag">${n(filtered.length)} из ${n(stats.count)}</span></div>
-  <div class="row bleed"><input id="search" aria-label="Поиск по архиву" type="search" maxlength="9" placeholder="№ тиража, тройка или сумма" inputmode="numeric" value="${escapeHtml(query)}">
+  <div class="row bleed"><input id="search" aria-label="Поиск по архиву" type="search" ${invalid?'aria-invalid="true" aria-describedby="search-warning"':''} placeholder="№ тиража, тройка или сумма" inputmode="numeric" value="${escapeHtml(query)}">
   <select id="type" aria-label="Повторы">${choice([['all','Все результаты'],['different','Все разные'],['pair','Одна пара'],['triple','Три одинаковые']],by)}</select><button data-action="clear-query" class="compact">Сбросить</button>
   <span class="muted push">Время московское</span></div>
-  ${html?table(['Тираж','Дата и время','II тур','Сумма','Цифры','I тур · номер'],html,'id="archive-rows"'):'<p class="empty">Нет подходящих тиражей. Проверьте период и условия поиска.</p>'}
+  ${invalid?'<p id="search-warning" class="notice" role="alert">Введите до девяти цифр без разделителей. Для номера первого тура сохраните ведущие нули.</p>':html?table(['Тираж','Дата и время','II тур','Сумма','Цифры','I тур · номер'],html,'id="archive-rows"'):'<p class="empty">Нет подходящих тиражей. Проверьте период и условия поиска.</p>'}
   <div class="pagination row"><button data-page="-1" ${page?'':'disabled'}>← Новее</button><span>${page+1} из ${pages}</span>
   <button data-page="1" ${page+1<pages?'':'disabled'}>Старше →</button></div>
   <p class="note">Нажмите на тройку, чтобы проверить её по всему выбранному периоду. Для поиска номера первого тура укажите все девять цифр, включая нули.</p></section>`;

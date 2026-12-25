@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {displayAmounts,distribution,evaluate,parseValue,simulate,restoreDraft,outcomeRates} from './stolotobonusplinko.mjs';
+import {binOdds,sampleDeviation,displayAmounts,distribution,evaluate,parseValue,simulate,restoreDraft,outcomeRates} from './stolotobonusplinko.mjs';
 
 test('Плинко · длинный ввод не превращается в другие числа в черновике',()=>{
   const raw={rows:1,right:' 100,0001',cost:' 999999,9999 ',rates:{1:[' 999999,9999','999999,99999']}};
@@ -12,19 +12,20 @@ test('Плинко · длинный ввод не превращается в �
   assert.equal(restoreDraft({right:'50,123456789'}).right,'50,123456789');
 });
 test('Плинко · точные границы зависят от достижимых ячеек',()=>{
-  const rates=(probs,mults)=>outcomeRates(probs,mults,evaluate(probs,mults,10));
+  const rates=outcomeRates;
   for(const p of [0,.000001,.0001,.3,.999999,1]){
     const probs=distribution(8,p);
     const flat=evaluate(probs,Array(9).fill(1),10);
     assert.deepEqual(flat,{mean:1,above:0,below:0,net:0});
-    assert.deepEqual(rates(probs,Array(9).fill(2)),{above:'100%',below:'0%'});
-    assert.deepEqual(rates(probs,Array(9).fill(0)),{above:'0%',below:'100%'});
+    const odds=binOdds(8,100*p);
+    assert.deepEqual(rates(odds,Array(9).fill(2)),{above:'100%',below:'0%'});
+    assert.deepEqual(rates(odds,Array(9).fill(0)),{above:'0%',below:'100%'});
   }
-  const rare=distribution(8,.0001),common=Array(8);
+  const rare=binOdds(8,.01),common=Array(8);
   assert.deepEqual(rates(rare,[...common.fill(2),0]),{above:'>99,9999%',below:'<0,0001%'});
   assert.deepEqual(rates(rare,[...common.fill(0),2]),{above:'<0,0001%',below:'>99,9999%'});
   assert.deepEqual(rates(rare,[...common.fill(2),1]),{above:'>99,9999%',below:'0%'});
-  assert.deepEqual(rates([0,1],[0,2]),{above:'100%',below:'0%'});
+  assert.deepEqual(rates(binOdds(1,100),[0,2]),{above:'100%',below:'0%'});
 });
 
 test('Плинко · размер серии в сохранённых и прежних черновиках',()=>{
@@ -91,4 +92,17 @@ test('Плинко · даже редкая ячейка влияет на ок�
   // At 50%, the left cell has 1/4 probability and the net at cost 2 is 0.00005.
   assert.equal(displayAmounts(2,50,rates,2).net,'0,0001');
   assert.equal(displayAmounts(2,50.0001,rates,2).net,'0');
+});
+
+test('Плинко · обе стороны точной середины и отклонение серии',()=>{
+  for(const [right,above,below] of [
+    [.1499,'0,2994%','99,7006%'],[.15,'0,2996%','99,7005%'],[.1501,'0,2997%','99,7003%']
+  ]){
+    const odds=binOdds(2,right);
+    assert.deepEqual(outcomeRates(odds,[0,2,0]),{above,below});
+    assert.deepEqual(outcomeRates(odds,[2,0,2]),{above:below,below:above});
+  }
+  assert.equal(sampleDeviation(binOdds(1,50.0005),[50,50],100),'<0,001 п. п.');
+  assert.equal(sampleDeviation(binOdds(1,50.0015),[50,50],100),'0,002 п. п.');
+  assert.equal(sampleDeviation(binOdds(1,50),[50,50],100),'0 п. п.');
 });

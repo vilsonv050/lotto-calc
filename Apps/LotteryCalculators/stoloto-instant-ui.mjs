@@ -25,7 +25,9 @@ const $=id=>document.getElementById(id);
 const fmt=(x,places=2)=>x.toLocaleString('ru-RU',{maximumFractionDigits:places});
 const money=x=>fmt(x)+' ₽';
 const signed=x=>(x>0?'+':x<0?'−':'')+money(Math.abs(x));
-const game=[ice,lemons,symbols,golf,newyear,sevens,bowling,postcard,luckday,tear,colors,threelemons,gto,goldseekers,spacewalk,pattern,fivebyten,maynine].find(g=>'stoloto'+g.key===new URLSearchParams(location.search).get('game'));
+export const instantGames=[ice,lemons,symbols,golf,newyear,sevens,bowling,postcard,luckday,tear,colors,threelemons,gto,goldseekers,spacewalk,pattern,fivebyten,maynine];
+const requestedGame=new URLSearchParams(globalThis.location?.search).get('game');
+const game=instantGames.find(g=>'stoloto'+g.key===requestedGame);
 const issueDate=game?.asOf || '2026-12-18';
 function formatIssueDate(dateStyle){
   return new Date(issueDate+'T00:00:00Z').toLocaleDateString('ru-RU',{dateStyle,timeZone:'UTC'});
@@ -52,7 +54,7 @@ const panelRules={
   lemons:'Если под защитным слоем есть число, выберите эту сумму. Если числа нет, отметьте отсутствие выигрыша.',
   symbols:'Перенесите символы в сетку 3 × 3. Для выплаты нужны три одинаковых символа по линии. Сумму определяет стрелка на билете.'
 };
-const buttons=[...document.querySelectorAll('nav button[data-tab]')];
+const buttons=globalThis.document?.querySelectorAll('nav button[data-tab]')||[];
 function tab(name) {
   for(const btn of buttons){
     const show=btn.dataset.tab===name;
@@ -61,12 +63,32 @@ function tab(name) {
     else btn.removeAttribute('aria-current');
   }
   $('notice').hidden=true;
+  $('theme-notice').hidden=true;
   window.scrollTo(0,0);
 }
 function setTheme(mode){
   document.documentElement.dataset.theme=mode;
   $('theme').title=mode==='light'?'Включить тёмную тему':'Включить светлую тему';
   $('theme').setAttribute('aria-label',$('theme').title);
+}
+export function mountTheme(game){
+  const preference='fc.stoloto.'+game.key+'.v1.theme';
+  const warning=$('theme-notice');
+  let mode='dark';
+  try{if(localStorage.getItem(preference)==='light')mode='light';}catch{}
+  setTheme(mode);
+  $('theme').addEventListener('click',()=>{
+    setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+    try{
+      localStorage.setItem(preference,document.documentElement.dataset.theme);
+    }catch{
+      warning.textContent='Не удалось запомнить тему на этом компьютере.';
+      warning.hidden=false;
+      return;
+    }
+    warning.hidden=true;
+    warning.textContent='';
+  });
 }
 function notice(text) {
   $('notice').textContent=text;
@@ -105,7 +127,7 @@ function statsView(s) {
       <tbody>${rows}<tr><th scope="row">Без приза</th><td>${fmt(s.none.count)}</td><td>${chance(s.none)}</td><td class="negative">${signed(-s.price)}</td></tr></tbody></table></div>
   </article>`;
 }
-function seriesView(s) {
+export function seriesView(game,s) {
   $('series').innerHTML=`<article class="card series-card">
     <div class="card-top"><h2>Расчёт серии</h2><span class="badge">Билет · ${money(s.price)}</span></div>
     <div class="controls"><label>Число билетов <input id="series-count" type="text" value="10" inputmode="numeric" autocomplete="off"></label>
@@ -134,14 +156,18 @@ function seriesView(s) {
     <h3>Вероятность хотя бы одного билета</h3>
     ${[['any','С любой выплатой'],['profit','С выплатой выше цены билета'],['top','С главным призом']].map(([key,title])=>`<div class="probability"><div><span>${title}</span><b>${chanceLabel(result[key],s.total,s[key].count,n)}</b></div><div class="meter"><div style="width:${result[key]*100}%"></div></div></div>`).join('')}`;
   }
-  // Однострочное поле при вставке может склеить числа с разных строк.
-  input.addEventListener('paste',e=>{
-    const text=e.clipboardData?.getData('text/plain');
-    if(!text||!/[\r\n]/.test(text))return;
+  // При переносе в однострочное поле браузер может заменить перевод строки
+  // пробелом. Проверяем исходный текст, пока «1» и «000» не стали «1 000».
+  function guardLines(e){
+    const text=e.clipboardData?.getData('text/plain')||e.dataTransfer?.getData('text/plain')||e.data;
+    if(!text||!/[\r\n\u2028\u2029]/.test(text))return;
     e.preventDefault();
-    input.setRangeText(text.replace(/\r\n?|\n/g,'  '),input.selectionStart,input.selectionEnd,'end');
+    input.setRangeText(text.replace(/\r\n?|[\n\u2028\u2029]/g,'↵'),input.selectionStart,input.selectionEnd,'end');
     render();
-  });
+  }
+  input.addEventListener('paste',guardLines);
+  input.addEventListener('drop',guardLines);
+  input.addEventListener('beforeinput',guardLines);
   input.addEventListener('input',render);
   $('series').addEventListener('click',e=>{
     const b=e.target.closest('[data-size]');
@@ -179,7 +205,7 @@ function helpView(s){
 }
 function start() {
   if(!game)throw new Error('Неизвестная моментальная лотерея.');
-  const s=analyze(game), preference='fc.stoloto.'+game.key+'.v1.theme';
+  const s=analyze(game);
   document.body.dataset.game='stoloto'+game.key;
   document.title=game.title+' — Столото · FortuneCollector';
   $('game-title').textContent=game.title;
@@ -193,17 +219,11 @@ function start() {
   }
   $('price').textContent=money(game.price);
   $('grand').textContent=money(s.jackpot);
-  let mode='dark';
-  try{if(localStorage.getItem(preference)==='light')mode='light';}catch{}
-  setTheme(mode);
-  $('theme').addEventListener('click',()=>{
-    setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
-    try{localStorage.setItem(preference,document.documentElement.dataset.theme);}catch{notice('Не удалось запомнить тему на этом компьютере.');}
-  });
+  mountTheme(game);
   buttons.forEach(btn=>btn.addEventListener('click',()=>tab(btn.dataset.tab)));
   $('workspace').addEventListener('click',e=>{const btn=e.target.closest('[data-go]');if(btn)tab(btn.dataset.go);});
   statsView(s);
-  seriesView(s);
+  seriesView(game,s);
   helpView(s);
   const journal=mountLog($('log'),game);
   const showCount=()=>{$('log-count').textContent=fmt(journal.count());};
@@ -214,4 +234,6 @@ function start() {
   if(game.key==='newyear')mountBlock($('check'),game,journal);
   document.body.dataset.ready='yes';
 }
-try{start();}catch(e){document.body.dataset.error=String(e);notice('Не удалось открыть калькулятор. '+e.message);}
+if(typeof document!=='undefined'){
+  try{start();}catch(e){document.body.dataset.error=String(e);notice('Не удалось открыть калькулятор. '+e.message);}
+}

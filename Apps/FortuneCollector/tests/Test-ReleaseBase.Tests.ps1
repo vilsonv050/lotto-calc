@@ -171,6 +171,37 @@ try {
     }
     foreach ($f in $review) { Remove-Item -LiteralPath (Join-Path $client $f) }
 
+    $validation = @(
+        'stoloto-common','stoloto-common.test','stoloto-coverage.test','stoloto3',
+        'stoloto-loto-ui','stolotoshoe','stoloto-instant-ui','stoloto-instant-math.test',
+        'stoloto-bonus-ui','stoloto-bonus-log','stoloto-bonus-log.test',
+        'stolotobonusmines','stolotobonusmines.test','stolotobonustreasure','stolotobonustreasure.test',
+        'stolotobonusplinko','stolotobonusplinko.test','stolotobonuscharge','stolotobonuscharge.test'
+    ) | ForEach-Object { "Apps/LotteryCalculators/$_.mjs" }
+    $validation += @('Apps/LotteryCalculators/stoloto-instant.html',
+        'Apps/LotteryCalculators/stoloto-instant.css','Apps/FortuneCollector/Build.ps1')
+    foreach ($f in $validation) { Set-FixtureFile $client $f 'validation' }
+    Assert-Guard 'Ввод, проценты и автотесты Столото' 0 'для stoloto-validation пройдена' 'stoloto-validation'
+    foreach ($f in @('Apps/LotteryCalculators/stoloto-coverage.test.mjs','Apps/FortuneCollector/Build.ps1',
+            'Apps/LotteryCalculators/stolotobonusplinko.test.mjs','Apps/LotteryCalculators/stoloto-instant-ui.mjs',
+            'Apps/LotteryCalculators/stoloto-common.mjs')) {
+        Remove-Item -LiteralPath (Join-Path $client $f)
+        Assert-Guard "Пропущен файл $f" 1 "Для выпуска stoloto-validation нет изменений $f." 'stoloto-validation'
+        Set-FixtureFile $client $f 'validation'
+    }
+    foreach ($other in @('Apps/LotteryCalculators/stoloto3-math.mjs','Apps/LotteryCalculators/eights.mjs',
+            'Apps/FortuneCollector/ProgramUpdates.cs','Scripts/DrawArchives/fortune/archive.txt')) {
+        Set-FixtureFile $client $other 'foreign'
+        Assert-Guard "Посторонний файл $other" 1 "Вне состава выпуска stoloto-validation Столото — $other" 'stoloto-validation'
+        Remove-Item -LiteralPath (Join-Path $client $other)
+    }
+    Remove-Item -LiteralPath (Join-Path $client $foreign)
+    Assert-Guard 'Проверка форм не удаляет Топ-3' 1 "Выпуск stoloto-validation не должен удалять $foreign." 'stoloto-validation'
+    foreach ($f in $validation) {
+        if ($f -eq $foreign) { Set-FixtureFile $client $f 'top3' }
+        else { Remove-Item -LiteralPath (Join-Path $client $f) }
+    }
+
     $inputFiles = @(
         'stoloto-alpha-ui','stoloto-four-ui','stoloto-hunt-ui','stoloto-loto-ui',
         'stoloto-plus-ui','stoloto-rapido-ui','stoloto-ticket-ui','stoloto3',

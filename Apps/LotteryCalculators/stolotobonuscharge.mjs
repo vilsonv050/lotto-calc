@@ -1,5 +1,5 @@
 // Денежные суммы не используются. Все величины журнала выражены в сотых долях бонуса.
-import { units, validBonusLog } from './stoloto-bonus-log.mjs';
+import { bonusPercent, units, validBonusLog } from './stoloto-bonus-log.mjs';
 
 const windows=[5,10,20,50,100,0];
 export const parseCount=v=>typeof v==='string'&&/^\d+$/.test(v.trim())&&Number(v)<=1000?Number(v):null;
@@ -38,12 +38,13 @@ export function scenario({count,fee,paid,prize}){
 const format=(n,d=2)=>n.toLocaleString('ru-RU',{maximumFractionDigits:d});
 const bonus=amount=>format(amount/100);
 const sign=amount=>(amount>0?'+':'')+bonus(amount);
-export function rate(value){
-  if(value===null)return '—';
+export function rate(value,total){
+  if(value===null||total===0)return '—';
+  if(total!==undefined)return bonusPercent(value,total,4,'%');
+  // Older callers pass a ratio. Preserve its decimal digits before scaling.
   if(value>0&&value<.000001)return '<0,0001%';
-  if(value<1&&value>.999999)return '>99,9999%';
-  if(value>1&&value<1.000001)return '>100%';
-  return format(value*100,4)+'%';
+  const [whole,fraction='']=String(value).split('.');
+  return bonusPercent(BigInt(whole+fraction),10n**BigInt(fraction.length),4,'%');
 }
 
 function graph(path){
@@ -140,8 +141,8 @@ export function mount(root,api){
       <span>Списано ${bonus(stats.cost)} · Начислено ${bonus(stats.reward)}</span>
     </div>
     ${graph(stats.path)}
-    ${line('С начислением',stats.paid+' из '+stats.count+' · '+rate(stats.paidRate))}
-    ${line('Начислено относительно списаний',rate(stats.returnRate))}
+    ${line('С начислением',stats.paid+' из '+stats.count+' · '+rate(stats.paid,stats.count))}
+    ${line('Начислено относительно списаний',rate(stats.reward,stats.cost))}
     ${line('В плюс / без изменения / в минус',[stats.gain,stats.flat,stats.loss].join(' / '))}
     ${line('Без начисления подряд в конце',stats.emptyRun)}
     ${line('Самая длинная серия без начислений',stats.longest)}

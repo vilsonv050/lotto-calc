@@ -1,3 +1,5 @@
+import { bonusPercent } from './stoloto-bonus-log.mjs';
+
 // Ручная карта. Закрытые места не содержат заранее заданных значений.
 const kinds=['empty','found','closed'];
 const labels={empty:'Пусто',found:'Находка',closed:'Закрыто'};
@@ -31,13 +33,16 @@ export function drawChances(closed,remaining,steps){
   const min=Math.max(0,steps-(closed-remaining)), max=Math.min(steps,remaining);
   const ways=choose(closed,steps), miss=choose(closed-remaining,steps);
   const distribution=[];
+  const labels={next:bonusPercent(remaining,closed),atLeastOne:bonusPercent(ways-miss,ways),
+    none:bonusPercent(miss,ways),distribution:[]};
   let count=choose(remaining,min)*choose(closed-remaining,steps-min);
   for(let n=min;n<=max;n++){
     distribution.push({n,p:Number(count)/Number(ways)});
+    labels.distribution.push(bonusPercent(count,ways));
     if(n<max)count=count*BigInt((remaining-n)*(steps-n))/BigInt((n+1)*(closed-remaining-steps+n+1));
   }
   return {status:'ok',closed,remaining,steps,min,max,next:remaining/closed,expected:steps*remaining/closed,
-    atLeastOne:Number(ways-miss)/Number(ways),none:Number(miss)/Number(ways),distribution};
+    atLeastOne:Number(ways-miss)/Number(ways),none:Number(miss)/Number(ways),distribution,labels};
 }
 
 export function analyzeMap(board){
@@ -58,7 +63,6 @@ export function analyzeMap(board){
 }
 
 const number=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
-const pct=(p,certain=false)=>!certain&&p>0.9999?'>99,99 %':!certain&&p<0.0001?'<0,01 %':number.format(100*p)+' %';
 export const parseCount=text=>typeof text==='string'&&/^\d+$/.test(text.trim())?Number(text):NaN;
 const validDraft=b=>shape(b)&&(b.total===null||check(b.total,0,400))&&check(b.steps,1,400);
 
@@ -187,14 +191,14 @@ export function mount(root,api){
       return;
     }
     status.textContent='Закрытых мест осталось '+result.closed+', целей в них — '+result.remaining+'.';
-    $('chance').textContent=pct(result.atLeastOne,result.min>0||result.max===0);
-    $('caption').textContent='Открытий в серии — '+result.steps+'. Без находок — '+pct(result.none,result.min>0||result.max===0)+'.';
-    $('next').textContent=pct(result.next,result.remaining===0||result.remaining===result.closed);
+    $('chance').textContent=result.labels.atLeastOne;
+    $('caption').textContent='Открытий в серии — '+result.steps+'. Без находок — '+result.labels.none+'.';
+    $('next').textContent=result.labels.next;
     $('expected').textContent=result.expected>0&&result.expected<.01?'<0,01':number.format(result.expected);
-    for(const {n,p} of result.distribution){
+    for(const [i,{n}] of result.distribution.entries()){
       const tr=document.createElement('tr');
       tr.insertCell().textContent=n;
-      tr.insertCell().textContent=pct(p,result.min===result.max);
+      tr.insertCell().textContent=result.labels.distribution[i];
       $('distribution').append(tr);
     }
   }

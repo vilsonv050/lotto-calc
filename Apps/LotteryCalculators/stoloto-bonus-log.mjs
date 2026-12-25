@@ -1,5 +1,22 @@
 import {localStore,openProtected} from './stoloto-common.mjs';
 
+// Keep the ratio exact until the displayed digit. The same comparison guards
+// the near-zero and near-100% labels even when the odds round to 0 or 1 in JS.
+const integerFormat=new Intl.NumberFormat('ru-RU');
+export function bonusPercent(numerator,denominator,digits=2,suffix=' %'){
+  const n=BigInt(numerator),d=BigInt(denominator);
+  if(n<0n||d<=0n||!Number.isInteger(digits)||digits<0||digits>4)throw RangeError();
+  const scale=10n**BigInt(digits), full=100n*scale, value=n*full;
+  function label(units){
+    const tail=String(units%scale).padStart(digits,'0').replace(/0+$/,'');
+    return integerFormat.format(units/scale)+(tail?','+tail:'')+suffix;
+  }
+  if(n>0n&&value<d)return '<'+label(1n);
+  if(n<d&&value>(full-1n)*d)return '>'+label(full-1n);
+  if(n>d&&value<(full+1n)*d)return '>'+label(full);
+  return label((2n*value+d)/(2n*d));
+}
+
 // Store integer hundredths of a bonus so journal totals never drift.
 export function units(value){
   if(typeof value!=='string'||!/^\d{1,7}(?:[.,]\d{1,2})?$/.test(value.trim()))return null;
