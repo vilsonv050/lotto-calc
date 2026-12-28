@@ -29,6 +29,7 @@ internal static class Setup
     private const string PreviousName = ".FortuneCollector-previous";
     private const string StagingPrefix = ".FortuneCollector-stage-";
     private const string ExtractPrefix = ".FortuneCollector-extract-";
+    private const string RecoveryPrefix = ".FortuneCollector-recovery-";
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string EdgeKey = @"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
     private const string WebViewDownload = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
@@ -88,6 +89,7 @@ internal static class Setup
         try { return ApplyUpdate(args, installPath, dataPath); }
         catch (Exception error)
         {
+            TryLogInstallation(dataPath, "Ошибка обновления: " + error.GetType().Name + " — " + error.Message);
             RestartPrevious(installPath);
             ShowMessage("Не удалось установить обновление.\r\n\r\n" + error.Message, MessageBoxIcon.Error);
             return 1;
@@ -132,7 +134,9 @@ internal static class Setup
         }
         catch (Exception error)
         {
-            ShowMessage("Установка не завершена.\r\n\r\n" + error.Message, MessageBoxIcon.Error);
+            bool logged = TryLogInstallation(dataPath, "Ошибка установки: " + error.GetType().Name + " — " + error.Message);
+            ShowMessage("Установка не завершена.\r\n\r\n" + error.Message
+                + (logged ? "\r\n\r\nЖурнал: " + Path.Combine(dataPath, "installer.log") : ""), MessageBoxIcon.Error);
             return 1;
         }
 #endif
@@ -184,6 +188,7 @@ internal static class Setup
                     input.Position = 0;
                     Install(installPath, input, next, () => StartAndConfirm(installPath, request));
                 }
+                TryLogInstallation(dataPath, "Обновление установлено. Версия " + next + ".");
                 return 0;
             }
             finally
@@ -268,9 +273,12 @@ internal static class Setup
             throw new InvalidOperationException("Требуется 64-разрядная Windows с системной библиотекой WinSQLite.");
 
         bool upgrading = IsOurInstallation(installPath);
-        string prompt = (upgrading ? "Обновить приложение?" : "Установить приложение для текущего пользователя?")
+        bool repairing = IsIncompleteInstallation(installPath);
+        string prompt = (repairing ? "Восстановить приложение?" :
+            upgrading ? "Обновить приложение?" : "Установить приложение для текущего пользователя?")
             + "\r\n\r\nПрограмма: " + installPath
             + "\r\nДанные: " + dataPath
+            + (repairing ? "\r\nНеполная папка программы будет сохранена рядом с установкой." : "")
             + "\r\n\r\nЯрлыки появятся на рабочем столе и в меню «Пуск». Приложение запустится в трее. Автозапуск при входе в Windows будет включён.";
         if (MessageBox.Show(prompt, Product, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK)
             return 0;
@@ -284,7 +292,11 @@ internal static class Setup
                 return 0;
         }
 
-        InstallWithProgress(installPath);
+        string recovery = InstallWithProgress(installPath);
+        TryLogInstallation(dataPath, recovery == null ? "Файлы программы установлены." :
+            "Неполная установка восстановлена. Предыдущая папка: " + recovery);
+        string recoveryNote = recovery == null ? "" :
+            "\r\n\r\nПредыдущая неполная папка сохранена здесь:\r\n" + recovery;
         var shortcutProblems = new List<string>();
         foreach (var folder in new[] { Environment.SpecialFolder.Programs, Environment.SpecialFolder.DesktopDirectory })
         {
@@ -309,20 +321,24 @@ internal static class Setup
         }
         catch (Exception error)
         {
-            ShowMessage("Приложение установлено. Для запуска откройте " + executable
-                + "\r\n\r\n" + error.Message, MessageBoxIcon.Warning);
+            TryLogInstallation(dataPath, "Ошибка запуска после установки: " + error.Message);
+            ShowMessage("Приложение установлено, но не запущено. Файл программы: " + executable
+                + "\r\n\r\n" + error.Message + recoveryNote, MessageBoxIcon.Warning);
             return 0;
         }
 
         if (shortcutProblems.Count != 0)
-            ShowMessage("Приложение установлено и запущено. Не все ярлыки созданы.\r\n" + string.Join("\r\n", shortcutProblems),
+            ShowMessage("Приложение установлено и запущено. Не все ярлыки созданы.\r\n" + string.Join("\r\n", shortcutProblems) + recoveryNote,
                 MessageBoxIcon.Warning);
+        else if (recovery != null)
+            ShowMessage("Приложение восстановлено и запущено." + recoveryNote, MessageBoxIcon.Information);
         return 0;
     }
 
-    private static void InstallWithProgress(string installPath)
+    private static string InstallWithProgress(string installPath)
     {
         Exception failure = null;
+        string recovery = null;
         using (var dialog = new Form
         {
             Text = Product,
@@ -343,22 +359,25 @@ internal static class Setup
             });
             dialog.Shown += async delegate
             {
-                try { await Task.Run(() => Install(installPath)); }
+                try { recovery = await Task.Run(() => Install(installPath)); }
                 catch (Exception error) { failure = error; }
                 finally { dialog.Close(); }
             };
             dialog.ShowDialog();
         }
         if (failure != null) throw failure;
+        return recovery;
     }
 
-    private static void Install(string installPath, Stream update = null, Version expected = null,
+    private static string Install(string installPath, Stream update = null, Version expected = null,
         Action startUpdated = null)
     {
         string parent = Path.GetDirectoryName(installPath);
         Directory.CreateDirectory(parent);
         string stage = Path.Combine(parent, StagingPrefix + Guid.NewGuid().ToString("N"));
         string previous = Path.Combine(parent, PreviousName);
+        string backup = null;
+        string recovery = null;
         bool backedUp = false;
         bool activated = false;
         try
@@ -366,8 +385,7 @@ internal static class Setup
             // Recover an interrupted upgrade before publishing a new version.
             if (!Directory.Exists(installPath) && IsOurInstallation(previous))
                 Directory.Move(previous, installPath);
-            if (Directory.Exists(installPath) && !IsOurInstallation(installPath))
-                throw new IOException("Папка установки уже занята. Переместите её вручную и запустите установщик снова: " + installPath);
+            RequireReplaceableInstallation(installPath);
 
             Directory.CreateDirectory(stage);
             if (update == null) ExtractPayload(stage);
@@ -379,18 +397,35 @@ internal static class Setup
 
             if (Directory.Exists(installPath))
             {
-                if (Directory.Exists(previous))
+                RequireReplaceableInstallation(installPath);
+                if (IsIncompleteInstallation(installPath))
                 {
-                    if (!IsOurInstallation(previous))
-                        throw new IOException("Папка резервной версии уже занята: " + previous);
-                    DeleteOwnedFolder(parent, previous, PreviousName);
+                    // Keep the existing previous version and preserve the incomplete folder separately.
+                    backup = Path.Combine(parent, RecoveryPrefix + Guid.NewGuid().ToString("N"));
+                    Directory.Move(installPath, backup);
+                    backedUp = true;
+                    recovery = backup;
                 }
-                Directory.Move(installPath, previous);
-                backedUp = true;
+                else if (IsOurInstallation(installPath))
+                {
+                    if (Directory.Exists(previous))
+                    {
+                        if (!IsOurInstallation(previous))
+                            throw new IOException("Папка резервной версии уже занята: " + previous);
+                        DeleteOwnedFolder(parent, previous, PreviousName);
+                    }
+                    backup = previous;
+                    Directory.Move(installPath, backup);
+                    backedUp = true;
+                }
+                else
+                    throw new IOException("Папка установки изменилась во время установки: " + installPath);
             }
 
             Directory.Move(stage, installPath);
             activated = true;
+            if (!File.Exists(Path.Combine(installPath, AppExecutable)))
+                throw new IOException("После установки не найден файл программы: " + AppExecutable);
             if (startUpdated != null) startUpdated();
             else
                 using (var key = Registry.CurrentUser.CreateSubKey(RunKey))
@@ -399,13 +434,44 @@ internal static class Setup
         catch
         {
             if (activated) Directory.Move(installPath, stage);
-            if (backedUp) Directory.Move(previous, installPath);
+            if (backedUp) Directory.Move(backup, installPath);
             throw;
         }
         finally
         {
             TryRemoveTemporaryFolder(parent, stage, StagingPrefix);
         }
+        return recovery;
+    }
+
+    private static void RequireReplaceableInstallation(string directory)
+    {
+        if (Directory.Exists(directory) && !IsOurInstallation(directory) && !IsIncompleteInstallation(directory))
+            throw new IOException("Папка установки уже занята. Переместите её вручную и запустите установщик снова: " + directory);
+    }
+
+    private static bool IsIncompleteInstallation(string directory)
+    {
+        return Directory.Exists(directory)
+            && (File.GetAttributes(directory) & FileAttributes.ReparsePoint) == 0
+            && string.Equals(ReadInstallMarker(directory), AppName, StringComparison.Ordinal)
+            && !File.Exists(Path.Combine(directory, AppExecutable));
+    }
+
+    private static bool TryLogInstallation(string dataPath, string message)
+    {
+        try
+        {
+            Directory.CreateDirectory(dataPath);
+            string log = Path.Combine(dataPath, "installer.log");
+            if (File.Exists(log) && new FileInfo(log).Length > 128 * 1024)
+                File.Move(log, log + "." + Guid.NewGuid().ToString("N"));
+            File.AppendAllText(log, DateTimeOffset.Now.ToString("o") + " " + message + Environment.NewLine,
+                new UTF8Encoding(false));
+            return true;
+        }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
     }
 
     private static bool IsOurInstallation(string directory)
